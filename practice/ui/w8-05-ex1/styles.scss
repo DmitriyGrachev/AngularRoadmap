@@ -1,0 +1,8 @@
+[aria-pressed=true] { background: #1f7a5a; color: #fff; }
+workspace-page ul { margin: 0; padding: 0; list-style: none; }
+workspace-page li button { width: 100%; margin: 0 0 6px; padding: 12px; text-align: left; }
+workspace-page .compact li button { margin-bottom: 0; padding: 2px 12px; }
+workspace-page .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 16px; }
+workspace-page textarea { display: block; width: 100%; box-sizing: border-box; margin: 4px 0 8px; }
+workspace-page label + label { margin-left: 16px; }
+workspace-page .place { margin: 0 8px; }

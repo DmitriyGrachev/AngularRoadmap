@@ -62,13 +62,12 @@ export async function compileAngular(rootNames, { rootDir, outDir, ...changed })
   });
 }
 
-/** Compiles one standalone Angular solution the way the CLI does, including template type checking. Returns the compiled files, the main one first. */
-export async function compileSolution(solutionFile, outDir, others = []) {
-  const rootDir = dirname(solutionFile), files = [...new Set([basename(solutionFile), ...others])];
+/** Compiles the files of one solution the way the CLI does, including template type checking. Returns the compiled files in the same order. */
+export async function compileSolution(rootDir, files, outDir) {
   const errors = await compileAngular(files.map(file => join(rootDir, file)), { rootDir, outDir });
   if (!errors.length) return files.map(file => join(outDir, file.replace(/\.ts$/, '.js')));
   const described = errors.slice(0, 5).map(({ code, message, file, line, column }) =>
-    `${file ? `${file}:${line}:${column}` : basename(solutionFile)} — ${code}: ${message}${hints[code] ? `\n    ${hints[code]}` : ''}`);
+    `${file ? `${file}:${line}:${column}` : basename(files[0])} — ${code}: ${message}${hints[code] ? `\n    ${hints[code]}` : ''}`);
   throw new SolutionError(`Решение не компилируется.\n${described.join('\n')}${errors.length > 5 ? `\n…и ещё ошибок: ${errors.length - 5}` : ''}`);
 }
 
@@ -116,11 +115,13 @@ export const resolveCompiled = () => registerHooks({ resolve: (specifier, contex
 export const compiledDirectory = pid => join(projectRoot, '.cache/solutions', String(pid));
 
 /** Compiles TypeScript that Node cannot run as is: decorators, parameter properties, Angular templates. */
-async function importCompiled(solutionFile, { editablePaths = [], library = [] }, prepare) {
+async function importCompiled(path, { solutionFile = basename(path), editablePaths = [], library = [] }, prepare) {
   const outDir = compiledDirectory(process.pid);
   await mkdir(outDir, { recursive: true });
+  // The exercise folder: the main file may lie deeper, as in an Angular project with src/app.
+  const folder = resolve(dirname(path), ...solutionFile.split('/').slice(1).map(() => '..'));
   // Every file of the learner is loaded, even one that the main file does not import yet.
-  const compiled = await compileSolution(resolve(solutionFile), outDir, [...editablePaths.filter(path => path.endsWith('.ts')), ...library]);
+  const compiled = await compileSolution(folder, [...new Set([solutionFile, ...editablePaths.filter(file => /(?<!\.spec)\.ts$/.test(file)), ...library])], outDir);
   await writeFile(join(outDir, 'package.json'), '{"type":"module"}');
   resolveCompiled();
   await prepare?.();

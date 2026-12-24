@@ -87,6 +87,21 @@ export async function visit(routes, url, { providers = [], inherit = 'emptyOnly'
   return view;
 }
 
+/** Starts the learner's whole application at an address: its frame, its routes and its own providers. `back` is the browser button. */
+export async function openApp(App, config, url, { providers = [] } = {}) {
+  const { TestBed } = await testing();
+  const [{ Router }, { Location }, { MOCK_PLATFORM_LOCATION_CONFIG }] = await Promise.all([import('@angular/router'), import('@angular/common'), import('@angular/common/testing')]);
+  TestBed.resetTestingModule(); document.body.replaceChildren(); document.title = '';
+  TestBed.configureTestingModule({ providers: [...config.providers, { provide: MOCK_PLATFORM_LOCATION_CONFIG, useValue: { startUrl: `http://localhost${url}`, appBaseHref: '/' } }, ...providers] });
+  const view = wrap(TestBed.createComponent(App)), router = TestBed.inject(Router);
+  router.initialNavigation(); await view.stable();
+  return Object.assign(view, {
+    router, inject: token => TestBed.inject(token), url: () => router.url,
+    async go(address) { await router.navigateByUrl(address); await view.stable(); },
+    async back() { TestBed.inject(Location).back(); await new Promise(done => setTimeout(done, 5)); await view.stable(); },
+  });
+}
+
 /** Collects everything an output (or a model) of the rendered component emits. */
 export function emitted(view, name) {
   const output = view.component[name], values = [];

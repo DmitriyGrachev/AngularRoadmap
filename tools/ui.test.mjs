@@ -18,7 +18,7 @@ test('every preview compiles with the starter and with the author solution', { c
   await Promise.all(chosen.flatMap(exercise => [['starter', join(root, exercise.workspacePath, 'starter')], ['author', join(root, 'author/solutions', exercise.id)]].map(([name, overlay]) => t.test(`${exercise.id}, ${name}`, async () => {
     const work = join(folder, name, exercise.id);
     await assemble(root, exercise, overlay, work);
-    await compileSolution(join(work, 'preview.ts'), join(work, 'out'));
+    await compileSolution(work, ['preview.ts'], join(work, 'out'));
   }))));
 });
 

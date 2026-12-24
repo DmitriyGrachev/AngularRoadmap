@@ -1,0 +1,26 @@
+<a class="back" routerLink="/issues" queryParamsHandling="preserve">← К списку</a>
+
+@if (issue(); as issue) {
+  <h1>{{ issue.title }}</h1>
+  <p class="meta">
+    <span>{{ issue.id }}</span>
+    <span class="status">{{ statusLabels[issue.status] }}</span>
+    <span>Приоритет: {{ priorityLabels[issue.priority] }}</span>
+    <span>Создана {{ issue.createdAt | date: 'd MMMM y' }}</span>
+  </p>
+
+  <section class="panel">
+    <h2>Описание</h2>
+    <p class="description">{{ issue.description || 'Описания нет.' }}</p>
+    <div class="actions" role="group" aria-label="Изменить статус">
+      @for (status of statuses; track status) {
+        <button type="button" class="secondary" [disabled]="status === issue.status" (click)="service.changeStatus(issue.id, status)">{{ statusLabels[status] }}</button>
+      }
+    </div>
+  </section>
+} @else {
+  <section class="notice">
+    <h1>Заявка {{ id() }} не найдена</h1>
+    <p>Проверьте номер в адресе или вернитесь к списку.</p>
+  </section>
+}

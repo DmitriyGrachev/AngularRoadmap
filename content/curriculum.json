@@ -877,15 +877,17 @@
       "prerequisites": [
         "w8-04"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w8-05-ex1"
+      ]
     },
     {
       "id": "w8-workshop",
       "week": 8,
       "order": 48,
       "title": "Практикум: трекер на локальных данных",
-      "summary": "Соберите приложение из маршрутов, сервиса и компонентов и добавьте сортировку.",
+      "summary": "Соберите приложение из маршрутов, сервиса и компонентов и добавьте порядок строк.",
       "minutes": 300,
       "contentPath": "content/lessons/w8-workshop.md",
       "prerequisites": [
@@ -2837,21 +2839,53 @@
       "targetKey": "w8-04-ex1"
     },
     {
+      "id": "w8-05-ex1",
+      "lessonId": "w8-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w8-05-ex1",
+      "editablePaths": [
+        "workspace-page.ts",
+        "preferences.ts"
+      ],
+      "requiredCheckIds": [
+        "address",
+        "foreign-values",
+        "selection",
+        "draft",
+        "preferences"
+      ],
+      "targetKey": "w8-05-ex1"
+    },
+    {
       "id": "w8-workshop-ex1",
       "lessonId": "w8-workshop",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/ui/w8-workshop-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/issue-tracker",
       "editablePaths": [
+        "src/app/app.config.ts",
+        "src/app/app.routes.ts",
         "src/app/app.ts",
         "src/app/app.html",
-        "src/app/models.ts",
         "src/app/issue.service.ts",
+        "src/app/issue-query.ts",
         "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "src/app/issues-list.html",
+        "src/app/issue-detail.ts",
+        "src/app/issue-detail.html",
+        "src/app/not-found.ts",
+        "src/app/issue-query.spec.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w8-workshop.md#criteria"
+      "requiredCheckIds": [
+        "list",
+        "filters",
+        "search",
+        "detail",
+        "shared",
+        "sort"
+      ],
+      "targetKey": "w8-workshop-ex1"
     },
     {
       "id": "w9-01-ex1",

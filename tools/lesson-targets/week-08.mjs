@@ -1,5 +1,5 @@
-import { need, ok, same, thrown, tick } from './define.mjs';
-import { component, emitted, host, members, render, sourceOf, testing, visit } from './render.mjs';
+import { need, ok, same, unchanged } from './define.mjs';
+import { component, host, members, openApp, sourceOf, testing, visit } from './render.mjs';
 
 /** A fresh application: services provided in root are created anew. */
 async function service(token, ...providers) {
@@ -20,6 +20,27 @@ const enter = (solution, url, role, leave = () => true) => visit(solution.routes
   inherit: 'always', providers: [{ provide: solution.Questions, useValue: { leave } }],
   prepare: view => { if (role) view.inject(solution.Session).signIn({ name: 'Оля', role }); },
 });
+/** The workspace of w8-05 with a second page to leave for and come back from. */
+async function workspace(solution, url, saved) {
+  const { core } = await testing(), Other = core.Component({ selector: 'other-page', template: 'другая страница' })(class {});
+  localStorage.clear(); if (saved !== undefined) localStorage.setItem(solution.COMPACT_KEY, saved);
+  const view = await visit([{ path: 'issues', component: solution.WorkspacePage }, { path: 'about', component: Other }], url);
+  return Object.assign(view, {
+    titles: () => view.texts('li'), chosen: () => view.texts('h2')[0], draft: () => view.all('textarea')[0]?.value,
+    choose: title => view.click(view.all('li button').find(button => button.textContent.trim() === title) ?? 'li button'),
+  });
+}
+/** The tracker of the local stage, opened at an address. */
+async function tracker(solution, url) {
+  const view = await openApp(solution.App, solution.appConfig, url);
+  return Object.assign(view, {
+    ids: () => view.all('.issue-row').map(row => /ISS-\d+/.exec(row.textContent)?.[0]),
+    field: name => view.find(`[name="${name}"]`),
+    parameters: () => Object.fromEntries(new URL(view.url(), 'http://x').searchParams),
+  });
+}
+const NEWEST = ['012', '011', '010', '009', '008', '007', '006', '005', '004', '003', '002', '001'].map(number => `ISS-${number}`);
+const some = (...numbers) => numbers.map(number => `ISS-${String(number).padStart(3, '0')}`);
 const thrownOrValue = action => { try { return action(); } catch (error) { return error.message.split('\n')[0]; } };
 
 export const week08 = {
@@ -190,4 +211,125 @@ export const week08 = {
       same([asked, view.url()], [2, '/issues'], 'Без изменений вопрос не нужен.');
     },
   }, 'routes.ts', ['routes.ts', 'guards.ts', 'issue-resolver.ts', 'issue-page.ts'], { library: ['session.ts', 'questions.ts'] }),
+
+  'w8-05-ex1': component({
+    address: async solution => {
+      need(solution, 'WorkspacePage', 'Preferences', 'COMPACT_KEY');
+      const view = await workspace(solution, '/issues?status=OPEN&page=2');
+      same([view.titles(), view.text('.place'), view.find('select').value], [['Кнопка за краем экрана', 'Не открывается вложение'], 'Страница 2 из 2', 'OPEN'], 'Статус и страница берутся из адреса: входы status и page.');
+      await view.click('.previous');
+      same([view.titles()[0], new URL(view.url(), 'http://x').searchParams.get('status')], ['Не приходит письмо', 'OPEN'], "Стрелки меняют адрес и сохраняют статус: queryParamsHandling: 'merge'.");
+      await view.click('.next'); await view.type('select', 'DONE');
+      same([view.url(), view.titles()], ['/issues?status=DONE', ['Обновить справку', 'Опечатка в письме']], 'Новый статус начинает список сначала: вместе с ним уберите page из адреса.');
+      await view.type('select', 'ALL');
+      same(view.url(), '/issues', '«Любой» убирает status из адреса.');
+    },
+    'foreign-values': async solution => {
+      const view = await workspace(solution, '/issues?status=WRONG&page=abc');
+      same([view.text('.place'), view.find('select').value, view.titles().length], ['Страница 1 из 3', 'ALL', 3], 'Непонятные значения адреса означают первую страницу и любой статус.');
+      await view.go('/issues?page=99');
+      same([view.text('.place'), view.titles()], ['Страница 3 из 3', ['Не открывается вложение']], 'Номер больше последнего показывает последнюю страницу.');
+      await view.go('/issues?page=-4');
+      same(view.text('.place'), 'Страница 1 из 3', 'Номер меньше единицы показывает первую страницу.');
+    },
+    selection: async solution => {
+      const view = await workspace(solution, '/issues');
+      same(view.chosen(), 'Не приходит письмо', 'Сначала выбрана первая заявка страницы.');
+      await view.choose('Фильтр забывает выбор'); await view.go('/issues?status=OPEN');
+      same(view.chosen(), 'Фильтр забывает выбор', 'Заявка осталась в списке, значит и выбор остаётся. Прежнее значение linkedSignal получает вторым аргументом computation.');
+      await view.go('/issues?status=DONE');
+      same(view.chosen(), 'Обновить справку', 'Выбранной заявки больше нет в списке: выберите первую.');
+      same(view.all('[aria-pressed=true]').length, 1, 'Выбрана ровно одна строка.');
+    },
+    draft: async (solution, context) => {
+      const view = await workspace(solution, '/issues');
+      same(view.draft(), 'Проверить спам', 'Черновик начинается с заметки выбранной заявки.');
+      await view.type('textarea', 'Новый текст'); await view.type('input[type=checkbox]', true);
+      same(view.draft(), 'Новый текст', 'Плотный вид не должен сбрасывать черновик.');
+      await view.choose('Обновить справку');
+      same(view.draft(), '', 'У другой заявки — её собственная заметка, а не чужой черновик.');
+      await view.type('textarea', 'Готово'); await view.click('.save');
+      same([view.draft(), view.find('.save').disabled], ['Готово', true], 'После сохранения черновик равен заметке.');
+      await view.choose('Не приходит письмо');
+      same(view.draft(), 'Проверить спам', 'Несохранённый черновик первой заявки не вернулся: показана её заметка.');
+      ok(!/\beffect\s*\(/.test(await sourceOf(context, 'workspace-page.ts')), 'Не копируйте значения через effect: пока он не выполнился, в копии чужой черновик, и обработчик может его прочитать. Возьмите linkedSignal.');
+    },
+    preferences: async solution => {
+      const view = await workspace(solution, '/issues');
+      await view.type('input[type=checkbox]', true);
+      same([localStorage.getItem(solution.COMPACT_KEY), view.all('.compact').length], ['true', 1], 'Плотный вид записан в localStorage под ключом COMPACT_KEY.');
+      await view.go('/about'); await view.go('/issues');
+      same(view.all('.compact').length, 1, 'После возврата на страницу вид прежний: он принадлежит сервису Preferences.');
+      const restarted = await workspace(solution, '/issues', 'true');
+      same([restarted.all('.compact').length, restarted.find('input[type=checkbox]').checked], [1, true], 'После перезапуска вид читается из localStorage.');
+      const broken = await workspace(solution, '/issues', '{"');
+      same(broken.all('.compact').length, 0, 'Непонятная запись в хранилище означает обычный вид, а не ошибку.');
+    },
+  }, 'workspace-page.ts', ['workspace-page.ts', 'preferences.ts']),
+
+  'w8-workshop-ex1': component({
+    list: async solution => {
+      need(solution, 'appConfig', 'App', 'IssueService', 'selectIssues');
+      const view = await tracker(solution, '/');
+      same([view.url(), document.title, view.ids()], ['/issues', 'Заявки', NEWEST], 'Пустой адрес ведёт к списку. Сначала новые: порядок по createdAt.');
+      same([view.text('.found'), view.all('.issue-row')[0].getAttribute('href')], ['12 заявок', '/issues/ISS-012'], 'Над списком — количество с верным словом, а каждая строка — ссылка на заявку.');
+      const row = view.all('.issue-row')[1].textContent;
+      ok(['Журнал входов показывает чужие записи', 'Открыта', 'Высокий'].every(text => row.includes(text)), `В строке нужны название, статус и срочность русскими словами. Сейчас: ${row.replace(/\s+/g, ' ').trim()}`);
+    },
+    filters: async solution => {
+      const view = await tracker(solution, '/issues?status=OPEN&priority=HIGH');
+      same([view.ids(), view.field('status').value, view.field('priority').value, view.text('.found')], [some(11, 1), 'OPEN', 'HIGH', '2 заявки'], 'Прямой адрес восстанавливает и список, и поля фильтра.');
+      await view.type('[name=status]', 'DONE');
+      same([view.ids(), view.parameters()], [some(10), { status: 'DONE', priority: 'HIGH' }], 'Новый статус меняет адрес и не трогает срочность.');
+      await view.type('[name=priority]', '');
+      same([view.ids(), view.parameters()], [some(10, 5, 2), { status: 'DONE' }], '«Любой» убирает параметр из адреса.');
+      await view.go('/issues?status=CLOSED&priority=1&sort=random');
+      same([view.ids().length, view.field('status').value, view.field('priority').value], [12, '', ''], 'Непонятные значения адреса означают «любой».');
+    },
+    search: async solution => {
+      const view = await tracker(solution, '/issues/ISS-002'); await view.go('/issues?status=OPEN');
+      for (const text of ['п', 'пи', 'ПИСЬМО ']) await view.type('[name=q]', text);
+      same([view.ids(), view.parameters()['status'], view.field('q').value], [some(1), 'OPEN', 'ПИСЬМО '], 'Поиск не различает регистр, пропускает крайние пробелы и действует вместе со статусом. Набранный пробел из поля не исчезает.');
+      await view.back();
+      same(decodeURI(view.url()), '/issues/ISS-002', 'Кнопка «Назад» возвращает на прошлую страницу, а не на прошлую букву. Поиск меняет адрес с replaceUrl: true.');
+      await view.go('/issues?status=IN_PROGRESS&q=iss-007');
+      same([view.ids(), view.field('q').value], [some(7), 'iss-007'], 'Поиск работает и по номеру заявки.');
+      await view.type('[name=q]', 'такого нет');
+      same([view.ids(), view.all('.empty').length], [[], 1], 'Когда ничего не найдено, покажите .empty с объяснением.');
+      await view.click('.empty .reset');
+      same([view.ids().length, view.url(), view.all('.empty').length], [12, '/issues', 0], 'Кнопка .reset убирает все фильтры.');
+    },
+    detail: async solution => {
+      const view = await tracker(solution, '/issues/ISS-004');
+      same([view.texts('h1'), document.title, view.text('main').includes('Отчёт за год открывается около минуты.')], [['Долго открывается годовой отчёт'], 'Заявка ISS-004', true], 'Прямой адрес открывает заявку с названием и описанием. Номер стоит в заголовке вкладки.');
+      await view.go('/issues/ISS-006');
+      same(view.texts('h1'), ['Кнопка уходит за край экрана'], 'Адрес сменился, а страница осталась прежней: id должен приходить во вход.');
+      await view.go('/issues/ISS-404');
+      same([view.text('main').includes('ISS-404 не найдена'), view.all('.back').length], [true, 1], 'Неизвестный номер: «Заявка ISS-404 не найдена» и ссылка .back.');
+      await view.go('/nothing/here');
+      same([view.texts('h1'), view.all('main a[href="/issues"]').length], [['Страница не найдена'], 1], 'Неизвестный адрес ловит запись **.');
+    },
+    shared: async solution => {
+      const view = await tracker(solution, '/issues?status=OPEN');
+      same(view.text('.open-count'), 'Открыто: 6', 'Рамка показывает, сколько всего открытых заявок.');
+      await view.click(view.all('.issue-row')[0]);
+      const press = label => view.click(view.all('main button').find(button => button.textContent.trim() === label) ?? 'button.нет');
+      await press('Закрыта');
+      same([view.text('.open-count'), view.text('.meta .status')], ['Открыто: 5', 'Закрыта'], 'Статус сменился: об этом знают и страница, и счётчик в рамке. Оба читают один сервис.');
+      await view.click('.back');
+      same([view.parameters(), view.ids()], [{ status: 'OPEN' }, some(9, 8, 6, 3, 1)], 'Возврат сохраняет фильтр, а закрытая заявка из него ушла.');
+      const { core } = await testing(), service = view.inject(solution.IssueService);
+      ok(core.isSignal(service.issues) && typeof service.issues.set !== 'function', 'issues отдают наружу только для чтения: asReadonly().');
+    },
+    sort: async solution => {
+      const view = await tracker(solution, '/issues?status=OPEN');
+      await view.type('[name=sort]', 'title');
+      same([view.ids(), view.parameters()], [some(8, 9, 11, 6, 1, 3), { status: 'OPEN', sort: 'title' }], 'Порядок по названию — русский алфавит: «Ёлочки» стоят рядом с «е», а не в начале. Он тоже хранится в адресе.');
+      await view.type('[name=sort]', 'priority');
+      same(view.ids(), some(11, 1, 8, 3, 9, 6), 'Срочные первыми, а среди одинаково срочных — новые.');
+      await view.type('[name=sort]', 'new');
+      same([view.ids(), view.parameters()], [some(11, 9, 8, 6, 3, 1), { status: 'OPEN' }], 'Обычный порядок в адрес не пишут.');
+      unchanged(issues => solution.selectIssues(issues, { status: null, priority: null, q: '', sort: 'title' }), structuredClone(view.inject(solution.IssueService).issues()), 'selectIssues изменила исходный массив. sort переставляет элементы на месте: сортируйте копию или результат filter.');
+    },
+  }, 'src/app/app.config.ts', ['app.config.ts', 'app.routes.ts', 'app.ts', 'app.html', 'issue.service.ts', 'issue-query.ts', 'issues-list.ts', 'issues-list.html', 'issue-detail.ts', 'issue-detail.html', 'not-found.ts', 'issue-query.spec.ts'].map(file => `src/app/${file}`)),
 };

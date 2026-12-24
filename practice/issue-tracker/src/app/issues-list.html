@@ -1,0 +1,13 @@
+<h1>Заявки</h1>
+
+<!-- TODO: фильтры, количество найденных, пустой результат, ссылки на заявки -->
+<div class="issue-list">
+  @for (issue of service.issues; track issue.id) {
+    <div class="issue-row">
+      <span class="issue-id">{{ issue.id }}</span>
+      <span class="issue-title">{{ issue.title }}</span>
+      <span class="status">{{ statusLabels[issue.status] }}</span>
+      <span class="priority">{{ priorityLabels[issue.priority] }}</span>
+    </div>
+  }
+</div>

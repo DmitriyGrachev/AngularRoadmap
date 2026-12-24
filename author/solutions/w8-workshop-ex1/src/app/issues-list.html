@@ -1,0 +1,54 @@
+<h1>Заявки</h1>
+
+<section class="panel filters" aria-label="Фильтры">
+  <label class="search">
+    Поиск
+    <input #text type="search" name="q" placeholder="Номер или название" [value]="query().q" (input)="change({ q: text.value || null }, true)" />
+  </label>
+  <label>
+    Статус
+    <select #status name="status" (change)="change({ status: status.value || null })">
+      <option value="">Любой</option>
+      @for (item of statuses; track item) {
+        <option [value]="item" [selected]="item === query().status">{{ statusLabels[item] }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Приоритет
+    <select #priority name="priority" (change)="change({ priority: priority.value || null })">
+      <option value="">Любой</option>
+      @for (item of priorities; track item) {
+        <option [value]="item" [selected]="item === query().priority">{{ priorityLabels[item] }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Порядок
+    <select #sort name="sort" (change)="change({ sort: sort.value === 'new' ? null : sort.value })">
+      @for (item of sorts; track item) {
+        <option [value]="item" [selected]="item === query().sort">{{ sortLabels[item] }}</option>
+      }
+    </select>
+  </label>
+</section>
+
+<p class="found">{{ found().length | plural: 'заявка' : 'заявки' : 'заявок' }}</p>
+
+<div class="issue-list">
+  @for (issue of found(); track issue.id) {
+    <a class="issue-row" [routerLink]="['/issues', issue.id]" queryParamsHandling="preserve">
+      <span class="issue-id">{{ issue.id }}</span>
+      <span class="issue-title">{{ issue.title }}</span>
+      <span class="status">{{ statusLabels[issue.status] }}</span>
+      <span class="priority">{{ issue.createdAt | date: 'd MMM' }} · {{ priorityLabels[issue.priority] }}</span>
+    </a>
+  }
+</div>
+
+@if (!found().length) {
+  <section class="empty">
+    <h2>Ничего не найдено</h2>
+    <button type="button" class="secondary reset" (click)="reset()">Сбросить фильтры</button>
+  </section>
+}

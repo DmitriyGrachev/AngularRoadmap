@@ -30,7 +30,7 @@ export async function selectLesson(argument, { author = false, target = join(roo
   }
   const styles = await exists(join(exercise, 'styles.scss'));
   // A lesson may bring its own providers: routes, HTTP, settings.
-  const config = /^export const config\b/m.test(await readFile(join(exercise, 'preview.ts'), 'utf8'))
+  const config = /^export (const config\b|\{[^}]*\bconfig\b)/m.test(await readFile(join(exercise, 'preview.ts'), 'utf8'))
     ? `export { config } from '${from}/preview';` : `import type { ApplicationConfig } from '@angular/core';\nexport const config: ApplicationConfig = { providers: [] };`;
   await writeFile(join(target, 'current.ts'), `// Создан командой practice:ui, вручную не меняется.\n${config}\nexport { Preview } from '${from}/preview';\n`);
   await writeFile(join(target, 'current.scss'), styles ? `@use '${from}/styles';\n` : '');

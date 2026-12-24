@@ -1094,8 +1094,10 @@
       "prerequisites": [
         "w10-05"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w10-workshop-ex1"
+      ]
     },
     {
       "id": "w11-01",
@@ -3274,6 +3276,32 @@
         "again"
       ],
       "targetKey": "w10-05-ex1"
+    },
+    {
+      "id": "w10-workshop-ex1",
+      "lessonId": "w10-workshop",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w10-workshop-ex1",
+      "editablePaths": [
+        "app.config.ts",
+        "routes.ts",
+        "cabinet-page.ts",
+        "summary-block.ts",
+        "files-block.ts",
+        "report-block.ts"
+      ],
+      "requiredCheckIds": [
+        "door",
+        "together",
+        "apart",
+        "expired",
+        "upload",
+        "remove",
+        "report",
+        "wires"
+      ],
+      "targetKey": "w10-workshop-ex1"
     },
     {
       "id": "w11-01-ex1",

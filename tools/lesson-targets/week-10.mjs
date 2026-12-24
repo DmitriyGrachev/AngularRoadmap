@@ -1,5 +1,5 @@
 import { frozen, need, ok, same, tick } from './define.mjs';
-import { component, host, members, service, visit } from './render.mjs';
+import { component, host, members, openApp, service, visit } from './render.mjs';
 import { listen, outcome, play, withTimers } from './rx.mjs';
 import { server } from './server.mjs';
 
@@ -33,17 +33,21 @@ async function sessionOnly(solution, options = {}) {
 async function withLogin(solution, url, options = {}) {
   need(solution, 'Session', 'signedIn', 'sessionExpired', 'LoginPage');
   const { provideHttpClient, withInterceptors } = await import('@angular/common/http'), http = await server({ hold: true, ...options });
-  const view = await visit(solution.routes, url, { wait: false, providers: [provideHttpClient(withInterceptors([solution.sessionExpired])), ...http.providers] });
-  const session = view.inject(solution.Session), waiting = (method, path) => http.requests.find(entry => entry.state === 'pending' && entry.method === method && entry.path === path);
-  const settle = async () => { await tick(5); await view.stable(); };
+  return talking(solution, http, await visit(solution.routes, url, { wait: false, providers: [provideHttpClient(withInterceptors([solution.sessionExpired])), ...http.providers] }));
+}
+/** A page whose requests the check answers one by one. */
+function talking(solution, http, view) {
+  // A navigation may still be waiting for an answer, so the page does not have to become stable.
+  const settle = async () => { await tick(5); await Promise.race([view.stable(), tick(60)]); };
+  const waiting = (method, path) => http.requests.find(entry => entry.state === 'pending' && entry.method === method && entry.path === path);
   return Object.assign(view, {
-    http, session, settle, address: () => decodeURIComponent(view.url()),
+    http, settle, session: view.inject(solution.Session), address: () => decodeURIComponent(view.url()),
     /** Answers the oldest waiting request of this kind; `given` is the refusal, if any. */
     async reply(method, path, ...given) {
       const entry = waiting(method, path);
       if (!entry) throw new Error(`Ожидался запрос ${method} ${path}. Отправлено: ${http.log().join(', ') || 'ничего'}.`);
       if (given.length) entry.fail(...given); else entry.answer();
-      await settle();
+      await settle(); return entry;
     },
     async enter(login, password) { await view.type('[name=login]', login); await view.type('[name=password]', password); await view.click('form button'); },
   });
@@ -51,6 +55,12 @@ async function withLogin(solution, url, options = {}) {
 
 /** A file for the learner's FormData. The page and its FormData come from jsdom, so the file does too. */
 const paper = (name, size = 1000, type = 'text/plain') => new window.File([new Uint8Array(size)], name, { type });
+/** Acts like a person who chose a file, or closed the window without choosing. */
+async function pick(view, file) {
+  const picker = view.find('input[type=file]'), files = file ? [file] : [];
+  Object.defineProperty(picker, 'files', { configurable: true, value: Object.assign(files, { item: index => files[index] ?? null }) });
+  picker.dispatchEvent(new Event('change', { bubbles: true })); await view.stable();
+}
 /** <upload-file> with the teaching server. `choose` acts like a person who picked a file; `resets` counts how often the field was emptied. */
 async function uploading(solution, options = {}) {
   need(solution, 'Files', 'UploadFile', 'problemWith');
@@ -59,16 +69,27 @@ async function uploading(solution, options = {}) {
   const picker = view.find('input[type=file]'); let resets = 0;
   Object.defineProperty(picker, 'value', { configurable: true, get: () => 'C:\\fakepath\\file', set: value => { if (value === '') resets += 1; } });
   return Object.assign(view, {
-    http, done, resets: () => resets,
-    async choose(file) {
-      const files = file ? [file] : [];
-      Object.defineProperty(picker, 'files', { configurable: true, value: Object.assign(files, { item: index => files[index] ?? null }) });
-      picker.dispatchEvent(new Event('change', { bubbles: true })); await view.stable();
-    },
+    http, done, resets: () => resets, choose: file => pick(view, file),
     async reply(action) { action(http.last()); await tick(2); await view.stable(); },
     sees: () => view.texts('p').join(' | '),
   });
 }
+
+/** The learner's whole cabinet: the address, the frame and all requests. */
+async function cabinet(solution, url = '/cabinet', { login, files = [], ...options } = {}) {
+  need(solution, 'config', 'Preview', 'RETRY_DELAY');
+  const http = await server({ hold: true, login, ...options });
+  files.forEach((name, index) => http.model.files.set(`FILE-10${index + 1}`, { id: `FILE-10${index + 1}`, name, type: 'text/plain', size: 10, createdAt: '2026-01-01T00:00:00Z', content: new Blob(['1234567890']) }));
+  const view = talking(solution, http, await openApp(solution.Preview, solution.config, url, { wait: false, providers: [{ provide: solution.RETRY_DELAY, useValue: 20 }, ...http.providers] }));
+  Object.assign(view, {
+    waits: () => http.waiting().map(({ method, path }) => `${method} ${path}`).sort(), names: () => view.texts('files-block .name'),
+    toasts: (selector = '.toast') => view.texts(`${selector} .text`), sees: (block, ...states) => states.filter(state => view.all(`${block} ${state}`).length),
+    row: name => view.all('files-block .file').find(row => row.textContent.includes(name)) ?? (() => { throw new Error(`В списке нет файла ${name}. Сейчас: ${view.names().join(', ') || 'пусто'}.`); })(),
+  });
+  if (login) await view.reply('GET', '/api/session');
+  return view;
+}
+const LOADS = ['GET /api/files', 'GET /api/summary'];
 
 export const week10 = {
   'w10-01-ex1': component({
@@ -350,4 +371,81 @@ export const week10 = {
       ok(failed > 0 && refused > failed && view.resets() > refused, 'Поле хранит прежний файл, и повторный выбор того же файла не вызывает change. Очищайте поле: picker.value = \'\'. Это нужно и после отказа, и после негодного файла, и после успеха.');
     },
   }, 'upload-file.ts', ['files.ts', 'save-file.ts', 'upload-file.ts'], { library: ['explain.ts'] }),
+  'w10-workshop-ex1': component({
+    door: async solution => {
+      const guest = await cabinet(solution); await guest.reply('GET', '/api/session');
+      same([guest.address(), guest.waits()], ['/login?returnUrl=/cabinet', []], 'Незнакомца ведём на вход. Запросов кабинета ещё нет.');
+      await guest.enter('ivan', 'ivan123'); await guest.reply('POST', '/api/session');
+      same([guest.address(), guest.text('.who'), guest.text('h1')], ['/cabinet', 'Иван Серов', 'Кабинет'], 'После входа открывается кабинет.');
+      same((await cabinet(solution, '/старая/ссылка', { login: 'ivan' })).address(), '/cabinet', 'Остальные адреса ведут в кабинет.');
+    },
+    together: async solution => {
+      const view = await cabinet(solution, '/cabinet', { login: 'ivan', files: ['смета.txt'] });
+      same(view.waits(), LOADS, 'Блоки спрашивают одновременно: второй не ждёт первого.');
+      same([view.sees('summary-block', '.loading', '.numbers'), view.sees('files-block', '.loading', '.file', '.empty')], [['.loading'], ['.loading']], 'Пока ответа нет, каждый блок говорит, что загружается.');
+      await view.reply('GET', '/api/summary');
+      same([view.texts('.numbers li'), view.sees('files-block', '.loading', '.file')], [['Открыто: 15', 'В работе: 7', 'Выполнено: 10'], ['.loading']], 'Сводка пришла и показана. Файлы ещё в пути, и она их не ждёт.');
+      await view.reply('GET', '/api/files');
+      same([view.names(), view.find('files-block .name').getAttribute('href')], [['смета.txt'], '/api/files/FILE-101'], 'У файла ссылка, по которой его скачивает сам браузер.');
+      const empty = await cabinet(solution, '/cabinet', { login: 'ivan' }); await empty.reply('GET', '/api/files'); same(empty.sees('files-block', '.empty', '.file', '.loading'), ['.empty'], 'Файлов нет — так и пишем.');
+    },
+    apart: async solution => {
+      const view = await cabinet(solution, '/cabinet', { login: 'ivan', files: ['смета.txt'] }); await view.reply('GET', '/api/summary', 500, 'Сводка сломалась.'); await view.reply('GET', '/api/files');
+      same([view.sees('summary-block', '.loading', '.failed', '.numbers'), view.text('summary-block .failed').includes('Сводка сломалась.'), view.names()], [['.failed'], true, ['смета.txt']], 'Сводка отказала, файлы работают.');
+      await view.click('summary-block .retry'); same([view.waits(), view.sees('summary-block', '.loading', '.failed'), view.names()], [['GET /api/summary'], ['.loading'], ['смета.txt']], '«Повторить» касается только своего блока.');
+      await view.reply('GET', '/api/summary'); same(view.sees('summary-block', '.numbers', '.failed'), ['.numbers'], 'Повтор удался.');
+      const other = await cabinet(solution, '/cabinet', { login: 'ivan' }); await other.reply('GET', '/api/files', 500, 'Склад закрыт.'); await other.reply('GET', '/api/summary');
+      same([other.sees('files-block', '.failed', '.empty', '.file'), other.text('files-block .failed').includes('Склад закрыт.'), other.sees('summary-block', '.numbers')], [['.failed'], true, ['.numbers']], 'И наоборот: отказ списка — не «файлов нет», а сводка на месте.');
+      await other.click('files-block .retry'); await other.reply('GET', '/api/files'); same(other.sees('files-block', '.failed', '.empty'), ['.empty'], 'Повтор списка удался.');
+    },
+    expired: async solution => {
+      const view = await cabinet(solution, '/cabinet', { login: 'olga' }), { NavigationStart } = await import('@angular/router'), moves = []; view.router.events.subscribe(event => { if (event instanceof NavigationStart) moves.push(decodeURIComponent(event.url)); });
+      view.http.waiting().forEach(entry => entry.fail(401, 'Войдите, чтобы продолжить.')); await view.settle();
+      same(moves, ['/login?returnUrl=/cabinet&expired=true'], 'Оба запроса получили 401. Переход на вход один. Есть ли sessionExpired в app.config.ts?');
+      ok(view.all('.expired').length === 1, 'LoginPage не узнала, почему попросили войти снова: параметры адреса попадают в её входы через withComponentInputBinding().');
+      await view.enter('olga', 'olga123'); await view.reply('POST', '/api/session');
+      same([view.address(), view.waits()], ['/cabinet', LOADS], 'После входа — снова кабинет, и блоки спрашивают заново.');
+    },
+    upload: async solution => {
+      const view = await cabinet(solution, '/cabinet', { login: 'ivan', files: ['смета.txt'] }); await view.reply('GET', '/api/summary'); await view.reply('GET', '/api/files');
+      await pick(view, paper('план.txt')); await view.reply('POST', '/api/files');
+      same([view.toasts(), view.waits()], [['Файл «план.txt» сохранён'], ['GET /api/files']], 'Файл сохранён: сообщение и повторное чтение списка. Сводка тут ни при чём.');
+      same([view.names(), view.sees('files-block', '.loading')], [['смета.txt'], []], 'Пока список перечитывают, прежние строки на месте, экран не прыгает.');
+      view.http.model.files.set('FILE-9', { ...view.http.model.files.get('FILE-101'), id: 'FILE-9', name: 'от коллеги.txt' }); await view.reply('GET', '/api/files');
+      same(view.names(), ['смета.txt', 'план.txt', 'от коллеги.txt'], 'Список берётся у сервера: там мог поработать кто-то ещё.');
+      await pick(view, paper('план.txt')); await view.reply('POST', '/api/files', 413, 'Файл больше 5 МБ.'); same([view.toasts().length, view.waits()], [1, []], 'Файл не принят: радоваться и перечитывать нечего.');
+      await pick(view, paper('акт.txt')); await view.reply('POST', '/api/files'); await view.reply('GET', '/api/files', 500, 'Склад закрыт.');
+      same(view.sees('files-block', '.failed', '.file'), ['.failed'], 'Перечитать не удалось: прежний список уже неправда, показываем отказ.');
+    },
+    remove: async solution => {
+      const view = await cabinet(solution, '/cabinet', { login: 'ivan', files: ['смета.txt', 'план.txt', 'акт.txt'] }); await view.reply('GET', '/api/summary'); await view.reply('GET', '/api/files');
+      const button = name => view.row(name).querySelector('.remove'), press = async name => { button(name).click(); await view.settle(); }, states = () => ['смета.txt', 'план.txt', 'акт.txt'].map(name => button(name).disabled);
+      await press('смета.txt'); same([view.waits(), states()], [['DELETE /api/files/FILE-101'], [true, false, false]], 'Выключена кнопка только той строки, которую удаляют.');
+      await press('план.txt'); same([view.waits().length, states()], [2, [true, true, false]], 'Второе удаление не отменяет первое.');
+      await view.reply('DELETE', '/api/files/FILE-102', 503, 'Сервер занят.');
+      same([view.toasts('.problem'), states(), view.waits()], [['Файл «план.txt» не удалён. Сервер занят.'], [true, false, false], ['DELETE /api/files/FILE-101']], 'Отказ: причина в сообщении, строка на месте, кнопка снова работает. Запись сама не повторяется.');
+      await view.reply('DELETE', '/api/files/FILE-101'); same([view.toasts().at(-1), view.waits(), view.sees('files-block', '.loading')], ['Файл «смета.txt» удалён', ['GET /api/files'], []], 'Удалён: сообщение и новое чтение списка, прежние строки пока на месте.');
+      await view.reply('GET', '/api/files'); same(view.names(), ['план.txt', 'акт.txt'], 'Удалённого файла в списке нет.');
+      await press('акт.txt'); view.http.model.files.delete('FILE-103'); await view.reply('DELETE', '/api/files/FILE-103');
+      same([view.toasts('.problem').length, view.toasts().at(-1), view.waits()], [1, 'Файл «акт.txt» удалён', ['GET /api/files']], '404 на удаление: файла уже нет, этого человек и хотел.');
+    },
+    report: async solution => {
+      const member = await cabinet(solution, '/cabinet', { login: 'ivan' }); same(member.all('report-block').length, 0, 'Иван не администратор, и блока отчёта у него нет.');
+      const view = await cabinet(solution, '/cabinet', { login: 'olga' }), saved = [], { createObjectURL, revokeObjectURL } = URL;
+      URL.createObjectURL = () => 'blob:http://localhost/1'; URL.revokeObjectURL = () => {}; HTMLAnchorElement.prototype.click = function click() { saved.push(this.download); };
+      try {
+        await view.click('report-block .report'); same([view.waits().filter(line => line.includes('reports')), view.find('.report').disabled], [['GET /api/reports/issues.csv'], true], 'Отчёт готовится: второе нажатие не нужно.');
+        await view.reply('GET', '/api/reports/issues.csv'); same([saved, view.find('.report').disabled], [['Заявки.csv'], false], 'Отчёт скачан под именем из ответа, кнопка снова работает.');
+        await view.click('.report'); await view.reply('GET', '/api/reports/issues.csv', 403, 'Отчёт доступен только администратору.'); await tick(10); await view.settle();
+        same([saved.length, view.toasts('.problem'), view.find('.report').disabled], [1, ['Отчёт не готов. Отчёт доступен только администратору.'], false], 'Роль могли отобрать минуту назад. Решил сервер, а страница показала его причину.');
+      } finally { Object.assign(URL, { createObjectURL, revokeObjectURL }); delete HTMLAnchorElement.prototype.click; }
+    },
+    wires: async solution => {
+      const view = await cabinet(solution, '/cabinet', { login: 'ivan' }); await view.reply('GET', '/api/files');
+      const bar = () => view.text('.bar') !== '', first = await view.reply('GET', '/api/summary', 503, 'Перегружен.'), between = bar(); await tick(30); await view.settle();
+      same([between, bar(), view.waits(), view.sees('summary-block', '.failed')], [true, true, ['GET /api/summary'], []], 'Ответ 503 на чтение повторяется сам, и всё это время человек ждёт: полоса не гаснет, отказ не показан. Все ли перехватчики в app.config.ts и верен ли порядок?');
+      const second = await view.reply('GET', '/api/summary'), id = 'x-request-id';
+      ok(first.headers[id], 'У запроса нет номера X-Request-Id.'); same([second.headers[id] === first.headers[id], bar(), view.sees('summary-block', '.numbers')], [true, false, ['.numbers']], 'Обе попытки под одним номером, сводка показана, ждать больше нечего.');
+    },
+  }, 'app.config.ts', ['app.config.ts', 'routes.ts', 'cabinet-page.ts', 'summary-block.ts', 'files-block.ts', 'report-block.ts'], { library: ['preview.ts', 'parts/session.ts', 'parts/retry-reads.ts'] }),
 };

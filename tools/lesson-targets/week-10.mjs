@@ -49,6 +49,27 @@ async function withLogin(solution, url, options = {}) {
   });
 }
 
+/** A file for the learner's FormData. The page and its FormData come from jsdom, so the file does too. */
+const paper = (name, size = 1000, type = 'text/plain') => new window.File([new Uint8Array(size)], name, { type });
+/** <upload-file> with the teaching server. `choose` acts like a person who picked a file; `resets` counts how often the field was emptied. */
+async function uploading(solution, options = {}) {
+  need(solution, 'Files', 'UploadFile', 'problemWith');
+  const { provideHttpClient } = await import('@angular/common/http'), http = await server({ hold: true, login: 'olga', ...options }), done = [];
+  const view = await host('<upload-file (uploaded)="done.push($event)" />', { imports: [solution.UploadFile], fields: { done }, providers: [provideHttpClient(), ...http.providers] });
+  const picker = view.find('input[type=file]'); let resets = 0;
+  Object.defineProperty(picker, 'value', { configurable: true, get: () => 'C:\\fakepath\\file', set: value => { if (value === '') resets += 1; } });
+  return Object.assign(view, {
+    http, done, resets: () => resets,
+    async choose(file) {
+      const files = file ? [file] : [];
+      Object.defineProperty(picker, 'files', { configurable: true, value: Object.assign(files, { item: index => files[index] ?? null }) });
+      picker.dispatchEvent(new Event('change', { bubbles: true })); await view.stable();
+    },
+    async reply(action) { action(http.last()); await tick(2); await view.stable(); },
+    sees: () => view.texts('p').join(' | '),
+  });
+}
+
 export const week10 = {
   'w10-01-ex1': component({
     event: async solution => {
@@ -209,7 +230,7 @@ export const week10 = {
       const { http, session, sent } = await sessionOnly(solution), first = outcome(session.restore()); same(sent(), ['GET /api/session'], 'Кто вошёл, знает только сервер: спросите его.'); http.last().answer();
       same([await first, session.user()], [{ value: null }, null], 'Ответ 401 — не поломка: никто не вошёл. restore() отдаёт null.');
       await outcome(session.restore()); same(sent().length, 1, '«Никто не вошёл» — тоже ответ, запоминаем и его.');
-      const broken = await sessionOnly(solution, { login: 'olga' }), failed = outcome(broken.session.restore()); broken.http.last()?.fail(500);
+      const broken = await sessionOnly(solution, { login: 'olga' }), failed = outcome(broken.session.restore()); broken.http.last().fail(500);
       same(await failed, { value: null }, 'При сбое сервера guard тоже должен получить ответ, а не ошибку: считаем, что никто не вошёл.');
       const again = outcome(broken.session.restore()); same(broken.sent().length, 2, 'Сбой — не ответ. В следующий раз нужно спросить снова.');
       broken.http.last().answer(); same((await again).value?.login, 'olga', 'Второй вопрос удался.');
@@ -269,4 +290,64 @@ export const week10 = {
       same(view.all('a.report').length, 1, 'Ольга — администратор и видит отчёт.');
     },
   }, 'session.ts', ['session.ts', 'guards.ts', 'session-expired.ts', 'login-page.ts'], { library: ['routes.ts'] }),
+  'w10-05-ex1': component({
+    upload: async solution => {
+      need(solution, 'Files');
+      const { http, api } = await client(solution.Files, { hold: true, login: 'olga' }), file = paper('смета.txt'), steps = listen(api.upload(file)), sent = http.last();
+      same([sent.method, sent.path, sent.body instanceof FormData], ['POST', '/api/files', true], 'Файл уходит через FormData на /api/files.');
+      ok(sent.body.get('file') === file, 'Сервер ждёт файл в поле с именем file.');
+      ok(!('content-type' in sent.headers), 'Content-Type для FormData ставит сам браузер: он дописывает туда границу между частями. Указали свой — сервер не разберёт тело.');
+      ok(sent.request.reportProgress, 'Проценты приходят, только если их попросить: reportProgress и observe.');
+      sent.progress(250); sent.progress(1000); sent.answer();
+      same(steps.values.filter(step => typeof step === 'object').map(step => step?.kind === 'done' ? ['done', step.file?.name] : [step?.kind, step?.percent]), [['progress', 25], ['progress', 100], ['done', 'смета.txt']], 'Сначала проценты, в конце сохранённый файл. Остальные события страницу не интересуют.');
+    },
+    download: async solution => {
+      const { http, api } = await client(solution.Files, { hold: true, login: 'olga' }), wanted = outcome(api.download('/api/reports/issues.csv')); http.last().answer();
+      const { value } = await wanted; same(value?.name, 'Заявки.csv', 'Имя файла знает сервер: заголовок Content-Disposition, функция nameFrom.');
+      ok(value.content instanceof Blob && (await value.content.text()).includes('ISS-001'), 'Содержимое — Blob с отчётом.');
+      const refused = outcome(api.download('/api/reports/issues.csv')); http.last().fail(403, 'Отчёт доступен только администратору.');
+      same(solution.explain((await refused).error), 'Отчёт доступен только администратору.', 'У отказа тело тоже Blob, и explain его не прочитает. Для этого есть withReadableBody.');
+    },
+    save: async solution => {
+      need(solution, 'saveFile'); const content = new Blob(['Привет']), story = [], { createObjectURL, revokeObjectURL } = URL;
+      URL.createObjectURL = given => { story.push(given === content ? 'адрес' : 'адрес чужого содержимого'); return 'blob:http://localhost/1'; };
+      URL.revokeObjectURL = url => { story.push(`освобождён ${url}`); };
+      HTMLAnchorElement.prototype.click = function click() { story.push(`нажатие ${this.href} ${this.download}`); };
+      try {
+        const before = document.querySelectorAll('a').length; solution.saveFile({ name: 'письмо.txt', content }); await tick(30);
+        same(story, ['адрес', 'нажатие blob:http://localhost/1 письмо.txt', 'освобождён blob:http://localhost/1'], 'По порядку: временный адрес, нажатие на ссылку с download, освобождение адреса.');
+        same(document.querySelectorAll('a').length, before, 'Служебная ссылка не остаётся на странице.');
+      } finally { Object.assign(URL, { createObjectURL, revokeObjectURL }); delete HTMLAnchorElement.prototype.click; }
+    },
+    limits: async solution => {
+      const limit = 5 * 1024 * 1024, { problemWith } = solution;
+      same([0, 1, limit, limit + 1].map(size => problemWith(paper('файл', size))), ['Файл пустой.', null, null, 'Файл больше 5 МБ.'], 'Размеры 0, 1, ровно 5 МБ и на байт больше.');
+      const view = await uploading(solution); await view.choose(paper('видео.mp4', limit + 1));
+      same([view.sees(), view.http.requests.length], ['Файл больше 5 МБ.', 0], 'Заведомо негодный файл не отправляем, причину показываем сразу.');
+    },
+    progress: async solution => {
+      const view = await uploading(solution); await view.choose(undefined); same(view.http.requests.length, 0, 'Человек закрыл окно выбора: отправлять нечего.');
+      await view.choose(paper('смета.txt')); same([view.sees(), view.find('progress').value], ['Отправлено 0 %', 0], 'Отправка началась.');
+      await view.reply(request => request.progress(400)); same([view.sees(), view.find('progress').value], ['Отправлено 40 %', 40], 'Проценты растут.');
+      await view.reply(request => request.progress(1000)); same([view.sees(), view.done.length], ['Сервер сохраняет файл…', 0], '100 % — это «всё отправлено», а не «сохранено». Успех известен только из ответа.');
+      await view.reply(request => request.answer()); same([view.sees(), view.done.map(({ id, name }) => [id, name])], ['', [['FILE-1', 'смета.txt']]], 'Сервер ответил: форма свободна, событие uploaded отдаёт сохранённый файл.');
+    },
+    refusal: async solution => {
+      const view = await uploading(solution); await view.choose(paper('смета.txt')); await view.reply(request => request.fail(413, 'Файл больше 5 МБ.'));
+      same([view.sees(), view.done.length], ['Файл больше 5 МБ.', 0], 'Решает сервер: его отказ нужно показать, даже если своя проверка пройдена.');
+      await view.choose(paper('смета.txt')); same(view.sees(), 'Отправлено 0 %', 'Новая попытка началась, прежняя ошибка исчезла.');
+      await view.reply(request => request.offline()); same([view.sees(), view.find('input').disabled], ['Нет связи с сервером.', false], 'Связь оборвалась: сообщаем и даём попробовать ещё раз.');
+    },
+    cancel: async solution => {
+      const view = await uploading(solution); await view.choose(paper('смета.txt')); await view.reply(request => request.progress(500)); await view.click('.cancel');
+      same([view.http.last().state, view.sees(), view.done.length], ['cancelled', '', 0], '«Отменить» прекращает запрос и освобождает форму.');
+      await view.choose(paper('смета.txt')); same(view.http.requests.length, 2, 'После отмены можно отправить снова.'); view.destroy();
+      same(view.http.last().state, 'cancelled', 'Человек ушёл со страницы: показывать проценты некому, запрос прекращаем.');
+    },
+    again: async solution => {
+      const view = await uploading(solution); await view.choose(paper('смета.txt')); await view.reply(request => request.fail(500)); const failed = view.resets();
+      await view.choose(paper('видео.mp4', 5 * 1024 * 1024 + 1)); const refused = view.resets(); await view.choose(paper('смета.txt')); await view.reply(request => request.answer());
+      ok(failed > 0 && refused > failed && view.resets() > refused, 'Поле хранит прежний файл, и повторный выбор того же файла не вызывает change. Очищайте поле: picker.value = \'\'. Это нужно и после отказа, и после негодного файла, и после успеха.');
+    },
+  }, 'upload-file.ts', ['files.ts', 'save-file.ts', 'upload-file.ts'], { library: ['explain.ts'] }),
 };

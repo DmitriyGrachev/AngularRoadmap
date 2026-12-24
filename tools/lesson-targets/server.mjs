@@ -187,7 +187,7 @@ export async function server({ hold = false, delay = 0, issues, login, log } = {
     providers: [{ provide: http.HttpBackend, useValue: backend }, { provide: http.ɵREQUESTS_CONTRIBUTE_TO_STABILITY, useValue: !hold }],
     /** Urls of the requests, for messages and comparisons. */
     log: () => requests.map(({ method, url }) => `${method} ${url}`),
-    last: () => requests.at(-1),
+    last() { if (!requests.length) throw new Error('Запрос на сервер не отправлен.'); return requests.at(-1); },
     waiting: () => requests.filter(entry => entry.state === 'pending'),
   };
 }

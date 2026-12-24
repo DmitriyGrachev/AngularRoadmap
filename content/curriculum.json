@@ -1078,8 +1078,10 @@
       "prerequisites": [
         "w10-04"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w10-05-ex1"
+      ]
     },
     {
       "id": "w10-workshop",
@@ -3249,6 +3251,29 @@
         "login"
       ],
       "targetKey": "w10-04-ex1"
+    },
+    {
+      "id": "w10-05-ex1",
+      "lessonId": "w10-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w10-05-ex1",
+      "editablePaths": [
+        "files.ts",
+        "save-file.ts",
+        "upload-file.ts"
+      ],
+      "requiredCheckIds": [
+        "upload",
+        "download",
+        "save",
+        "limits",
+        "progress",
+        "refusal",
+        "cancel",
+        "again"
+      ],
+      "targetKey": "w10-05-ex1"
     },
     {
       "id": "w11-01-ex1",

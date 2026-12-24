@@ -40,6 +40,21 @@ async function creating(solution, { guard = () => true, title = 'Новая за
     submit: () => view.click('button[type=submit]'), async reply(action = request => request.answer()) { action(post()); await settle(); },
   });
 }
+const TARGET = { id: 'ISS-003', title: 'Фильтр забывает выбор', description: 'Описание.', status: 'OPEN', priority: 'MEDIUM', createdAt: '2026-10-01T08:00:00Z' };
+/** The page that edits an issue, opened from the page of this issue. `leaving` is the answer to the question about unsaved changes. */
+async function editing(solution, { load = true } = {}) {
+  need(solution, 'EditPage'); const { core } = await testing(), { provideHttpClient } = await import('@angular/common/http'), http = await server({ hold: true }), questions = [], answers = { leaving: true };
+  const place = text => core.Component({ selector: 'test-place', template: `<p class="place">${text}</p>` })(class {});
+  const guard = page => !members(page, 'hasChanges').hasChanges() || (questions.push(page.hasChanges()), answers.leaving);
+  const view = await visit([{ path: 'issues/:id', component: place('заявка') }, { path: 'issues', component: place('список') }, { path: 'issues/:id/edit', component: solution.EditPage, canDeactivate: [guard] }], '/issues/ISS-003', { providers: [provideHttpClient(), ...http.providers] });
+  const settle = async (ms = 5) => { await tick(ms); await view.stable(); }, writes = () => http.requests.filter(request => request.method === 'PATCH'), loads = () => http.requests.filter(request => request.method === 'GET' && request.path.startsWith('/api/issues/'));
+  const write = () => writes().at(-1) ?? (() => { throw new Error('PATCH не отправлен.'); })();
+  Object.assign(view, { http, settle, writes, write, loads, questions, answers, errors: () => [view.text('#title-error'), view.text('#description-error')], submit: () => view.click('button[type=submit]'), async reply(action = request => request.answer({ status: 200, body: { ...TARGET, ...request.body } })) { action(write()); await settle(); } });
+  await view.go('/issues/ISS-003/edit');
+  if (!loads().length) throw new Error('Заявка с сервера не запрошена.');
+  if (load) { loads().at(-1).answer({ status: 200, body: TARGET }); await settle(); }
+  return view;
+}
 const SHORT = 'Не меньше 3 символов.', TAKEN = 'Заявка с таким названием уже есть.', DETAILS = 'Для высокой срочности опишите последствия: не меньше 20 символов.';
 
 export const week11 = {
@@ -210,4 +225,57 @@ export const week11 = {
       same([view.posts().map(({ body }) => body.title), view.errors()], [['Первая попытка', 'Вторая попытка'], [TAKEN, '']], 'Сервер отказал второй раз теми же словами: ошибка снова видна.');
     },
   }, 'create-page.ts', ['field-errors.ts', 'issue-form.ts', 'create-page.ts']),
+  'w11-05-ex1': component({
+    changes: async solution => {
+      need(solution, 'changesOf'); const before = { title: 'Название', description: 'Текст', priority: 'LOW' }, of = change => solution.changesOf(before, { ...before, ...change });
+      same([of({}), of({ title: ' Название ' }), of({ title: ' Другое ' }), of({ description: '' }), of({ description: 'Текст ' }), of({ priority: 'HIGH', title: 'Новое' })], [{}, {}, { title: 'Другое' }, { description: '' }, { description: 'Текст ' }, { title: 'Новое', priority: 'HIGH' }], 'Только отличия. Пробелы по краям названия — не отличие, стёртое описание — отличие.');
+      same(before, { title: 'Название', description: 'Текст', priority: 'LOW' }, 'Исходную заявку менять нельзя.');
+    },
+    loads: async solution => {
+      const view = await editing(solution, { load: false }); same([view.http.log(), view.all('.loading').length, view.all('#title').length], [['GET /api/issues/ISS-003'], 1, 0], 'Пока заявки нет, показывать форму рано: ответ затрёт то, что человек успеет набрать.');
+      view.loads()[0].answer({ status: 200, body: TARGET }); await view.settle(); same([fields(view), view.all('.loading').length, view.errors()], [{ title: 'Фильтр забывает выбор', description: 'Описание.', priority: 'MEDIUM' }, 0, ['', '']], 'Значения заявки в полях, ошибок нет.');
+      await tick(320); same(view.http.log().length, 1, 'Название ещё не меняли, проверять его незачем.');
+      const lost = await editing(solution, { load: false }); lost.loads()[0].fail(404, 'Заявка не найдена.'); await lost.settle(); same([lost.texts('.failed'), lost.all('#title, .loading').length], [['Заявка не найдена.'], 0], 'Такой заявки нет: видна причина, пустой формы нет.');
+    },
+    patch: async solution => {
+      const view = await editing(solution); await view.type('#description', ''); await view.type('#priority', 'LOW'); await view.submit(); await view.settle();
+      same(view.writes().map(({ url, body }) => [url, body]), [['/api/issues/ISS-003', { description: '', priority: 'LOW' }]], 'В PATCH только отличия. Лишнее поле перезапишет правку коллеги.');
+      same([locked(view), view.all('.saving').length], [[true, true, true, true], 1], 'Идёт запись: поля и кнопка выключены.');
+      await view.reply(); same([view.url(), view.questions.length], ['/issues/ISS-003', 0], 'Сохранено: страница заявки, без вопроса о несохранённом.');
+      await view.back(); same(view.url(), '/issues/ISS-003', '«Назад» не возвращает в форму.');
+    },
+    nothing: async solution => {
+      const view = await editing(solution); await view.submit(); await view.settle(); same([view.writes().length, view.all('.unchanged').length], [0, 1], 'Менять нечего: запроса нет, человеку это сказано.');
+      await view.type('#description', 'Другое'); same(view.all('.unchanged').length, 0, 'Человек уже печатает, а страница говорит «изменений нет».'); await view.type('#description', 'Описание.'); await view.submit(); await view.settle(); same(view.writes().length, 0, 'Дописали и стёрли: сохранять по-прежнему нечего.');
+      await view.type('#description', 'Другое'); await view.submit(); await view.settle(); same([view.writes().length, view.all('.unchanged').length], [1, 0], 'Появились изменения: запрос ушёл, сообщение исчезло.');
+    },
+    asks: async solution => {
+      const view = await editing(solution); await view.type('#title', 'Фильтр'); await view.type('#title', 'Фильтр забывает выбор'); await view.go('/issues'); same([view.url(), view.questions.length], ['/issues', 0], 'Вернули прежний текст: dirty остался, а терять нечего. Вопроса быть не должно.');
+      const other = await editing(solution); other.answers.leaving = false; await other.type('#description', 'Важная правка'); await other.go('/issues');
+      same([other.url(), other.questions.length, other.find('#description').value], ['/issues/ISS-003/edit', 1, 'Важная правка'], 'Есть несохранённое, человек решил остаться: набранное на месте.');
+      other.answers.leaving = true; await other.go('/issues'); same(other.url(), '/issues', 'Человек согласился уйти.');
+    },
+    tab: async solution => {
+      const close = () => { const event = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented; };
+      const view = await editing(solution); const calm = close(); await view.type('#description', 'Важная правка'); const worried = close(); await view.submit(); await view.settle(); await view.reply(); const after = close();
+      same([calm, worried, after], [false, true, false], 'Закрытие вкладки: без изменений не мешаем, с изменениями браузер переспрашивает, после ухода со страницы слушателя нет.');
+    },
+    own: async solution => {
+      const view = await editing(solution); await view.type('#title', 'ФИЛЬТР забывает выбор'); await tick(320); same(view.http.last().query, { title: 'ФИЛЬТР забывает выбор', except: 'ISS-003' }, 'Проверяем новое название, но своё занятым не считаем.');
+      view.http.last().answer(); await view.settle(); await view.submit(); await view.settle(); same(view.writes().map(({ body }) => body), [{ title: 'ФИЛЬТР забывает выбор' }], 'Сменили только регистр букв: это отличие, и сервер его примет.');
+    },
+    refused: async solution => {
+      const view = await editing(solution); await view.type('#description', 'Подробности'); await view.submit(); await view.reply(request => request.fail(400, 'Проверьте поля.', { description: ['Не более 2000 символов.'] })); await view.settle(20);
+      same([view.errors(), view.find('#description').value, view.all('.failed, .saving').length, locked(view)], [['', 'Не более 2000 символов.'], 'Подробности', 0, [false, false, false, false]], 'Отказ у поля, набранное на месте.');
+      view.answers.leaving = false; await view.go('/issues'); same(view.questions.length, 1, 'Сохранить не удалось — изменения снова несохранённые.');
+      await view.type('#description', 'Другие подробности'); await view.submit(); await view.reply(request => request.offline()); same([view.all('.failed').length, view.writes().length], [1, 2], 'Связь оборвалась: человек видит сообщение, сама страница запрос не повторяет.');
+      await view.submit(); await view.settle(); same([view.all('.failed').length, view.writes().length], [0, 3], 'Повтор по кнопке: прежнее сообщение исчезло.');
+    },
+    switches: async solution => {
+      const view = await editing(solution, { load: false }); await view.go('/issues/ISS-004/edit'); const [first, second] = view.loads(); same([first.url, second?.url], ['/api/issues/ISS-003', '/api/issues/ISS-004'], 'Сменился номер в адресе — нужна другая заявка. Компонент при этом тот же самый.');
+      second.answer({ status: 200, body: { ...TARGET, id: 'ISS-004', title: 'Долго открывается отчёт' } }); await view.settle(); first.answer({ status: 200, body: TARGET }); await view.settle(); same(view.find('#title').value, 'Долго открывается отчёт', 'Ответ про прежнюю заявку опоздал и не должен попасть в форму.');
+      await view.go('/issues/ISS-005/edit'); view.loads().at(-1).answer({ status: 200, body: { ...TARGET, id: 'ISS-005', title: 'Опечатка в письме' } }); await view.settle(); await view.type('#priority', 'LOW'); await view.submit(); await view.settle();
+      same([view.write().url, view.write().body], ['/api/issues/ISS-005', { priority: 'LOW' }], 'Сохраняем ту заявку, которая в форме, и сравниваем с ней же.');
+    },
+  }, 'edit-page.ts', ['changes.ts', 'issue-form.ts', 'edit-page.ts']),
 };

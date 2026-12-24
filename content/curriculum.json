@@ -1040,14 +1040,16 @@
       "week": 10,
       "order": 57,
       "title": "Перехватчики HTTP",
-      "summary": "Добавьте заголовок, обработку 401 и индикатор загрузки в одном месте.",
+      "summary": "Добавьте номер запроса, повтор и индикатор ожидания в одном месте, не задев остальное.",
       "minutes": 120,
       "contentPath": "content/lessons/w10-03.md",
       "prerequisites": [
         "w10-02"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w10-03-ex1"
+      ]
     },
     {
       "id": "w10-04",
@@ -3200,6 +3202,28 @@
         "order"
       ],
       "targetKey": "w10-02-ex1"
+    },
+    {
+      "id": "w10-03-ex1",
+      "lessonId": "w10-03",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w10-03-ex1",
+      "editablePaths": [
+        "busy.ts",
+        "request-id.ts",
+        "retry-reads.ts",
+        "interceptors.ts"
+      ],
+      "requiredCheckIds": [
+        "header",
+        "retry",
+        "limit",
+        "busy",
+        "background",
+        "order"
+      ],
+      "targetKey": "w10-03-ex1"
     },
     {
       "id": "w11-01-ex1",

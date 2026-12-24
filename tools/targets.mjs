@@ -38,13 +38,21 @@ export const targets = Object.freeze({ 'foundations-w2-03': Object.freeze({ solu
 /** Checks throw plain errors with an explanation; anything else is the learner's code that crashed. */
 const explain = error => (error?.constructor === Error || error?.code === 'ERR_ASSERTION' ? error.message : `Код остановился с ошибкой ${describe(error)}`).slice(0, 2000);
 
+/** A promise that never settles would end the process without a word, so every check has its own limit. */
+async function inTime(action, ms) {
+  let timer;
+  // Started before the check: some checks watch the timers of the learner's code.
+  const late = new Promise((_, fail) => { timer = setTimeout(() => fail(new Error(`Проверка не дождалась результата за ${ms / 1000} с. Обычно это Promise, который никогда не выполняется, или поток, который не заканчивается и не сообщает об ошибке.`)), ms); });
+  try { return await Promise.race([action(), late]); } finally { clearTimeout(timer); }
+}
+
 export async function runTarget(key, solution, context = {}) {
   const target = Object.hasOwn(targets, key) ? targets[key] : undefined;
   if (!target) throw new Error(`Неизвестный targetKey ${key}.`);
   const checks = [], { unhandled = [] } = context;
   for (const [id, check] of Object.entries(target.checks)) {
     try {
-      await check(solution, context);
+      await inTime(() => check(solution, context), target.timeoutMs ? target.timeoutMs - 5000 : 8000);
       // Errors that nobody awaits surface after the check itself, so give them one turn of the event loop.
       await new Promise(resolve => setImmediate(resolve));
       if (unhandled.length) throw new Error(`Ошибку никто не обработал: ${unhandled[0]?.message ?? unhandled[0]}. Возможно, не хватает await или catch.`);

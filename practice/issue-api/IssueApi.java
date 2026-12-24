@@ -89,7 +89,8 @@ public class IssueApi {
             answer = json(500, body("message", "Ошибка учебного сервера.", "fieldErrors", Map.of()));
         }
         send(exchange, answer);
-        OUT.printf("%s %s → %d, %d мс%n", exchange.getRequestMethod(), URLDecoder.decode(exchange.getRequestURI().toString(), StandardCharsets.UTF_8), answer.status(), (System.nanoTime() - started) / 1_000_000);
+        String requestId = exchange.getRequestHeaders().getFirst("X-Request-Id");
+        OUT.printf("%s %s → %d, %d мс%s%n", exchange.getRequestMethod(), URLDecoder.decode(exchange.getRequestURI().toString(), StandardCharsets.UTF_8), answer.status(), (System.nanoTime() - started) / 1_000_000, requestId == null ? "" : ", номер " + requestId);
     }
 
     /** Режим пульта действует на все запросы, ?scenario=… — на один. */

@@ -1,0 +1,5 @@
+.bar { position: fixed; inset: 0 0 auto; z-index: 1; height: 28px; padding: 2px 24px; color: #fff; font-size: .85rem; }
+.bar.on { background: #216047; }
+.result { margin: 16px 0 8px; font-weight: 600; }
+.preview table { width: 100%; border-collapse: collapse; }
+.preview th, .preview td { padding: 6px 10px; border-bottom: 1px solid #dce3e6; text-align: left; overflow-wrap: anywhere; }

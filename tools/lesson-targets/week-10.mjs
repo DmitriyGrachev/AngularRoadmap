@@ -1,6 +1,6 @@
 import { frozen, need, ok, same, tick } from './define.mjs';
 import { component, host, members, service } from './render.mjs';
-import { listen, play, withTimers } from './rx.mjs';
+import { listen, outcome, play, withTimers } from './rx.mjs';
 import { server } from './server.mjs';
 
 /** The learner's service with the teaching server behind HttpClient; the check answers the requests. */
@@ -13,6 +13,14 @@ async function toasts(solution, template, fields = {}) {
   const view = await host(template, { imports: [solution.ToastList], fields });
   const { TestBed } = await import('@angular/core/testing'), notifications = TestBed.inject(solution.Notifications);
   return Object.assign(view, { notifications, seen: async (selector = '.toast') => { await view.stable(); return view.texts(`${selector} .text`); }, async say(...message) { notifications.say(...message); await view.stable(); } });
+}
+
+/** HttpClient with the learner's interceptors between it and the teaching server. */
+async function chain(solution, options = { hold: true }) {
+  need(solution, 'interceptors', 'Busy', 'BACKGROUND', 'RETRY_DELAY');
+  const { HttpClient, provideHttpClient, withInterceptors } = await import('@angular/common/http'), { TestBed } = await import('@angular/core/testing'), http = await server(options);
+  const client = await service(HttpClient, provideHttpClient(withInterceptors([...solution.interceptors])), { provide: solution.RETRY_DELAY, useValue: 20 }, ...http.providers);
+  return { http, client, busy: TestBed.inject(solution.Busy), ids: () => http.requests.map(({ headers }) => headers['x-request-id']) };
 }
 
 export const week10 = {
@@ -115,4 +123,52 @@ export const week10 = {
       same(seen.filter(([, value]) => value !== 'конец'), [[50, { change: 'а', saved: true }], [100, { change: 'б', saved: false }], [150, { change: 'в', saved: true }]], 'О каждой правке сообщают исход. Отказ одной не останавливает очередь.');
     },
   }, 'streams.ts'),
+  'w10-03-ex1': component({
+    header: async solution => {
+      const { http, client, ids } = await chain(solution);
+      client.get('/api/issues').subscribe(); client.post('/api/issues', { title: 'Новая' }).subscribe(); client.get('/api/issues').subscribe();
+      ok(ids().every(id => typeof id === 'string' && id.length > 5), `У каждого запроса на /api/ есть заголовок X-Request-Id. Сейчас: ${ids().map(id => id ?? 'нет').join(', ')}.`);
+      same(new Set(ids()).size, 3, 'Номера не повторяются: иначе запрос в журнале не найти.');
+      same([http.requests[1].method, http.requests[1].body], ['POST', { title: 'Новая' }], 'Остальное в запросе не меняется: clone с setHeaders.');
+      client.get('https://maps.example.com/api/tiles').subscribe(); client.get('assets/logo.svg').subscribe();
+      same(ids().slice(3), [undefined, undefined], 'Чужому серверу и файлам страницы наши заголовки не отправляют.');
+    },
+    retry: async solution => {
+      const { http, client } = await chain(solution), result = outcome(client.get('/api/issues/ISS-001'));
+      http.last().fail(503, 'Перегружен.'); same(http.requests.length, 1, 'Повтор начинается не сразу: сервер просил подождать.');
+      await tick(35); same(http.requests.length, 2, 'Через RETRY_DELAY мс чтение повторяется.');
+      http.last().fail(503, 'Перегружен.'); await tick(28); same(http.requests.length, 2, 'Вторая пауза вдвое дольше первой.');
+      await tick(35); same(http.requests.length, 3, 'После второй паузы — ещё одна попытка.');
+      http.last().answer(); same((await result).value?.id, 'ISS-001', 'Удачная попытка отдаёт обычный ответ, будто отказов не было.');
+    },
+    limit: async solution => {
+      const { http, client } = await chain(solution), result = outcome(client.get('/api/issues'));
+      for (let attempt = 0; attempt < 3; attempt++) { http.last().fail(503, 'Перегружен.'); await tick(60); }
+      const settled = answer => Promise.race([answer, tick(20).then(() => ({ error: { status: 'ответа нет' } }))]);
+      same([http.requests.length, (await settled(result)).error?.status], [3, 503], 'Всего три попытки, затем ошибка доходит до того, кто спрашивал.');
+      for (const [send, status, message] of [[() => client.get('/api/issues/ISS-404'), 404, 'Ответ 404 повторять незачем: он не изменится.'], [() => client.get('/api/issues'), 500, 'Повторяют только 503.'], [() => client.post('/api/issues', {}), 503, 'Запись не повторяют: сервер мог успеть её выполнить, и заявок станет две.'], [() => client.patch('/api/issues/ISS-001', {}), 503, 'Запись не повторяют.']]) {
+        const before = http.requests.length, answer = outcome(send()); http.last().fail(status, 'Отказ.'); await tick(70);
+        same([http.requests.length - before, (await settled(answer)).error?.status], [1, status], message);
+      }
+    },
+    busy: async solution => {
+      const { http, client, busy } = await chain(solution); same(busy.active(), false, 'Запросов нет.');
+      const first = client.get('/api/issues').subscribe(), second = outcome(client.get('/api/summary')), third = outcome(client.get('/api/issues/ISS-404'));
+      const [one, two, three] = http.requests; const seen = [busy.active()];
+      first.unsubscribe(); seen.push(busy.active()); two.answer(); await second; seen.push(busy.active()); three.answer(); await third; seen.push(busy.active());
+      same([one.state, seen], ['cancelled', [true, true, true, false]], 'Три запроса: первый отменили, второй удался, третий отказал. Ждём, пока закончится последний, и ни один исход не забыт: finalize.');
+    },
+    background: async solution => {
+      const { HttpContext } = await import('@angular/common/http'), { client, busy, http } = await chain(solution);
+      client.get('/api/summary', { context: new HttpContext().set(solution.BACKGROUND, true) }).subscribe();
+      same([busy.active(), http.requests.length], [false, 1], 'Запрос с BACKGROUND уходит, но человек его не ждёт.');
+      http.last().answer(); client.get('/api/issues').subscribe(); same(busy.active(), true, 'Фоновый запрос не должен испортить счёт: сколько начали, столько и закончили.');
+    },
+    order: async solution => {
+      const { http, client, busy, ids } = await chain(solution), result = outcome(client.get('/api/issues')); let pauses = 0;
+      http.last().fail(503, 'Перегружен.'); pauses += busy.active(); await tick(35); http.last().fail(503, 'Перегружен.'); pauses += busy.active(); await tick(60); http.last().answer(); await result;
+      same([pauses, busy.active()], [2, false], 'Между попытками человек всё ещё ждёт: индикатор не должен гаснуть и загораться снова. Проверьте порядок списка.');
+      same(new Set(ids()).size, 1, 'Три попытки одного запроса — один номер в журнале.');
+    },
+  }, 'interceptors.ts', ['busy.ts', 'request-id.ts', 'retry-reads.ts', 'interceptors.ts']),
 };

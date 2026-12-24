@@ -54,6 +54,12 @@ export function describe(error) {
 export const need = (solution, ...names) => {
   for (const name of names) if (solution[name] === undefined) throw new Error(`Не найден экспорт ${name}. Имя после export должно совпадать с README.`);
 };
+/** The application may write an expected failure to the console: that is for its programmer, not for the reader of the check. */
+export const quiet = check => async (...given) => {
+  const { error } = console;
+  console.error = () => {};
+  try { return await check(...given); } finally { console.error = error; }
+};
 export const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 /** A promise whose outcome the check controls. */
 export function deferred() { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }

@@ -16,13 +16,13 @@ const TOTALS = app('status-totals.ts');
 
 /** Stage 5: saved issues. `clear: false` opens the application again with the same browser storage. */
 const KEY = 'saved-issues';
-const stored = () => JSON.parse(localStorage.getItem(KEY) ?? 'null');
-async function savedPage(solution, ids) { localStorage.clear(); if (ids) localStorage.setItem(KEY, typeof ids === 'string' ? ids : JSON.stringify(ids)); const view = await stage3(solution, '/saved', { clear: false }); await tick(5); await view.stable(); return view; }
-const loads = view => view.http.requests.filter(entry => /^\/api\/issues\/ISS-/.test(entry.path)).map(entry => entry.path.slice(-7));
-const star = (view, id) => view.all('.star').find(button => button.getAttribute('aria-label')?.includes(id)) ?? (() => { throw new Error(`Нет кнопки .star, в aria-label которой есть номер ${id}.`); })();
+export const stored = () => JSON.parse(localStorage.getItem(KEY) ?? 'null');
+export async function savedPage(solution, ids) { localStorage.clear(); if (ids) localStorage.setItem(KEY, typeof ids === 'string' ? ids : JSON.stringify(ids)); const view = await stage3(solution, '/saved', { clear: false }); await tick(5); await view.stable(); return view; }
+export const loads = view => view.http.requests.filter(entry => /^\/api\/issues\/ISS-/.test(entry.path)).map(entry => entry.path.slice(-7));
+export const star = (view, id) => view.all('.star').find(button => button.getAttribute('aria-label')?.includes(id)) ?? (() => { throw new Error(`Нет кнопки .star, в aria-label которой есть номер ${id}.`); })();
 const pressed = (view, id) => star(view, id).getAttribute('aria-pressed');
-const count = view => Number(/\d+/.exec(view.text('.saved-link'))?.[0] ?? NaN);
-const items = view => view.texts('.saved-item').map(text => /ISS-\d+/.exec(text)?.[0]);
+export const count = view => Number(/\d+/.exec(view.text('.saved-link'))?.[0] ?? NaN);
+export const items = view => view.texts('.saved-item').map(text => /ISS-\d+/.exec(text)?.[0]);
 
 export const features = {
   'w13-05-ex1': component({

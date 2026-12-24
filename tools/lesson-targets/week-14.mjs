@@ -1,4 +1,5 @@
 import { assertHonestTypes, assertUiTypes } from '../type-check.mjs';
+import { violations } from './axe.mjs';
 import { deferred, frozen, need, ok, rejected, same, tick, unchanged } from './define.mjs';
 import { component, host, render, service, sourceOf } from './render.mjs';
 import { outcome, play } from './rx.mjs';
@@ -15,14 +16,6 @@ const SAME = 'type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() =>
 const problems = result => (result.ok ? 'подошло' : result.problems.map(({ path, expected, actual }) => `${path} | ${expected} | ${JSON.stringify(actual)}`));
 const issue = changed => ({ ...startingIssues()[0], ...changed });
 const without = (value, name) => Object.fromEntries(Object.entries(value).filter(([key]) => key !== name));
-
-/** Accessibility rules of axe-core, one short line per violation. Colours need a real browser. */
-async function violations(element) {
-  const { default: axe } = await import('axe-core'), { readFile } = await import('node:fs/promises'), { fileURLToPath } = await import('node:url');
-  axe.configure({ locale: JSON.parse(await readFile(fileURLToPath(import.meta.resolve('axe-core/locales/ru.json')), 'utf8')) });
-  const found = await axe.run(element, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } }, resultTypes: ['violations'] });
-  return found.violations.map(({ id, help, nodes }) => `${id}: ${help} — ${/^<[^>]*>/.exec(nodes[0].html.replace(/ _ng\w+-[\w-]+=""/g, ''))?.[0] ?? nodes[0].html}`);
-}
 
 /**
  * jsdom has no geometry. This one is simple: 40 characters in a line at the width of 400, 20 pixels per line, `.cut` shows only --lines of them.

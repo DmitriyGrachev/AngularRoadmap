@@ -1,0 +1,9 @@
+<!-- href="#main" сам по себе увёл бы на главную: адреса считаются от <base href="/">. -->
+<a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus()">К содержанию</a>
+<header class="site-header">
+  <a class="brand" routerLink="/issues">Трекер заявок</a>
+  <a class="saved-link" routerLink="/saved">Избранное: {{ saved.ids().length }}</a>
+  <span class="open-count">Открыто: {{ service.openCount() ?? '—' }}</span>
+</header>
+
+<main #main id="main" tabindex="-1"><router-outlet /></main>

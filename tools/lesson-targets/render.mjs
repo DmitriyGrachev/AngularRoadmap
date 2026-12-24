@@ -17,7 +17,9 @@ function wrap(fixture) {
   const element = fixture.nativeElement;
   const find = selector => {
     const found = element.querySelector(selector) ?? document.querySelector(selector);
-    if (!found) throw new Error(`На странице нет элемента ${selector}. Сейчас отрисовано: ${element.innerHTML.replace(/<!--[\s\S]*?-->| _ng\w+-[\w-]+=""/g, '').replace(/\s+/g, ' ').trim().slice(0, 400) || '(пусто)'}`);
+    // In a whole application the page itself says more than its header.
+    const page = element.querySelector('main') ?? element;
+    if (!found) throw new Error(`На странице нет элемента ${selector}. Сейчас отрисовано: ${page.innerHTML.replace(/<!--[\s\S]*?-->| _ng\w+-[\w-]+=""/g, '').replace(/\s+/g, ' ').trim().slice(0, 400) || '(пусто)'}`);
     return found;
   };
   const view = {

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Проверка раскладки</title></head>
+<body>
+<script type="module">
+import { checkLayout } from '../layout-checker.js';
+
+const styleRules = view => view.rules().filter(rule => rule.selectorText);
+
+checkLayout({
+  title: 'Карточка и действия, урок w1-03',
+  checks: [
+    { name: 'Карточка не шире 680 px и стоит по центру', width: 1280, run(view) {
+      const card = view.rect('.card'), page = view.doc.documentElement.clientWidth;
+      view.ok(view.near(card.width, 680, 2), `Вместе с отступами и рамкой карточка должна занимать 680 px, сейчас ${Math.round(card.width)}. Что входит в max-width, решает box-sizing.`);
+      view.ok(view.near(card.left, page - card.right, 3), `Слева от карточки ${Math.round(card.left)} px, справа ${Math.round(page - card.right)} px: внешние отступы должны быть одинаковыми.`);
+    } },
+    { name: 'Внутри карточки есть воздух', width: 1280, run(view) {
+      for (const side of ['top', 'right', 'bottom', 'left']) view.ok(parseFloat(view.css('.card', `padding-${side}`)) >= 16, `Внутренний отступ карточки (padding-${side}) меньше 16 px.`);
+    } },
+    { name: 'Действия разделены промежутком', width: 1280, run(view) {
+      const [first, second, third] = [...view.one('.actions').children].map(item => view.rect(item));
+      view.ok(view.near(second.top, first.top, 12) && second.left - first.right >= 8, 'На широком экране кнопки стоят в ряд с промежутком от 8 px.');
+      view.ok(third.left - second.right >= 8, 'Между кнопкой и ссылкой тоже нужен промежуток.');
+      view.ok(/flex|grid/.test(view.css('.actions', 'display')), 'Промежутки должен задавать контейнер: display: flex и gap у .actions.');
+    } },
+    { name: 'Кнопки используют шрифт страницы', width: 1280, run(view) {
+      const button = view.one('.actions button');
+      view.ok(view.css(button, 'font-size') === view.css('body', 'font-size'), `Размер текста кнопки ${view.css(button, 'font-size')}, а страницы — ${view.css('body', 'font-size')}: кнопка сама шрифт не наследует.`);
+    } },
+    { name: 'Фокус клавиатуры заметен', width: 1280, run(view) {
+      const rules = styleRules(view), focus = rules.find(rule => rule.selectorText.includes(':focus-visible'));
+      view.ok(focus && focus.style.outlineStyle !== 'none' && (parseFloat(focus.style.outlineWidth) >= 2 || /[2-9]px/.test(focus.style.outline)), 'Добавьте правило :focus-visible с рамкой outline толщиной от 2 px.');
+    } },
+    { name: 'На телефоне нет горизонтальной прокрутки', width: 375, run(view) {
+      view.noOverflow();
+      const card = view.rect('.card');
+      view.ok(card.left >= 8 && view.doc.documentElement.clientWidth - card.right >= 8, 'По бокам карточки нужен отступ хотя бы 8 px.');
+    } },
+    { name: 'Действия переносятся и видны целиком', width: 375, run(view) {
+      const card = view.rect('.card');
+      for (const item of view.one('.actions').children) view.ok(view.rect(item).right <= card.right, `«${item.textContent}» выходит за край карточки: разрешите перенос.`);
+    } },
+    { name: 'Содержимое не спрятано', width: 375, run(view) {
+      for (const selector of ['html', 'body', 'main', '.card', '.actions']) view.ok(!/hidden|clip/.test(view.css(selector, 'overflow-x')), `У ${selector} задано overflow-x: ${view.css(selector, 'overflow-x')}. Прокрутка исчезнет, но текст станет недоступен: исправьте причину.`);
+    } },
+  ],
+});
+</script>
+</body>
+</html>

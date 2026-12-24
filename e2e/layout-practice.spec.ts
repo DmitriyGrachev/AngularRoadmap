@@ -21,7 +21,7 @@ async function results(id: string, variant: 'starter' | 'author', open: (url: st
   } finally { await rm(temporary, { recursive: true, force: true }); }
 }
 
-for (const id of ['w1-04-ex1', 'w1-05-ex1', 'w1-workshop-ex1']) {
+for (const id of ['w1-03-ex1', 'w1-04-ex1', 'w1-05-ex1', 'w1-workshop-ex1']) {
   test(`layout checks of ${id} accept the author solution and reject the starter`, async ({ page }) => {
     test.skip(!await exists(join(practice, id, 'check.html')), 'Задание ещё не создано.');
     const open = async (url: string) => {

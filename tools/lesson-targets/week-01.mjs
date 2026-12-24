@@ -9,6 +9,33 @@ const only = (document, selector, name) => {
 const fields = document => [...document.querySelectorAll('input:not([type=hidden]):not([type=submit]):not([type=button]), select, textarea')];
 
 export const week01 = {
+  'w1-01-ex1': target({
+    card: ({ document }) => {
+      same(clean(only(document, 'h1', 'h1')), 'Мои заявки', 'Главный заголовок страницы остаётся один.');
+      const card = document.querySelector('main article');
+      ok(card, 'Внутри main нужна карточка: элемент article.');
+      ok(card.querySelector('h2') && clean(card.querySelector('h2')).length > 3, 'Карточка начинается с заголовка h2 с темой заявки.');
+      const paragraphs = [...card.querySelectorAll('p')];
+      ok(paragraphs.length >= 2 && paragraphs.every(item => clean(item)), 'В карточке нужны два непустых абзаца p: описание и статус.');
+      ok(paragraphs.some(item => item.querySelector('strong') && clean(item.querySelector('strong'))), 'Слово статуса выделите элементом strong внутри абзаца.');
+    },
+    button: ({ document }) => {
+      const button = document.querySelector('main article button');
+      ok(button, 'Действие «В работу» — это элемент button внутри карточки, а не ссылка и не окрашенный div.');
+      same(clean(button), 'В работу', 'Подпись кнопки — «В работу».');
+      same(button.getAttribute('type'), 'button', 'Укажите кнопке type="button".');
+    },
+    link: ({ document }) => {
+      const link = document.querySelector('main article a[href]');
+      ok(link, 'В карточке нужна ссылка: элемент a с атрибутом href.');
+      const href = link.getAttribute('href');
+      ok(/^#.+/.test(href), `Ссылка ведёт к разделу этой же страницы, поэтому href начинается с решётки. Сейчас: «${href}».`);
+      const section = document.getElementById(href.slice(1));
+      ok(section, `Раздела с id="${href.slice(1)}" на странице нет.`);
+      ok(section.tagName === 'SECTION' && !section.closest('article'), 'Подробности — отдельный элемент section после карточки.');
+      ok(section.querySelector('h2') && section.querySelector('p') && clean(section.querySelector('p')), 'В разделе нужны заголовок h2 и абзац с текстом.');
+    },
+  }, { file: 'index.html', kind: 'html' }),
   'w1-02-ex1': target({
     'document-info': ({ document }) => {
       ok(document.documentElement.lang === 'ru', 'Укажите язык документа: атрибут lang="ru" у элемента html.');

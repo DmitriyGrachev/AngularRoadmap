@@ -1,0 +1,31 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  padding: 16px;
+  font: 18px/1.5 system-ui;
+}
+
+.card {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 32px;
+  border: 2px solid #333;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+
+button {
+  padding: 8px 16px;
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid #194ec9;
+  outline-offset: 3px;
+}

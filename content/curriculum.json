@@ -125,7 +125,7 @@
       "week": 1,
       "order": 1,
       "title": "Как браузер показывает страницу",
-      "summary": "Соберите карточку и проследите путь HTML-файла к DOM.",
+      "summary": "Соберите карточку заявки и найдите её в дереве DOM.",
       "minutes": 120,
       "contentPath": "content/lessons/w1-01.md",
       "prerequisites": [],
@@ -155,7 +155,7 @@
       "week": 1,
       "order": 3,
       "title": "CSS: почему карточка выглядит именно так",
-      "summary": "Разберитесь с каскадом, размерами и панелью действий на узком экране.",
+      "summary": "Исправьте ширину карточки и сделайте действия удобными на телефоне.",
       "minutes": 120,
       "contentPath": "content/lessons/w1-03.md",
       "prerequisites": [
@@ -1722,13 +1722,17 @@
       "id": "w1-01-ex1",
       "lessonId": "w1-01",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/foundations/web-basics/w1-01-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w1-01-ex1",
       "editablePaths": [
         "index.html"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w1-01.md#criteria"
+      "requiredCheckIds": [
+        "card",
+        "button",
+        "link"
+      ],
+      "targetKey": "w1-01-ex1"
     },
     {
       "id": "w1-02-ex1",
@@ -1756,7 +1760,7 @@
       "lessonId": "w1-03",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/foundations/web-basics/w1-03-ex1",
+      "workspacePath": "practice/foundations/w1-03-ex1",
       "editablePaths": [
         "styles.css"
       ],

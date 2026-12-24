@@ -532,8 +532,10 @@
       "prerequisites": [
         "w5-01"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w5-02-ex1"
+      ]
     },
     {
       "id": "w5-03",
@@ -546,8 +548,10 @@
       "prerequisites": [
         "w5-02"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w5-03-ex1"
+      ]
     },
     {
       "id": "w5-04",
@@ -560,8 +564,10 @@
       "prerequisites": [
         "w5-03"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w5-04-ex1"
+      ]
     },
     {
       "id": "w5-05",
@@ -2203,13 +2209,20 @@
       "id": "w5-01-ex1",
       "lessonId": "w5-01",
       "assessmentRevision": 1,
-      "mode": "manual",
+      "mode": "automated",
       "workspacePath": "practice/foundations/w5-01-ex1",
       "editablePaths": [
-        "main.ts"
+        "solution.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w5-01.md#criteria"
+      "requiredCheckIds": [
+        "types",
+        "no-escape",
+        "describe",
+        "title-of",
+        "count-by-status",
+        "days-left"
+      ],
+      "targetKey": "w5-01-ex1"
     },
     {
       "id": "checks-03",
@@ -2227,16 +2240,84 @@
       "targetKey": "checks-03"
     },
     {
+      "id": "w5-02-ex1",
+      "lessonId": "w5-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w5-02-ex1",
+      "editablePaths": [
+        "solution.ts"
+      ],
+      "requiredCheckIds": [
+        "types",
+        "no-escape",
+        "new-variant",
+        "new-status",
+        "headline",
+        "reduce",
+        "tables",
+        "format-value"
+      ],
+      "targetKey": "w5-02-ex1"
+    },
+    {
+      "id": "w5-03-ex1",
+      "lessonId": "w5-03",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w5-03-ex1",
+      "editablePaths": [
+        "solution.ts"
+      ],
+      "requiredCheckIds": [
+        "types",
+        "derived-types",
+        "no-escape",
+        "apply-patch",
+        "lists",
+        "store"
+      ],
+      "targetKey": "w5-03-ex1"
+    },
+    {
+      "id": "w5-04-ex1",
+      "lessonId": "w5-04",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w5-04-ex1",
+      "editablePaths": [
+        "solution.ts",
+        "legacy.ts",
+        "tsconfig.json"
+      ],
+      "requiredCheckIds": [
+        "strict-project",
+        "no-escape",
+        "types",
+        "decorator",
+        "repository",
+        "dom"
+      ],
+      "targetKey": "w5-04-ex1"
+    },
+    {
       "id": "w5-05-ex1",
       "lessonId": "w5-05",
       "assessmentRevision": 1,
-      "mode": "manual",
+      "mode": "automated",
       "workspacePath": "practice/foundations/w5-05-ex1",
       "editablePaths": [
-        "main.ts"
+        "solution.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w5-05.md#criteria"
+      "requiredCheckIds": [
+        "types",
+        "no-escape",
+        "good-issue",
+        "bad-issue",
+        "page",
+        "reuse"
+      ],
+      "targetKey": "w5-05-ex1"
     },
     {
       "id": "checks-02",
@@ -2274,17 +2355,31 @@
       "id": "w5-workshop-ex1",
       "lessonId": "w5-workshop",
       "assessmentRevision": 1,
-      "mode": "manual",
+      "mode": "automated",
       "workspacePath": "practice/foundations/w5-workshop-ex1",
       "editablePaths": [
-        "main.ts",
         "model.ts",
         "parser.ts",
-        "loader.ts",
-        "checks.mjs"
+        "api.ts",
+        "issue-list.ts",
+        "issue-list.test.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w5-workshop.md#criteria"
+      "requiredCheckIds": [
+        "types",
+        "no-escape",
+        "new-status",
+        "parser",
+        "requests",
+        "api-errors",
+        "list-states",
+        "list-latest",
+        "advance",
+        "tests-accept",
+        "tests-late",
+        "tests-failure",
+        "tests-advance"
+      ],
+      "targetKey": "w5-workshop-ex1"
     },
     {
       "id": "w6-02-ex1",

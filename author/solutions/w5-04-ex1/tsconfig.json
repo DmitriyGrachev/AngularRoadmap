@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    // Какой JavaScript получить и какие модули оставить.
+    "target": "ES2022",
+    "module": "NodeNext",
+    "outDir": "dist",
+
+    // Что компилятор знает о среде: язык и браузер. Пакеты @types сами не подключаются.
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+
+    // Декораторы в том виде, который понимает Angular.
+    "experimentalDecorators": true,
+
+    // Не проверять описания чужих библиотек.
+    "skipLibCheck": true,
+
+    // Строгие проверки.
+    "strict": true,
+    "noImplicitOverride": true,
+    "noImplicitReturns": true
+  },
+  "include": ["*.ts"]
+}

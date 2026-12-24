@@ -47,7 +47,10 @@ test('starters run but fail; author solutions pass', { concurrency: Math.max(1, 
     const folder = join(root, curriculum.exercises.find(item => item.id === id).workspacePath);
     const starter = await runExercise(id, { curriculum, solutionPath: join(folder, 'starter', target.solutionFile), writeReport: false });
     assert.equal(starter.report.outcome, 'failed', `${id}, заготовка: ${starter.detail} ${JSON.stringify(starter.report.checks, null, 1)}`);
-    for (const check of starter.report.checks.filter(item => item.status === 'failed')) assert.match(check.message, /[а-яё]{3}/i, `${id}/${check.id}: сообщение не объясняет, что исправить: ${check.message}`);
+    for (const check of starter.report.checks.filter(item => item.status === 'failed')) {
+      assert.match(check.message, /[а-яё]{3}/i, `${id}/${check.id}: сообщение не объясняет, что исправить: ${check.message}`);
+      assert.doesNotMatch(check.message, /week-\d\d\.mjs/, `${id}/${check.id}: упала сама проверка, а не код ученика: ${check.message}`);
+    }
     const answer = await runExercise(id, { curriculum, solutionPath: join(root, 'author/solutions', id, target.solutionFile), writeReport: false });
     assert.equal(answer.report.outcome, 'passed', `${id}, эталон: ${answer.detail}\n${answer.report.checks.filter(item => item.status !== 'passed').map(item => `${item.id}: ${item.message}`).join('\n')}`);
   })));

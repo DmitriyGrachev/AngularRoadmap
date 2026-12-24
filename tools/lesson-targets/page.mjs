@@ -1,11 +1,7 @@
 // Helpers for exercises whose result is a page: find what the user sees, act as the user acts.
 
-/** Where the learner's code failed: file and line without the tool's own frames. */
-function place(error) {
-  const frame = /([\w.-]+\.(?:mjs|js|ts))(?:\?visit=\d+)?:(\d+):(\d+)/.exec((error.stack ?? '').split('\n').slice(1).join('\n'));
-  return frame ? ` (${frame[1]}:${frame[2]})` : '';
-}
-const describe = error => `${error?.name ?? 'Error'}: ${error?.message ?? error}${error ? place(error) : ''}`;
+import { describe } from './define.mjs';
+
 const clean = text => text.replace(/\s+/g, ' ').trim();
 
 /** Wraps a document part. `problems` collects exceptions of event handlers. */

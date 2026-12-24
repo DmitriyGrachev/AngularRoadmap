@@ -1,1 +1,0 @@
-{"compilerOptions":{"target":"ES2022","module":"NodeNext","moduleResolution":"NodeNext","strict":true,"noEmit":true,"allowImportingTsExtensions":true,"types":[],"lib":["ES2022","DOM"]},"include":["examples/**/*.ts","w5-01-ex1/**/*.ts","w5-05-ex1/**/*.ts","w5-workshop-ex1/**/*.ts"]}

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { checkTargets } from './check-targets.mjs';
 import { bugTargets } from './bug-targets.mjs';
 import { middleTargets } from './middle-targets.mjs';
+import { describe } from './lesson-targets/define.mjs';
 import { lessonTargets } from './lesson-targets/index.mjs';
 
 const issues = () => [
@@ -34,6 +35,9 @@ const pilotChecks = {
 // Commands are code-owned; catalogue data can only select one registered key.
 export const targets = Object.freeze({ 'foundations-w2-03': Object.freeze({ solutionFile: 'solution.mjs', checks: pilotChecks }), ...lessonTargets, ...checkTargets, ...bugTargets, ...middleTargets });
 
+/** Checks throw plain errors with an explanation; anything else is the learner's code that crashed. */
+const explain = error => (error?.constructor === Error || error?.code === 'ERR_ASSERTION' ? error.message : `Код остановился с ошибкой ${describe(error)}`).slice(0, 2000);
+
 export async function runTarget(key, solution, context = {}) {
   const target = Object.hasOwn(targets, key) ? targets[key] : undefined;
   if (!target) throw new Error(`Неизвестный targetKey ${key}.`);
@@ -45,7 +49,7 @@ export async function runTarget(key, solution, context = {}) {
       await new Promise(resolve => setImmediate(resolve));
       if (unhandled.length) throw new Error(`Ошибку никто не обработал: ${unhandled[0]?.message ?? unhandled[0]}. Возможно, не хватает await или catch.`);
       checks.push({ id, status: 'passed', message: 'Условие выполнено.' });
-    } catch (error) { checks.push({ id, status: 'failed', message: String(error?.message ?? error).slice(0, 2000) }); }
+    } catch (error) { checks.push({ id, status: 'failed', message: explain(error) }); }
     unhandled.length = 0;
   }
   return checks;

@@ -19,27 +19,46 @@ export function fences(markdown) {
   return blocks;
 }
 
-async function runJavaScript(code, folder, index) {
-  const file = join(folder, `example-${index}.mjs`);
+async function runExample(code, folder, index, extension) {
+  const file = join(folder, `example-${index}.${extension}`);
   await writeFile(file, code);
   try { return (await promisify(execFile)(process.execPath, ['--disable-warning=ExperimentalWarning', file], { cwd: root, timeout: 15000 })).stdout; }
   catch (error) { return `${error.stdout ?? ''}\n${error.stderr ?? error.message}`; }
 }
 
-/** Lines marked «// ошибка» must be rejected by the compiler, and only they. */
-export async function checkTypeScript(code, folder, index) {
+/** Compiler messages of one example: line → { code, message }. */
+async function compile(code, folder, index) {
   const ts = (await import('typescript')).default;
-  const file = join(folder, `example-${index}.ts`);
+  const file = join(folder, `types-${index}.ts`);
   await writeFile(file, /^\s*(import|export)\b/m.test(code) ? code : `${code}\nexport {};\n`);
   const program = ts.createProgram([file], { strict: true, noEmit: true, skipLibCheck: true, experimentalDecorators: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler, lib: ['lib.es2024.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'], types: [] });
   const found = new Map();
   for (const item of ts.getPreEmitDiagnostics(program)) {
     const line = item.file && item.start !== undefined ? item.file.getLineAndCharacterOfPosition(item.start).line + 1 : 0;
-    found.set(line, ts.flattenDiagnosticMessageText(item.messageText, ' '));
+    found.set(line, { code: `TS${item.code}`, message: ts.flattenDiagnosticMessageText(item.messageText, '\n') });
   }
+  return found;
+}
+
+/** What the compiler leaves of an example: types and modifiers disappear. */
+async function emit(code) {
+  const ts = (await import('typescript')).default;
+  return ts.transpileModule(code, { compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext, experimentalDecorators: true } }).outputText;
+}
+
+/** The learner builds a project into its dist folder first; the test builds the same sources into a temporary one. */
+async function buildProject(project, folder) {
+  const ts = (await import('typescript')).default, directory = join(root, project);
+  const { options, fileNames } = ts.parseJsonConfigFileContent(ts.readConfigFile(join(directory, 'tsconfig.json'), ts.sys.readFile).config, ts.sys, directory);
+  ts.createProgram(fileNames, { ...options, outDir: folder }).emit();
+}
+
+/** Lines marked «// ошибка» must be rejected by the compiler, and only they. */
+export async function checkTypeScript(code, folder, index) {
+  const found = await compile(code, folder, index);
   const expected = new Set(code.split('\n').flatMap((line, position) => line.includes('// ошибка') ? [position + 1] : []));
   return [
-    ...[...found].filter(([line]) => !expected.has(line)).map(([line, message]) => `строка примера ${line}: ${message}`),
+    ...[...found].filter(([line]) => !expected.has(line)).map(([line, { message }]) => `строка примера ${line}: ${message}`),
     ...[...expected].filter(line => !found.has(line)).map(line => `строка примера ${line}: обещана ошибка компиляции, но её нет`),
   ];
 }
@@ -65,14 +84,18 @@ export async function checkLesson(id, markdown) {
   try {
     await Promise.all(blocks.map(async (block, index) => {
       const file = /\bfile=(\S+)/.exec(block.info)?.[1];
-      if (/^js run\b/.test(block.info)) {
+      const run = /^(js|ts) run\b/.exec(block.info)?.[1];
+      if (run) {
         const output = blocks[index + 1]; checked++;
-        if (!/^text\b/.test(output?.info ?? '')) { report(block, 'после js run нужен блок text с выводом'); return; }
-        const actual = normal(await runJavaScript(block.code, folder, index));
+        if (!/^text\b/.test(output?.info ?? '')) { report(block, `после ${run} run нужен блок text с выводом`); return; }
+        if (run === 'ts') for (const problem of await checkTypeScript(block.code, folder, index)) report(block, problem);
+        const actual = normal(await runExample(block.code, folder, index, run === 'ts' ? 'ts' : 'mjs'));
         if (actual !== normal(output.code)) report(block, `вывод отличается.\nВ уроке:\n${normal(output.code)}\nНа самом деле:\n${actual}`);
-      } else if (/^powershell\b/.test(block.info) && /^node practice\/\S+\.m?js$/.test(block.code.trim()) && /^text\b/.test(blocks[index + 1]?.info ?? '')) {
+      } else if (/^powershell\b/.test(block.info) && /^node practice\/\S+\.(?:m?js|ts)$/.test(block.code.trim()) && /^text\b/.test(blocks[index + 1]?.info ?? '')) {
         checked++;
-        const script = block.code.trim().slice('node '.length);
+        let script = block.code.trim().slice('node '.length);
+        const built = /^(.+)\/dist\/(\S+)$/.exec(script);
+        if (built) { const output = join(folder, `dist-${index}`); await buildProject(built[1], output); script = join(output, built[2]); }
         const actual = normal(await promisify(execFile)(process.execPath, ['--disable-warning=ExperimentalWarning', script], { cwd: root, timeout: 15000 }).then(result => result.stdout, error => `${error.stdout ?? ''}\n${error.stderr ?? error.message}`));
         if (actual !== normal(blocks[index + 1].code)) report(block, `вывод ${script} отличается.\nНа самом деле:\n${actual}`);
       } else if (/^scss run\b/.test(block.info)) {
@@ -80,6 +103,13 @@ export async function checkLesson(id, markdown) {
         if (!/^css\b/.test(output?.info ?? '')) { report(block, 'после scss run нужен блок css с результатом'); return; }
         const actual = normal((await import('sass')).compileString(block.code).css);
         if (actual !== normal(output.code)) report(block, `результат компиляции отличается.\nНа самом деле:\n${actual}`);
+      } else if (/^ts emit\b/.test(block.info)) {
+        const output = blocks[index + 1], actual = normal(await emit(block.code)); checked++;
+        if (!/^js\b/.test(output?.info ?? '') || actual !== normal(output.code)) report(block, `после ts emit нужен блок js с результатом компиляции.\nНа самом деле:\n${actual}`);
+      } else if (/^ts errors\b/.test(block.info)) {
+        const output = blocks[index + 1]; checked++;
+        const actual = [...await compile(block.code, folder, index)].map(([line, { code, message }]) => `строка ${line}: ${code}: ${message.split('\n')[0]}`).join('\n');
+        if (actual !== normal(output?.code ?? '')) report(block, `сообщения компилятора отличаются.\nНа самом деле:\n${actual}`);
       } else if (/^ts check\b/.test(block.info)) {
         checked++; for (const problem of await checkTypeScript(block.code, folder, index)) report(block, problem);
       } else if (file) {

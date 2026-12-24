@@ -23,6 +23,14 @@ test('a wrong output, an unexpected type error and an altered excerpt are report
   assert.match(findExcerpt('b\nx', 'a\nb\nc'), /отличающаяся строка: x/);
 });
 
+test('compiled output and quoted compiler messages are compared as well', async () => {
+  const problems = async markdown => (await checkLesson('sample', markdown)).problems;
+  assert.deepEqual(await problems('```ts emit\nconst a: number = 1;\n```\n```js\nconst a = 1;\n```'), []);
+  assert.match((await problems('```ts emit\nconst a: number = 1;\n```\n```js\nconst a: number = 1;\n```'))[0], /ts emit/);
+  assert.deepEqual(await problems('```ts errors\nconst a: number = "x";\n```\n```text\nстрока 1: TS2322: Type \'string\' is not assignable to type \'number\'.\n```'), []);
+  assert.match((await problems('```ts errors\nconst a: number = 1;\n```\n```text\nстрока 1: TS2322\n```'))[0], /сообщения компилятора/);
+});
+
 test('examples in lessons do what the text says', { concurrency: 3 }, async t => {
   const files = (await readdir(join(root, 'content/lessons'))).filter(file => file.endsWith('.md') && (!process.env.LESSON || file === `${process.env.LESSON}.md` || file.startsWith(`${process.env.LESSON}-`)));
   await Promise.all(files.map(file => t.test(file, async () => {

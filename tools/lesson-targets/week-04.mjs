@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { mock } from 'node:test';
 import { loadSolution } from '../solution-loader.mjs';
 import { deferred, frozen, loadFile, need, ok, rejected, runFile, same, target, thrown, tick } from './define.mjs';
 import { openPage } from './page.mjs';
+import { suite } from './suites.mjs';
 
 const answer = (body, status = 200) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
 /** A fake fetch that remembers calls and gives prepared answers. */
@@ -34,24 +35,9 @@ async function withClock(run) {
   try { await run(async ms => { mock.timers.tick(ms); await settle(); }); } finally { mock.timers.reset(); }
 }
 
-/** Runs the learner's tests against another implementation of the same module. */
 const root = resolve(import.meta.dirname, '../..');
-async function suiteOn(project, change = source => source) {
-  const directory = join(root, '.cache/solutions', randomUUID()), reference = await readFile(join(root, 'author/solutions/w4-04-ex1/select.mjs'), 'utf8');
-  const source = change(reference);
-  await mkdir(directory, { recursive: true });
-  try {
-    for (const file of ['select.test.mjs']) await cp(join(project.directory, file), join(directory, file));
-    await writeFile(join(directory, 'select.mjs'), source);
-    const { code, stdout } = await runFile({ directory }, 'select.test.mjs', ['--test', '--test-reporter=tap']);
-    const count = name => Number(new RegExp(`^# ${name} (\\d+)`, 'm').exec(stdout)?.[1] ?? 0);
-    return { code, passed: count('pass'), failed: count('fail'), names: [...stdout.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map(match => match[1]) };
-  } finally { await rm(directory, { recursive: true, force: true }); }
-}
-const catches = (promise, from, to) => async project => {
-  const { failed } = await suiteOn(project, source => { if (!source.includes(from)) throw new Error(`Проверка устарела: нет «${from}».`); return source.replace(from, to); });
-  ok(failed > 0, `Ваши тесты не заметили испорченную реализацию. Нарушенное обещание: ${promise}`);
-};
+const selectSuite = suite({ exercise: 'w4-04-ex1', test: 'select.test.mjs', minimum: 5, promises: 'статус, поиск, порядок, total, вторую страницу, неизменность входа, загрузку' });
+const catches = (promise, from, to) => selectSuite.catches(promise, 'select.mjs', from, to);
 
 /** A clean copy of the mini project with the learner's edits, so a check never touches the learner's dist. */
 const miniFiles = ['package.json', 'src/main.js', 'src/issue-list.js', 'src/format.js'];
@@ -313,11 +299,7 @@ export const week04 = {
       same(pick({ status: 'OPEN', page: 1, size: 2 }), [['3'], 3], 'Вторая страница продолжает первую.');
       ok(thrown(() => solution.selectIssues(issues, { size: 0 }), 'Нулевой размер страницы — ошибка.') instanceof RangeError, 'Нулевой размер страницы — RangeError.');
     },
-    'accepts-correct': async project => {
-      const { passed, names } = await suiteOn(project);
-      ok(names.length === 0, `На верной реализации ваши тесты падают: ${names.map(name => `«${name}»`).join(', ')}. Сверьте ожидание с договором в README.`);
-      ok(passed >= 5, `Сейчас тестов: ${passed}. Договор обещает больше: статус, поиск, порядок, total, вторую страницу, неизменность входа, загрузку.`);
-    },
+    'accepts-correct': selectSuite.accepts,
     'catches-status': catches('выбирается только заданный статус.', 'issue.status === status', 'issue.status !== status'),
     'catches-search': catches('поиск не учитывает регистр.', 'issue.title.toLowerCase()', 'issue.title'),
     'catches-total': catches('total считает все подходящие заявки, а не только показанные.', 'total: matches.length', 'total: items.length'),

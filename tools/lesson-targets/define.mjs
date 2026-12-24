@@ -44,6 +44,11 @@ export function unchanged(action, data, message) {
   same(data, before, message);
   return result;
 }
+/** An error of the learner's code with the file and line where it happened. */
+export function describe(error) {
+  const frame = /([\w.-]+\.(?:mjs|js|ts))(?:\?visit=\d+)?:(\d+):(\d+)/.exec((error?.stack ?? '').split('\n').slice(1).join('\n'));
+  return `${error?.name ?? 'Error'}: ${error?.message ?? error}${frame ? ` (${frame[1]}:${frame[2]})` : ''}`;
+}
 export const need = (solution, ...names) => {
   for (const name of names) if (solution[name] === undefined) throw new Error(`Не найден экспорт ${name}. Имя после export должно совпадать с README.`);
 };

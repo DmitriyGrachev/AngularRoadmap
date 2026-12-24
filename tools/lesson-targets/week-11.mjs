@@ -2,6 +2,8 @@ import { need, ok, same, tick } from './define.mjs';
 import { component, emitted, members, render, testing, visit } from './render.mjs';
 import { outcome } from './rx.mjs';
 import { server } from './server.mjs';
+import { tracker } from './tracker.mjs';
+import { week09 } from './week-09.mjs';
 
 /** What the person sees in the issue form. */
 const fields = view => ({ title: view.find('#title').value, description: view.find('#description').value, priority: view.find('#priority').value });
@@ -54,6 +56,17 @@ async function editing(solution, { load = true } = {}) {
   if (!loads().length) throw new Error('Заявка с сервера не запрошена.');
   if (load) { loads().at(-1).answer({ status: 200, body: TARGET }); await settle(); }
   return view;
+}
+/** The tracker at stage 3. `typed` fills the form, `checked` answers the question about the title. */
+async function stage3(solution, url, { clear = true } = {}) {
+  need(solution, 'App', 'appConfig'); if (clear) localStorage.clear();
+  const view = await tracker(solution, url);
+  return Object.assign(view, {
+    submit: () => view.click('main button[type=submit]'), focused: () => document.activeElement?.id ?? '', errors: () => [view.text('#title-error'), view.text('#description-error')],
+    async typed({ title, description, priority }) { if (title !== undefined) await view.type('#title', title); if (priority) await view.type('#priority', priority); if (description !== undefined) await view.type('#description', description); },
+    async checked() { await tick(330); await view.answer('/api/titles'); },
+    summaries: () => view.http.log().filter(line => line === 'GET /api/summary').length,
+  });
 }
 const SHORT = 'Не меньше 3 символов.', TAKEN = 'Заявка с таким названием уже есть.', DETAILS = 'Для высокой срочности опишите последствия: не меньше 20 символов.';
 
@@ -278,4 +291,70 @@ export const week11 = {
       same([view.write().url, view.write().body], ['/api/issues/ISS-005', { priority: 'LOW' }], 'Сохраняем ту заявку, которая в форме, и сравниваем с ней же.');
     },
   }, 'edit-page.ts', ['changes.ts', 'issue-form.ts', 'edit-page.ts']),
+  'w11-workshop-ex1': component({
+    ...week09['w9-workshop-ex1'].checks,
+    links: async solution => {
+      const view = await stage3(solution, '/issues?status=DONE&page=2'); await view.answer('/api/issues');
+      same(view.hrefs('.new'), ['/issues/new?status=DONE&page=2'], 'Ссылка .new хранит отбор: после формы человек вернётся в тот же список.');
+      await view.click('.new'); same([document.title, fields(view), view.text('button[type=submit]'), view.all('.loading').length], ['Новая заявка', EMPTY, 'Создать', 0], '/issues/new — форма новой заявки. Если открылась «Заявка new», поменяйте порядок маршрутов.');
+      const other = await stage3(solution, '/issues/ISS-004?q=отчёт'); await other.answer('/api/issues/ISS-004'); same(other.hrefs('.edit'), ['/issues/ISS-004/edit?q=отчёт'], 'Ссылка .edit на странице заявки.');
+      await other.click('.edit'); await other.answer('/api/issues/ISS-004'); same([document.title, other.find('#title').value, other.text('button[type=submit]')], ['Правка заявки ISS-004', 'Долго открывается годовой отчёт', 'Сохранить'], 'Та же форма с полями заявки.');
+    },
+    create: async solution => {
+      const view = await stage3(solution, '/issues?status=OPEN'); await view.answer('/api/issues'); await view.answer('/api/summary'); await view.click('.new');
+      await view.typed({ title: ' Не печатает принтер ', description: 'Второй этаж.' }); await view.submit(); await view.submit(); same(view.writes(), [], 'Название ещё проверяется: заявка ждёт.');
+      await view.checked(); same(view.writes(), [['POST', '/api/issues', { title: 'Не печатает принтер', description: 'Второй этаж.', priority: 'MEDIUM' }]], 'Свободно: уходит один POST, хотя нажали дважды.');
+      same([locked(view), await view.shown('.saving')], [[true, true, true, true], ['.saving']], 'Пока заявка создаётся, поля и кнопка выключены.');
+      await view.answer('/api/issues'); same(view.url(), '/issues/ISS-033?status=OPEN', 'Открыта новая заявка: номер из ответа, отбор на месте.');
+      same(view.summaries(), 2, 'Открытых стало больше: счётчик в рамке спрашивают заново.'); await view.back(); same(view.url(), '/issues?status=OPEN', '«Назад» ведёт в список, а не к форме созданной заявки.');
+    },
+    rules: async solution => {
+      const view = await stage3(solution, '/issues/new'); same(view.errors(), ['', ''], 'Форма только открылась: ругаться рано.');
+      await view.submit(); await view.stable(); ok(view.errors()[0] && !view.errors()[1], 'Пустое название: ошибка в #title-error.'); same([view.focused(), view.http.log().filter(line => !line.includes('summary'))], ['title', []], 'Фокус на названии, на сервер ничего не ушло.');
+      await view.typed({ title: 'фильтр забывает выбор' }); await view.checked(); ok(view.errors()[0] && view.find('#title').getAttribute('aria-invalid') === 'true', 'Название занято: видно под полем.');
+      await view.typed({ title: 'Фильтр забывает порядок', priority: 'HIGH', description: 'Коротко' }); await view.checked(); await view.submit(); await view.stable(); ok(!view.errors()[0] && view.errors()[1], 'Высокий приоритет без описания: ошибка в #description-error.'); same([view.focused(), view.writes()], ['description', []], 'Форма с ошибкой не уходит.');
+    },
+    refused: async solution => {
+      const view = await stage3(solution, '/issues/new'), LIMIT = 'Лимит заявок на сегодня исчерпан.'; await view.typed({ title: 'Новая заявка', description: 'Подробности' }); await view.checked(); await view.submit();
+      await view.fail('/api/issues', 400, 'Проверьте поля.', { title: [TAKEN], quota: [LIMIT] }); await tick(20); await view.stable();
+      same([view.errors(), view.texts('.problem').map(text => text.includes(LIMIT)), view.focused()], [[TAKEN, ''], [true], 'title'], 'Ошибка поля — у поля, остальное — в .problem, фокус на поле.');
+      same([fields(view), locked(view)], [{ title: 'Новая заявка', description: 'Подробности', priority: 'MEDIUM' }, [false, false, false, false]], 'Набранное на месте, поля доступны.');
+      await view.typed({ title: 'Другая заявка' }); await view.checked(); await view.submit(); same([await view.shown('.problem'), view.writes().length], [[], 2], 'Исправили и отправили: прежнее сообщение исчезло.');
+      await view.fail('/api/issues', 403, 'Недостаточно прав.'); ok(view.text('.problem').includes('Недостаточно прав.'), 'Отказ без ошибок полей: причина в .problem.');
+    },
+    unknown: async solution => {
+      const view = await stage3(solution, '/issues/new'); await view.typed({ title: 'Ответ потерян' }); await view.checked(); await view.submit(); await view.offline('/api/issues'); await tick(30);
+      same([await view.shown('.unknown', '.problem'), view.hrefs('.unknown a'), view.writes().length, view.find('#title').value], [['.unknown'], ['/issues?q=Ответ потерян'], 1, 'Ответ потерян'], 'Создана ли заявка, неизвестно: ссылка на поиск, запись не повторяется, текст на месте.');
+      const other = await stage3(solution, '/issues/ISS-003/edit'); await other.answer('/api/issues/ISS-003'); await other.typed({ description: 'Другое описание' }); await other.submit(); await other.fail('/api/issues/ISS-003', 500, 'Сбой.');
+      same([await other.shown('.unknown', '.problem'), other.find('#description').value], [['.unknown'], 'Другое описание'], 'Правка и 500: итог тоже неизвестен.');
+    },
+    edit: async solution => {
+      const path = '/api/issues/ISS-003', view = await stage3(solution, '/issues/ISS-003/edit'); same(await view.shown('.loading', 'form'), ['.loading'], 'Пока заявки нет, формы тоже нет.');
+      await view.fail(path, 503, 'Сервер перегружен.'); same(await view.shown('.failed', '.loading', 'form'), ['.failed'], 'Загрузить не удалось.'); await view.click('.failed .retry'); await view.answer(path); same(view.find('#title').value, 'Фильтр забывает выбор', '«Повторить» загружает заявку.');
+      await view.submit(); same([await view.shown('.unchanged'), view.writes()], [['.unchanged'], []], 'Менять нечего: запроса нет.');
+      await view.typed({ description: '', priority: 'LOW' }); await view.submit(); same([view.writes(), await view.shown('.unchanged')], [[['PATCH', path, { description: '', priority: 'LOW' }]], []], 'В PATCH только отличия.');
+      await view.answer(path); same([view.url(), view.questions.length], ['/issues/ISS-003', 0], 'Сохранено: страница заявки, без вопроса.');
+      const lost = await stage3(solution, '/issues/ISS-404/edit'); await lost.answer('/api/issues/ISS-404'); same([await lost.shown('form', '.failed'), lost.text('main').includes('ISS-404 не найдена')], [[], true], 'Такой заявки нет.');
+    },
+    leave: async solution => {
+      const path = '/api/issues/ISS-003', view = await stage3(solution, '/issues'); await view.answer('/api/issues'); await view.go('/issues/ISS-003'); await view.answer(path); await view.click('.edit'); await view.answer(path);
+      const close = () => { const event = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented; };
+      const calm = close(); await view.typed({ description: 'Важная правка' }); same([calm, close()], [false, true], 'Закрытие вкладки: браузер переспрашивает, только если есть несохранённое.');
+      view.leaving = false; await view.back(); same([view.url(), view.questions.length, view.find('#description').value], ['/issues/ISS-003/edit', 1, 'Важная правка'], '«Назад» с несохранённой правкой: вопрос, и человек остался с текстом.');
+      view.leaving = true; await view.back(); same(view.url(), '/issues/ISS-003', 'Снова «Назад», теперь с согласием. Страница пропущена? Router испортил историю, когда отменял первый переход: canceledNavigationResolution.');
+    },
+    draft: async solution => {
+      const text = { title: 'Черновик', description: 'Половина мысли', priority: 'LOW' }, again = () => stage3(solution, '/issues/new', { clear: false });
+      let view = await stage3(solution, '/issues/new'); same(await view.shown('.draft'), [], 'Черновика ещё нет.'); await view.typed(text); await view.go('/issues'); same([view.url(), view.questions.length], ['/issues', 0], 'Текст новой заявки сохранён, уйти можно без вопроса.');
+      view = await again(); same([fields(view), await view.shown('.draft')], [text, ['.draft']], 'Приложение открыли заново: поля заполнены, человек видит, что это черновик.');
+      await view.click('.draft button'); same([fields(view), await view.shown('.draft')], [EMPTY, []], '«Начать заново» очищает форму.'); view = await again(); same([fields(view), await view.shown('.draft')], [EMPTY, []], 'И черновик тоже.');
+      await view.typed(text); await view.checked(); await view.submit(); await view.go('/issues'); await view.fail('/api/issues', 500, 'Сбой.'); view = await again(); same(fields(view), text, 'Человек ушёл, а заявка не создалась. Текст ждёт его в черновике.');
+      await view.checked(); await view.submit(); await view.answer('/api/issues'); view = await again(); same([fields(view), await view.shown('.draft')], [EMPTY, []], 'Заявка создана: черновик больше не нужен.');
+      for (const broken of ['{не JSON', 'null', '{"title":5}', '{"title":"А","description":"Б","priority":"СРОЧНО"}']) { localStorage.setItem('issue-draft', broken); view = await again(); same([fields(view), await view.shown('.draft')], [EMPTY, []], `В хранилище лежит ${broken}: это не черновик.`); }
+      localStorage.clear(); view = await again(); await view.typed(text); view = await stage3(solution, '/issues/ISS-003/edit', { clear: false }); await view.answer('/api/issues/ISS-003'); same([view.find('#title').value, await view.shown('.draft')], ['Фильтр забывает выбор', []], 'Черновик новой заявки не относится к правке.');
+      await view.typed({ description: 'Правка' }); view = await again(); same(fields(view), text, 'Правка другой заявки не трогает черновик.');
+    },
+  }, 'src/app/app.config.ts', ['app.config.ts', 'app.routes.ts', 'issue.service.ts', 'issues-list.html', 'issue-detail.ts', 'issue-detail.html', 'models.ts'].map(file => `src/app/${file}`), {
+    library: ['src/app/app.ts'], startFrom: 'w9-workshop-ex1', creates: ['issue-editor.ts', 'issue-editor.html', 'issue-form.ts', 'issue-form.html', 'rules.ts', 'texts.ts', 'changes.ts', 'failure.ts', 'field-errors.ts', 'guards.ts', 'questions.ts', 'drafts.ts', 'changes.spec.ts', 'issue-editor.spec.ts'].map(file => `src/app/${file}`),
+  }),
 };

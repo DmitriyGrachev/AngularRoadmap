@@ -3520,15 +3520,36 @@
       "id": "w11-workshop-ex1",
       "lessonId": "w11-workshop",
       "assessmentRevision": 1,
-      "mode": "manual",
+      "mode": "automated",
       "workspacePath": "practice/issue-tracker",
       "editablePaths": [
-        "src/app/issue-form.ts",
+        "src/app/app.config.ts",
+        "src/app/app.routes.ts",
         "src/app/issue.service.ts",
+        "src/app/issues-list.html",
+        "src/app/issue-detail.ts",
+        "src/app/issue-detail.html",
         "src/app/models.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w11-workshop.md#criteria"
+      "requiredCheckIds": [
+        "list",
+        "address",
+        "pages",
+        "search",
+        "failure",
+        "detail",
+        "write",
+        "keep",
+        "links",
+        "create",
+        "rules",
+        "refused",
+        "unknown",
+        "edit",
+        "leave",
+        "draft"
+      ],
+      "targetKey": "w11-workshop-ex1"
     },
     {
       "id": "w13-01-ex1",

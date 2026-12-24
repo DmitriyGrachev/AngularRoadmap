@@ -1,8 +1,9 @@
 import { need, ok, same, tick } from './define.mjs';
-import { component, members, openApp, render, service, visit } from './render.mjs';
+import { component, members, render, service, visit } from './render.mjs';
 import { outcome, withTimers } from './rx.mjs';
 import { server } from './server.mjs';
 import { specSuite } from './suites.mjs';
+import { tracker } from './tracker.mjs';
 
 /** The learner's service with the teaching server behind HttpClient. */
 async function client(token, options) {
@@ -54,27 +55,6 @@ async function queue(solution, url) {
     http, hrefs: selector => view.all(selector).map(link => decodeURI(link.getAttribute('href'))),
     shown: async (...selectors) => { await view.stable(); return selectors.filter(selector => view.all(selector).length); },
     async answer(given) { http.last().answer(given); await view.stable(); }, async fail(status, message) { http.last().fail(status, message); await view.stable(); },
-  });
-}
-/** The learner's whole tracker opened at an address. Several requests run at once, so an answer names its path. */
-async function tracker(solution, url) {
-  const http = await server({ hold: true }), view = await openApp(solution.App, solution.appConfig, url, { providers: http.providers });
-  const pending = path => {
-    const found = http.waiting().findLast(entry => entry.path === path);
-    if (!found) throw new Error(`Нет запроса ${path}, который ждёт ответа. Сейчас ждут: ${http.waiting().map(entry => `${entry.method} ${entry.url}`).join(', ') || 'никакие'}.`);
-    return found;
-  };
-  return Object.assign(view, {
-    http, field: name => view.find(`[name="${name}"]`),
-    ids: () => view.all('.issue-row').map(row => /ISS-\d+/.exec(row.textContent)?.[0]),
-    hrefs: selector => view.all(selector).map(link => decodeURI(link.getAttribute('href'))),
-    parameters: () => Object.fromEntries(new URL(view.url(), 'http://x').searchParams),
-    shown: async (...selectors) => { await view.stable(); return selectors.filter(selector => view.all(selector).length); },
-    async answer(path, given) { pending(path).answer(given); await view.stable(); },
-    async fail(path, status, message) { pending(path).fail(status, message); await view.stable(); },
-    /** Queries of all list requests. The usual order may be sent or left out: the server understands both. */
-    asked: () => http.requests.filter(entry => entry.path === '/api/issues').map(({ query: { sort, ...query } }) => sort && sort !== 'new' ? { ...query, sort } : query),
-    press: label => view.click(view.all('main button').find(button => button.textContent.trim() === label) ?? `button «${label}»`),
   });
 }
 const states = http => http.requests.map(({ state }) => state);

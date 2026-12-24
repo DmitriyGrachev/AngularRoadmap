@@ -1,0 +1,21 @@
+<h1>Очередь</h1>
+
+@let current = state();
+<queue-filter [query]="current.query" (changed)="onFilter($event)" />
+
+<p class="fresh">Данные получены {{ seconds() }} с назад</p>
+
+@if (current.failed) {
+  <p class="failed" role="alert">
+    Очередь не загрузилась. <button type="button" (click)="reload()">Повторить</button>
+  </p>
+} @else {
+  <queue-table [issues]="current.items" (take)="onTake($event)" (release)="onRelease($event)" />
+  @if (!current.items.length && !current.loading) { <p class="empty">Заявок нет.</p> }
+
+  <div class="pager">
+    <button type="button" class="prev" [disabled]="current.query.page === 0" (click)="goTo(current.query.page - 1)">←</button>
+    <span>Страница {{ current.query.page + 1 }} из {{ pages(current.total) }}</span>
+    <button type="button" class="next" [disabled]="current.query.page + 1 >= pages(current.total)" (click)="goTo(current.query.page + 1)">→</button>
+  </div>
+}

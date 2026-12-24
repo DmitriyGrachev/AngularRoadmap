@@ -1,0 +1,13 @@
+<header>
+  <strong>Дежурный стол</strong>
+  <nav>
+    <a routerLink="/queue" routerLinkActive="active">Очередь</a>
+    <a routerLink="/summary" routerLinkActive="active">Сводка</a>
+  </nav>
+</header>
+
+<p class="message" role="status" *ngIf="messages.text$ | async as text">
+  {{ text }} <button type="button" aria-label="Скрыть" (click)="messages.clear()">×</button>
+</p>
+
+<main><router-outlet></router-outlet></main>

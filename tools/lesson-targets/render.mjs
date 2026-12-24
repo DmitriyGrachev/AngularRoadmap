@@ -94,12 +94,13 @@ export async function visit(routes, url, { providers = [], inherit = 'emptyOnly'
   return Object.assign(view, { opened: () => opened });
 }
 
-/** Starts the learner's whole application at an address: its frame, its routes and its own providers. `back` is the browser button. `wait` as in visit(). */
-export async function openApp(App, config, url, { providers = [], wait = true } = {}) {
+/** Starts the learner's whole application at an address: its frame, its routes and its own providers. `back` is the browser button. `wait` as in visit().
+ * An old application brings its root NgModule in `imports`. */
+export async function openApp(App, config, url, { providers = [], imports = [], wait = true } = {}) {
   const { TestBed } = await testing();
   const [{ Router }, { Location }, { MOCK_PLATFORM_LOCATION_CONFIG }] = await Promise.all([import('@angular/router'), import('@angular/common'), import('@angular/common/testing')]);
   TestBed.resetTestingModule(); document.body.replaceChildren(); document.title = '';
-  TestBed.configureTestingModule({ providers: [...config.providers, { provide: MOCK_PLATFORM_LOCATION_CONFIG, useValue: { startUrl: `http://localhost${url}`, appBaseHref: '/' } }, ...providers] });
+  TestBed.configureTestingModule({ imports, providers: [...config.providers, { provide: MOCK_PLATFORM_LOCATION_CONFIG, useValue: { startUrl: `http://localhost${url}`, appBaseHref: '/' } }, ...providers] });
   const view = wrap(TestBed.createComponent(App)), router = TestBed.inject(Router);
   router.initialNavigation();
   if (wait) await view.stable(); else await new Promise(done => setTimeout(done, 20));

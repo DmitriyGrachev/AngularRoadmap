@@ -1,0 +1,15 @@
+<header>
+  <strong>Дежурный стол</strong>
+  <nav>
+    <a routerLink="/queue" routerLinkActive="active">Очередь</a>
+    <a routerLink="/summary" routerLinkActive="active">Сводка</a>
+  </nav>
+</header>
+
+@if (messages.text(); as text) {
+  <p class="message" role="status">
+    {{ text }} <button type="button" aria-label="Скрыть" (click)="messages.clear()">×</button>
+  </p>
+}
+
+<main><router-outlet /></main>

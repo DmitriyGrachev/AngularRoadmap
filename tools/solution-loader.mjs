@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 import { basename, dirname, join, relative, resolve } from 'node:path';
@@ -115,25 +115,30 @@ export const resolveCompiled = () => registerHooks({ resolve: (specifier, contex
 export const compiledDirectory = pid => join(projectRoot, '.cache/solutions', String(pid));
 
 /** Compiles TypeScript that Node cannot run as is: decorators, parameter properties, Angular templates. */
-async function importCompiled(path, { kind, solutionFile = basename(path), editablePaths = [], library = [] }, prepare) {
+async function importCompiled(path, { kind, solutionFile = basename(path), editablePaths = [], library = [], optional = [] }, prepare) {
   const outDir = compiledDirectory(process.pid);
   await mkdir(outDir, { recursive: true });
   // The exercise folder: the main file may lie deeper, as in an Angular project with src/app.
   const folder = resolve(dirname(path), ...solutionFile.split('/').slice(1).map(() => '..'));
   // Every component file of the learner is loaded, even one that the main file does not import yet.
   const files = kind === 'component' ? editablePaths.filter(file => /(?<!\.spec)\.ts$/.test(file)) : [];
-  const compiled = await compileSolution(folder, [...new Set([solutionFile, ...files, ...library])], outDir);
+  const present = file => !optional.includes(file) || existsSync(join(folder, file));
+  const sources = [...new Set([solutionFile, ...files, ...library, ...optional.filter(file => file.endsWith('.ts'))])].filter(present);
+  const compiled = await compileSolution(folder, sources, outDir);
   await writeFile(join(outDir, 'package.json'), '{"type":"module"}');
   resolveCompiled();
   await prepare?.();
   const modules = [];
-  for (const file of compiled) modules.push(await import(pathToFileURL(file).href));
+  // main.ts starts the application as soon as it is imported: compiling it is enough.
+  for (const [index, file] of compiled.entries()) if (!/(^|\/)main\.ts$/.test(sources[index])) modules.push(await import(pathToFileURL(file).href));
   return Object.assign({}, ...modules.toReversed());
 }
 
 /** jsdom, the template compiler and TestBed: everything a compiled component needs to be rendered in Node. */
-export async function prepareAngular() {
+export async function prepareAngular({ zone = false } = {}) {
   await installBrowser();
+  // zone.js patches the EventTarget it finds: here it has to be the one of the page.
+  if (zone) { globalThis.EventTarget = window.EventTarget; await import('zone.js'); }
   // jsdom has no layout, so nothing ever changes its size; a check may install its own observer.
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
   await import('@angular/compiler');
@@ -145,7 +150,7 @@ export async function prepareAngular() {
 /** Loads the learner's work in the way its exercise needs. */
 export async function loadSolution(target, solutionFile) {
   switch (target.kind) {
-    case 'component': return importCompiled(solutionFile, target, prepareAngular);
+    case 'component': return importCompiled(solutionFile, target, () => prepareAngular(target));
     case 'compiled': return importCompiled(solutionFile, target);
     case 'html': {
       const { JSDOM } = await import('jsdom');

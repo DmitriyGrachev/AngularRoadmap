@@ -1,0 +1,13 @@
+<table *ngIf="issues.length">
+  <thead>
+    <tr><th>Номер</th><th>Название</th><th>Статус</th><th></th></tr>
+  </thead>
+  <tbody>
+    <tr *ngFor="let issue of issues; trackBy: trackById" [class.urgent]="issue.priority === 'HIGH'">
+      <td>{{ issue.id }}</td>
+      <td>{{ issue.title }}</td>
+      <td><status-badge [status]="issue.status"></status-badge></td>
+      <td><button type="button" class="take" *ngIf="issue.status === 'OPEN'" (click)="take.emit(issue.id)">Взять</button></td>
+    </tr>
+  </tbody>
+</table>

@@ -1,5 +1,6 @@
 import { fork } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile, rename, mkdtemp, cp, rm } from 'node:fs/promises';
 import { resolve, dirname, join, relative, isAbsolute } from 'node:path';
 import { availableParallelism } from 'node:os';
@@ -83,10 +84,12 @@ export async function runExercise(id, options = {}) {
   return { report, reportPath, output: run.output ?? '', detail: run.detail || (!validation.ok ? validation.errors.join('\n') : '') };
 }
 
-/** The learner's folder with other files laid over it: the starter or the author's answer. Ready files come from the exercise itself. */
-export async function assemble(root, exercise, overlay, destination) {
+/** The learner's folder with other files laid over it: the starter or the author's answer. Ready files come from the exercise itself.
+ * `optional` files exist only at some stages of an application: they stay if the overlay has them. */
+export async function assemble(root, exercise, overlay, destination, optional = []) {
   await cp(join(root, exercise.workspacePath), destination, { recursive: true, filter: source => !/[\\/](starter|dist|node_modules)$/.test(source) });
   await cp(overlay, destination, { recursive: true });
+  for (const file of optional) if (!existsSync(join(overlay, file))) await rm(join(destination, file), { force: true });
 }
 
 export async function verifyAuthor(options = {}) {
@@ -98,7 +101,7 @@ export async function verifyAuthor(options = {}) {
       const target = targets[exercise.targetKey];
       if (!target) throw new Error(`Неизвестный targetKey ${exercise.targetKey}.`);
       const destination = join(temporary, exercise.id);
-      await assemble(root, exercise, join(root, 'author/solutions', exercise.id), destination);
+      await assemble(root, exercise, join(root, 'author/solutions', exercise.id), destination, target.optional);
       const result = await runExercise(exercise.id, { root, curriculum, solutionPath: join(destination, target.solutionFile), writeReport: false });
       if (result.report.outcome !== 'passed') throw new Error(`Эталон ${exercise.id} не прошёл: ${JSON.stringify(result.report.checks)} ${result.detail}`);
       return result.report;

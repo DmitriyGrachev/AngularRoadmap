@@ -114,6 +114,58 @@
         }
       }
     },
+    "legacy-desk": {
+      "projectType": "application",
+      "root": "practice/legacy-desk",
+      "sourceRoot": "practice/legacy-desk/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/legacy-desk",
+            "browser": "practice/legacy-desk/src/main.ts",
+            "index": "practice/legacy-desk/src/index.html",
+            "tsConfig": "practice/legacy-desk/tsconfig.app.json",
+            "styles": [
+              "practice/legacy-desk/src/styles.css"
+            ],
+            "polyfills": [
+              "zone.js"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "practice/legacy-desk/proxy.conf.json"
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "legacy-desk:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "legacy-desk:build:development",
+            "tsConfig": "practice/legacy-desk/tsconfig.spec.json",
+            "runner": "vitest"
+          }
+        }
+      }
+    },
     "issue-demo": {
       "projectType": "application",
       "root": "author/solutions/issue-tracker",

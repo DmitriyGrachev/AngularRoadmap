@@ -1,0 +1,21 @@
+@if (issues().length) {
+  <table>
+    <thead>
+      <tr><th>Номер</th><th>Название</th><th>Статус</th><th>Возраст</th><th></th></tr>
+    </thead>
+    <tbody>
+      @for (issue of issues(); track issue.id) {
+        <tr [class.urgent]="issue.priority === 'HIGH'">
+          <td>{{ issue.id }}</td>
+          <td>{{ issue.title }}</td>
+          <td><status-badge [status]="issue.status" /></td>
+          <td>{{ issue.createdAt | age }}</td>
+          <td>
+            @if (issue.status === 'OPEN') { <button type="button" class="take" (click)="take.emit(issue.id)">Взять</button> }
+            @if (issue.status === 'IN_PROGRESS') { <button type="button" class="release" (click)="release.emit(issue.id)">Вернуть</button> }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+}

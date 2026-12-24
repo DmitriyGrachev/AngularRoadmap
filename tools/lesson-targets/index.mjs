@@ -10,5 +10,6 @@ import { week09 } from './week-09.mjs';
 import { week10 } from './week-10.mjs';
 import { week11 } from './week-11.mjs';
 import { week12 } from './week-12.mjs';
+import { week13 } from './week-13.mjs';
 
-export const lessonTargets = Object.freeze({ ...week01, ...week02, ...week03, ...week04, ...week05, ...week06, ...week07, ...week08, ...week09, ...week10, ...week11, ...week12 });
+export const lessonTargets = Object.freeze({ ...week01, ...week02, ...week03, ...week04, ...week05, ...week06, ...week07, ...week08, ...week09, ...week10, ...week11, ...week12, ...week13 });

@@ -1,0 +1,13 @@
+<form class="filter">
+  <label>
+    Статус
+    <select name="status" [ngModel]="query().status" (ngModelChange)="changed.emit({ status: $event })">
+      <option value="">Любой</option>
+      @for (status of statuses; track status) { <option [value]="status">{{ status | statusName }}</option> }
+    </select>
+  </label>
+  <label>
+    Поиск
+    <input type="search" name="q" [ngModel]="query().q" (ngModelChange)="typed$.next($event)">
+  </label>
+</form>

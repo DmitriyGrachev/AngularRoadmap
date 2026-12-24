@@ -19,6 +19,8 @@
     "practice:labs": "ng serve angular-labs --host 127.0.0.1 --port 4304",
     "practice:labs:test": "ng test angular-labs --watch=false",
     "practice:test": "ng test issue-tracker",
+    "practice:legacy": "ng serve legacy-desk --host 127.0.0.1 --port 4307",
+    "practice:legacy:test": "ng test legacy-desk",
     "practice:api": "node tools/java-api.mjs",
     "test:e2e": "playwright test",
     "test:demo": "ng test issue-demo --watch=false",
@@ -43,7 +45,8 @@
     "bootstrap": "5.3.8",
     "marked": "18.1.1",
     "rxjs": "7.8.2",
-    "tslib": "2.8.1"
+    "tslib": "2.8.1",
+    "zone.js": "0.16.3"
   },
   "devDependencies": {
     "@angular/build": "21.2.19",

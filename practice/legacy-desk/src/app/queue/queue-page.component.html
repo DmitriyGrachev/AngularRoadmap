@@ -1,0 +1,22 @@
+<h1>Очередь</h1>
+
+<ng-container *ngIf="state$ | async as state">
+  <queue-filter [query]="state.query" (changed)="onFilter($event)"></queue-filter>
+
+  <p class="fresh">Данные получены {{ seconds }} с назад</p>
+
+  <p class="failed" role="alert" *ngIf="state.failed; else list">
+    Очередь не загрузилась. <button type="button" (click)="reload()">Повторить</button>
+  </p>
+
+  <ng-template #list>
+    <queue-table [issues]="state.items" (take)="onTake($event)"></queue-table>
+    <p class="empty" *ngIf="!state.items.length && !state.loading">Заявок нет.</p>
+
+    <div class="pager">
+      <button type="button" class="prev" [disabled]="state.query.page === 0" (click)="goTo(state.query.page - 1)">←</button>
+      <span>Страница {{ state.query.page + 1 }} из {{ pages(state.total) }}</span>
+      <button type="button" class="next" [disabled]="state.query.page + 1 >= pages(state.total)" (click)="goTo(state.query.page + 1)">→</button>
+    </div>
+  </ng-template>
+</ng-container>

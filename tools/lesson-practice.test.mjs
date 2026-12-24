@@ -52,7 +52,7 @@ test('starters run but fail; author solutions pass', { concurrency: Math.max(1, 
   await Promise.all(chosen.map(([id, target]) => t.test(id, async () => {
     const exercise = curriculum.exercises.find(item => item.id === id);
     const run = async (name, overlay) => {
-      await assemble(root, exercise, overlay, join(folder, name, id));
+      await assemble(root, exercise, overlay, join(folder, name, id), target.optional);
       return runExercise(id, { curriculum, solutionPath: join(folder, name, id, target.solutionFile), writeReport: false });
     };
     const starter = await run('starter', beginning(exercise, target));

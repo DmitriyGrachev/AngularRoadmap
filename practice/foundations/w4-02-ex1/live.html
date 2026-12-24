@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Клиент заявок — живая проверка</title>
+  <style>
+    body { font: 17px/1.5 system-ui; max-width: 720px; margin: 32px auto; padding: 0 16px; }
+    button { font: inherit; padding: 6px 12px; margin: 4px 4px 4px 0; }
+    pre { min-height: 160px; padding: 12px; background: #f1f4f8; white-space: pre-wrap; }
+  </style>
+</head>
+<body>
+  <h1>Клиент заявок</h1>
+  <p>Страница готова: она вызывает ваш <code>solution.mjs</code>. Откройте вкладку Network и сравните каждый запрос с кодом.</p>
+  <div id="actions">
+    <button type="button" data-run="list">Открытые, поиск «форму»</button>
+    <button type="button" data-run="missing">Несуществующая заявка</button>
+    <button type="button" data-run="invalid">Создать без темы</button>
+    <button type="button" data-run="create">Создать заявку</button>
+    <button type="button" data-run="cancel">Запросить и сразу отменить</button>
+  </div>
+  <pre id="output" aria-live="polite">Нажмите кнопку.</pre>
+
+  <script type="module">
+    import { createIssueApi } from './solution.mjs';
+
+    const api = createIssueApi();
+    const output = document.querySelector('#output');
+    const runs = {
+      list: () => api.list({ status: 'OPEN', q: 'форму', size: 3 }),
+      missing: () => api.get('ISS-999'),
+      invalid: () => api.create({ title: ' ', description: '', priority: 'HIGH' }),
+      create: () => api.create({ title: 'Заявка из урока w4-02', description: '', priority: 'LOW' }),
+      cancel: () => {
+        const controller = new AbortController();
+        const answer = api.list({}, { signal: controller.signal });
+        controller.abort();
+        return answer;
+      },
+    };
+
+    document.querySelector('#actions').addEventListener('click', async event => {
+      const run = runs[event.target.dataset.run];
+      if (!run) return;
+      output.textContent = 'Жду ответа…';
+      try {
+        output.textContent = `Удача\n${JSON.stringify(await run(), null, 2)}`;
+      } catch (error) {
+        output.textContent = `${error.name}: ${error.message}\nstatus: ${error.status}\nfieldErrors: ${JSON.stringify(error.fieldErrors, null, 2)}`;
+      }
+    });
+  </script>
+</body>
+</html>

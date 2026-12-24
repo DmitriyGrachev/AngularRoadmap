@@ -50,9 +50,11 @@ export const need = (solution, ...names) => {
 export const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
 /** A promise whose outcome the check controls. */
 export function deferred() { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }
-/** Runs a file of a project exercise exactly as the learner does. */
+/** Runs a file of a project exercise exactly as the learner does. `args` go to Node, before the file. */
 export const runFile = (project, file, args = []) => new Promise(done => {
-  execFile(process.execPath, ['--disable-warning=ExperimentalWarning', join(project.directory, file), ...args], { timeout: 15000 }, (error, stdout, stderr) => done({ code: error ? error.code ?? 1 : 0, stdout: stdout.replaceAll('\r\n', '\n'), stderr }));
+  // The checks themselves may run inside node:test; a nested test run must not notice that.
+  const { NODE_TEST_CONTEXT, ...env } = process.env;
+  execFile(process.execPath, ['--disable-warning=ExperimentalWarning', ...args, join(project.directory, file)], { timeout: 15000, env }, (error, stdout, stderr) => done({ code: error ? error.code ?? 1 : 0, stdout: stdout.replaceAll('\r\n', '\n'), stderr }));
 });
 /** Imports one file of a project exercise; a broken import becomes a readable finding. */
 export async function loadFile(project, file) {

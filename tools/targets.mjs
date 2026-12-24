@@ -37,10 +37,16 @@ export const targets = Object.freeze({ 'foundations-w2-03': Object.freeze({ solu
 export async function runTarget(key, solution, context = {}) {
   const target = Object.hasOwn(targets, key) ? targets[key] : undefined;
   if (!target) throw new Error(`Неизвестный targetKey ${key}.`);
-  const checks = [];
+  const checks = [], { unhandled = [] } = context;
   for (const [id, check] of Object.entries(target.checks)) {
-    try { await check(solution, context); checks.push({ id, status: 'passed', message: 'Условие выполнено.' }); }
-    catch (error) { checks.push({ id, status: 'failed', message: String(error?.message ?? error).slice(0, 2000) }); }
+    try {
+      await check(solution, context);
+      // Errors that nobody awaits surface after the check itself, so give them one turn of the event loop.
+      await new Promise(resolve => setImmediate(resolve));
+      if (unhandled.length) throw new Error(`Ошибку никто не обработал: ${unhandled[0]?.message ?? unhandled[0]}. Возможно, не хватает await или catch.`);
+      checks.push({ id, status: 'passed', message: 'Условие выполнено.' });
+    } catch (error) { checks.push({ id, status: 'failed', message: String(error?.message ?? error).slice(0, 2000) }); }
+    unhandled.length = 0;
   }
   return checks;
 }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { access, readFile, readdir } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join, relative, resolve } from 'node:path';
 import { lessonTargets } from './lesson-targets/index.mjs';
 import { runExercise } from './learn.mjs';
 
@@ -24,6 +24,20 @@ test('every lesson exercise is registered, documented and has a starter copy', a
       assert.ok(await exists(join(folder, path)), `${id}: нет ${path}`);
       assert.ok(await exists(join(folder, 'starter', path)), `${id}: нет starter/${path}`);
       assert.ok(await exists(join(root, 'author/solutions', id, path)), `${id}: нет эталона ${path}`);
+    }
+  }
+});
+
+test('ready files are the same in the exercise, its starter and the author solution', async () => {
+  for (const [id, target] of chosen) {
+    const folder = join(root, curriculum.exercises.find(item => item.id === id).workspacePath);
+    for (const copy of [join(folder, 'starter'), join(root, 'author/solutions', id)]) {
+      for (const entry of await readdir(copy, { recursive: true, withFileTypes: true })) {
+        const path = relative(copy, join(entry.parentPath, entry.name)).replaceAll('\\', '/');
+        if (!entry.isFile() || target.editablePaths.includes(path)) continue;
+        assert.ok(await exists(join(folder, path)), `${id}: лишний файл ${path} в ${relative(root, copy)}`);
+        assert.equal(await readFile(join(copy, path), 'utf8'), await readFile(join(folder, path), 'utf8'), `${id}: готовый файл ${path} отличается в ${relative(root, copy)}`);
+      }
     }
   }
 });

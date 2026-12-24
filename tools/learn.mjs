@@ -102,9 +102,11 @@ export async function verifyAuthor(options = {}) {
 
 if (process.argv[1] && resolve(process.argv[1]) === thisFile) {
   if (process.argv[2] === '--worker') {
-    const send = message => new Promise(done => process.send(message, done));
+    const send = message => new Promise(done => process.send(message, done)), unhandled = [];
+    // A forgotten await in the solution is a finding for the current check, not a crash of the tool.
+    for (const event of ['unhandledRejection', 'uncaughtException']) process.on(event, error => unhandled.push(error));
     try {
-      const checks = await runTarget(process.argv[4], await loadSolution(targets[process.argv[4]], process.argv[3]), { solutionFile: process.argv[3] });
+      const checks = await runTarget(process.argv[4], await loadSolution(targets[process.argv[4]], process.argv[3]), { solutionFile: process.argv[3], unhandled });
       await send({ checks });
     } catch (error) { await send({ error: `Ошибка загрузки решения: ${error.message}` }); }
     // A timer left by the solution must not turn a finished check into a timeout.

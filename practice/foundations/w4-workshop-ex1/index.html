@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заявки с сервера</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Заявки</h1>
+    <form id="filters" role="search">
+      <p>
+        <label for="status">Статус</label>
+        <select id="status" name="status">
+          <option value="">Любой</option>
+          <option value="OPEN">Открыта</option>
+          <option value="IN_PROGRESS">В работе</option>
+          <option value="DONE">Закрыта</option>
+        </select>
+      </p>
+      <p>
+        <label for="q">Поиск по теме</label>
+        <input id="q" name="q" type="search" autocomplete="off">
+      </p>
+    </form>
+
+    <p id="summary" role="status"></p>
+    <div id="failure" role="alert" hidden>
+      <p id="failure-text"></p>
+      <button id="retry" type="button">Повторить</button>
+    </div>
+    <p id="empty" hidden>Ничего не найдено. Измените условия.</p>
+    <ul id="issues"></ul>
+
+    <nav aria-label="Страницы">
+      <button id="previous" type="button">Назад</button>
+      <span id="page"></span>
+      <button id="next" type="button">Вперёд</button>
+    </nav>
+  </main>
+</body>
+</html>

@@ -111,6 +111,16 @@
             "tsConfig": "practice/issue-tracker/tsconfig.spec.json",
             "runner": "vitest"
           }
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": [
+              "practice/issue-tracker/src/**/*.ts",
+              "practice/issue-tracker/src/**/*.html"
+            ],
+            "eslintConfig": "practice/issue-tracker/eslint.config.js"
+          }
         }
       }
     },
@@ -169,17 +179,17 @@
     "issue-demo": {
       "projectType": "application",
       "root": "author/demo",
-      "sourceRoot": "author/solutions/w14-workshop-ex1/src",
+      "sourceRoot": "author/solutions/w15-workshop-ex1/src",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
             "outputPath": "dist/issue-demo",
-            "browser": "author/solutions/w14-workshop-ex1/src/main.ts",
-            "index": "author/solutions/w14-workshop-ex1/src/index.html",
+            "browser": "author/solutions/w15-workshop-ex1/src/main.ts",
+            "index": "author/solutions/w15-workshop-ex1/src/index.html",
             "tsConfig": "author/demo/tsconfig.app.json",
             "styles": [
-              "author/solutions/w14-workshop-ex1/src/styles.css"
+              "author/solutions/w15-workshop-ex1/src/styles.css"
             ]
           },
           "configurations": {

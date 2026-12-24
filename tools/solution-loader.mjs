@@ -108,8 +108,14 @@ async function pageOpener(solutionFile) {
   };
 }
 
-/** The compiler keeps extensionless relative imports: a bundler resolves them, Node does not. */
-export const resolveCompiled = () => registerHooks({ resolve: (specifier, context, next) => /^\.{1,2}\//.test(specifier) && !/\.(js|json)$/.test(specifier) && context.parentURL?.includes('/.cache/') ? next(`${specifier}.js`, context) : next(specifier, context) });
+/** The compiler keeps extensionless relative imports: a bundler resolves them, Node does not. './views' is views.js or the entrance of a folder, views/index.js. */
+export const resolveCompiled = () => registerHooks({
+  resolve: (specifier, context, next) => {
+    if (!/^\.{1,2}(\/|$)/.test(specifier) || /\.(js|json)$/.test(specifier) || !context.parentURL?.includes('/.cache/')) return next(specifier, context);
+    const entrance = `${specifier}/index.js`;
+    return next(existsSync(new URL(entrance, context.parentURL)) ? entrance : `${specifier}.js`, context);
+  },
+});
 
 /** Compiled files of one check process. They are needed until its very end: a route may load its part later through import(). */
 export const compiledDirectory = pid => join(projectRoot, '.cache/solutions', String(pid));

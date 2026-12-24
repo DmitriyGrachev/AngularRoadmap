@@ -17,7 +17,7 @@ function wrap(fixture) {
   const element = fixture.nativeElement;
   const find = selector => {
     const found = element.querySelector(selector) ?? document.querySelector(selector);
-    if (!found) throw new Error(`На странице нет элемента ${selector}. Сейчас отрисовано: ${element.innerHTML.replace(/<!--[\s\S]*?-->/g, '').replace(/\s+/g, ' ').trim().slice(0, 400) || '(пусто)'}`);
+    if (!found) throw new Error(`На странице нет элемента ${selector}. Сейчас отрисовано: ${element.innerHTML.replace(/<!--[\s\S]*?-->| _ng\w+-[\w-]+=""/g, '').replace(/\s+/g, ' ').trim().slice(0, 400) || '(пусто)'}`);
     return found;
   };
   const view = {

@@ -1432,8 +1432,8 @@
       "id": "w14-03",
       "week": 14,
       "order": 81,
-      "title": "Браузер, CSS и доступность",
-      "summary": "Исправьте переполнение и клавиатурное взаимодействие с доказанной причиной.",
+      "title": "Браузер и доступность: страница для всех и без рывков",
+      "summary": "Найдите то, чего не видно глазами: страницу без мыши, без цвета и с лишними пересчётами раскладки.",
       "minutes": 180,
       "contentPath": "content/lessons/w14-03.md",
       "prerequisites": [
@@ -4023,13 +4023,23 @@
       "id": "w14-03-ex1",
       "lessonId": "w14-03",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w14-03-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w14-03-ex1",
       "editablePaths": [
-        "notes.md"
+        "journal.ts",
+        "long-text.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w14-03.md#criteria"
+      "requiredCheckIds": [
+        "axe",
+        "names",
+        "keyboard",
+        "status",
+        "focus",
+        "container",
+        "layout",
+        "text"
+      ],
+      "targetKey": "w14-03-ex1"
     },
     {
       "id": "w14-workshop-ex1",

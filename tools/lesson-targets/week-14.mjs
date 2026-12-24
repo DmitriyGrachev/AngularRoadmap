@@ -1,6 +1,6 @@
 import { assertHonestTypes, assertUiTypes } from '../type-check.mjs';
 import { deferred, frozen, need, ok, rejected, same, tick, unchanged } from './define.mjs';
-import { component, service } from './render.mjs';
+import { component, host, render, service, sourceOf } from './render.mjs';
 import { outcome, play } from './rx.mjs';
 import { server, startingIssues } from './server.mjs';
 
@@ -15,6 +15,47 @@ const SAME = 'type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() =>
 const problems = result => (result.ok ? 'подошло' : result.problems.map(({ path, expected, actual }) => `${path} | ${expected} | ${JSON.stringify(actual)}`));
 const issue = changed => ({ ...startingIssues()[0], ...changed });
 const without = (value, name) => Object.fromEntries(Object.entries(value).filter(([key]) => key !== name));
+
+/** Accessibility rules of axe-core, one short line per violation. Colours need a real browser. */
+async function violations(element) {
+  const { default: axe } = await import('axe-core'), { readFile } = await import('node:fs/promises'), { fileURLToPath } = await import('node:url');
+  axe.configure({ locale: JSON.parse(await readFile(fileURLToPath(import.meta.resolve('axe-core/locales/ru.json')), 'utf8')) });
+  const found = await axe.run(element, { rules: { 'color-contrast': { enabled: false }, region: { enabled: false } }, resultTypes: ['violations'] });
+  return found.violations.map(({ id, help, nodes }) => `${id}: ${help} — ${/^<[^>]*>/.exec(nodes[0].html.replace(/ _ng\w+-[\w-]+=""/g, ''))?.[0] ?? nodes[0].html}`);
+}
+
+/**
+ * jsdom has no geometry. This one is simple: 40 characters in a line at the width of 400, 20 pixels per line, `.cut` shows only --lines of them.
+ * `forced()` counts how many times the page had to be laid out again: a size was read after the page had changed.
+ */
+async function withLayout(action) {
+  const observed = new Map(), saved = [], proto = HTMLElement.prototype, own = ['scrollHeight', 'clientHeight', 'offsetHeight', 'getBoundingClientRect'];
+  let width = 400, dirty = true, forced = 0;
+  const changes = new MutationObserver(() => { dirty = true; });
+  changes.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+  const lay = () => { if (changes.takeRecords().length || dirty) { forced++; dirty = false; } };
+  const full = element => Math.max(1, Math.ceil(element.textContent.trim().length / (width / 10))) * 20;
+  const shown = element => (element.classList.contains('cut') ? Math.min(full(element), Number(element.style.getPropertyValue('--lines')) * 20) : full(element));
+  const fake = { scrollHeight: { get() { lay(); return full(this); } }, clientHeight: { get() { lay(); return shown(this); } }, offsetHeight: { get() { lay(); return shown(this); } }, getBoundingClientRect: { value() { lay(); return { width, height: shown(this), top: 0, left: 0, right: width, bottom: shown(this), x: 0, y: 0 }; } } };
+  for (const name of own) { saved.push([name, Object.getOwnPropertyDescriptor(proto, name)]); Object.defineProperty(proto, name, { ...fake[name], configurable: true }); }
+  const Before = globalThis.ResizeObserver;
+  globalThis.ResizeObserver = window.ResizeObserver = class {
+    constructor(notify) { this.notify = notify; }
+    observe(element) { observed.set(element, this); queueMicrotask(() => { if (observed.get(element) === this) this.notify([{ target: element, contentRect: { width, height: shown(element) } }], this); }); }
+    unobserve(element) { observed.delete(element); }
+    disconnect() { for (const [element, owner] of observed) if (owner === this) observed.delete(element); }
+  };
+  try {
+    return await action({
+      forced: () => forced, reset: () => { forced = 0; }, observed: () => observed.size,
+      async resize(view, next) { width = next; dirty = true; for (const [element, owner] of [...observed]) owner.notify([{ target: element, contentRect: { width, height: shown(element) } }], owner); await view.stable(); },
+    });
+  } finally {
+    changes.disconnect(); globalThis.ResizeObserver = window.ResizeObserver = Before;
+    for (const [name, descriptor] of saved) if (descriptor) Object.defineProperty(proto, name, descriptor); else delete proto[name];
+  }
+}
+const letters = count => 'а'.repeat(count);
 
 export const week14 = {
   'w14-01-ex1': component({
@@ -170,4 +211,76 @@ export const week14 = {
       ok((await ask({ status: 503, body: { message: 'Занят.' } })).error?.status === 503, 'Отказ сервера остаётся отказом сервера.');
     },
   }, 'schema.ts', ['schema.ts', 'issue.schema.ts', 'bad-response.ts', 'issue-api.ts']),
+  'w14-03-ex1': component({
+    axe: async solution => {
+      need(solution, 'CallJournal', 'LongText');
+      const view = await render(solution.CallJournal), clean = async when => same(await violations(view.element), [], `axe находит нарушения (${when}).`);
+      await clean('страница открыта');
+      await view.click('.open'); await clean('заметка раскрыта');
+      await view.type('input', 'климова'); await clean('поиск');
+      await view.type('input', 'нет такого'); await clean('ничего не найдено');
+    },
+    names: async solution => {
+      const view = await render(solution.CallJournal), field = view.find('input');
+      ok(/поиск/i.test(field.labels[0]?.textContent ?? field.getAttribute('aria-label') ?? ''), 'У поля поиска нет подписи. placeholder исчезает, как только человек начал печатать: нужен label.');
+      const name = element => (element.getAttribute('aria-label') ?? element.textContent).trim();
+      same(name(view.find('.refresh')), 'Обновить', 'Кнопка со значком называется «Обновить».');
+      same(view.all('.remove').map(name), ['Ольга Климова', 'Иван Серов', 'Анна Мельник', 'Пётр Гай', 'Мария Климова'].map(person => `Удалить звонок: ${person}`), 'Пять кнопок «✕» подряд: из названия видно, чей звонок удаляют.');
+      same(view.texts('.result'), ['Принят', 'Пропущен', 'Перезвонить', 'Принят', 'Пропущен'], 'Итог звонка написан словом, а не только цветом кружка.');
+    },
+    keyboard: async (solution, context) => {
+      const view = await render(solution.CallJournal);
+      for (const selector of ['.open', '.remove', '.refresh']) ok(view.find(selector).matches('button'), `${selector} — настоящая кнопка: Tab, Enter и пробел работают сами.`);
+      ok(!view.all('[tabindex]').some(element => element.tabIndex > 0), 'Положительный tabindex ломает порядок обхода: сначала фокус обойдёт все крестики и только потом поиск.');
+      const [open] = view.all('.open');
+      same(open.getAttribute('aria-expanded'), 'false', 'Кнопка сообщает, раскрыта ли заметка: aria-expanded.');
+      await view.click(open);
+      same([open.getAttribute('aria-expanded'), document.getElementById(open.getAttribute('aria-controls'))?.textContent.includes('Не может войти')], ['true', true], 'Заметка раскрыта: aria-expanded="true", а aria-controls ведёт к ней.');
+      await view.click(open); same([open.getAttribute('aria-expanded'), view.all('.note').length], ['false', 0], 'Второе нажатие сворачивает.');
+      const [, remove] = view.all('.remove'); await view.click(remove);
+      same([view.texts('.open').length, view.all('.note').length], [4, 0], 'Удаление не раскрывает заметку заодно.');
+      ok(!/outline\s*:\s*(none|0)\b/.test(await sourceOf(context, 'journal.ts')), 'outline: none прячет фокус: человек с клавиатурой не видит, где он.');
+    },
+    status: async solution => {
+      const view = await render(solution.CallJournal), message = view.find('.message');
+      ok(message.matches('[role="status"], [aria-live="polite"]'), 'Число найденных звонков объявляет role="status".');
+      same(view.text('.message'), 'Найдено звонков: 5', 'Место для сообщения есть с самого начала: объявляют изменение, а не появление.');
+      await view.type('input', 'климова'); same(view.text('.message'), 'Найдено звонков: 2', 'Число следует за поиском.');
+      const kept = () => ok(view.find('.message') === message, 'После поиска это другой элемент: новый блок программа чтения с экрана может не объявить. Меняйте текст внутри прежнего.');
+      kept(); await view.type('input', 'ы'); same(view.text('.message'), 'Ничего не найдено', 'Пустой итог тоже объявлен.'); kept();
+    },
+    focus: async solution => {
+      const view = await render(solution.CallJournal), focused = () => document.activeElement?.getAttribute('aria-label') ?? document.activeElement?.textContent.trim();
+      const remove = async at => { const button = view.all('.remove')[at]; button.focus(); await view.click(button); return focused(); };
+      same(await remove(1), 'Удалить звонок: Анна Мельник', 'Второй звонок удалён: фокус на кнопке строки, которая встала на его место.');
+      same(await remove(3), 'Удалить звонок: Пётр Гай', 'Последний звонок удалён: фокус на новой последней строке.');
+      await view.type('input', 'ольга'); same(await remove(0), 'Журнал звонков', 'Строк не осталось: фокус на заголовке. Ему нужен tabindex="-1".');
+    },
+    container: async (solution, context) => {
+      const text = await sourceOf(context, 'journal.ts');
+      ok(/container(-type)?\s*:[^;]*inline-size/.test(text) && /@container/.test(text), 'Журнал стоит и на всю страницу, и в узкой колонке одного окна. Ширину контейнера спрашивает @container, самому компоненту нужен container-type: inline-size.');
+      ok(!/@media[^{]*width/.test(text), '@media знает ширину окна, а узкой бывает только колонка.');
+    },
+    layout: solution => withLayout(async layout => {
+      const texts = Array.from({ length: 40 }, (_, index) => letters(index % 2 ? 30 : 300));
+      const view = await host('@for (text of texts; track $index) { <long-text [text]="text" /> }', { imports: [solution.LongText], fields: { texts } });
+      same(view.all('.more').length, 20, 'Двадцать текстов из сорока не поместились: у каждого своя кнопка.');
+      ok(layout.forced() <= 4, `Сорок компонентов заставили браузер пересчитать раскладку ${layout.forced()} раз. Каждый читает размер сразу после того, как предыдущий изменил страницу. Перенесите чтение в afterRenderEffect({ read: … }).`);
+      layout.reset(); await layout.resize(view, 100);
+      ok(layout.forced() <= 4, `Изменилась ширина: раскладка пересчитана ${layout.forced()} раз вместо одного-двух.`);
+    }),
+    text: solution => withLayout(async layout => {
+      const view = await render(solution.LongText, { inputs: { text: letters(100) } }), button = () => view.all('.more')[0]?.textContent.trim() ?? 'кнопки нет';
+      same(button(), 'кнопки нет', 'Сто букв — три строки: всё поместилось.');
+      await view.set({ text: letters(200) }); same(button(), 'Показать полностью', 'Пришёл текст подлиннее: появилась кнопка.');
+      await view.set({ lines: 6 }); same(button(), 'кнопки нет', 'Разрешили шесть строк: кнопка лишняя.');
+      await layout.resize(view, 200); same(button(), 'Показать полностью', 'Колонка стала уже: текст снова не помещается. О ширине сообщает ResizeObserver.');
+      await view.click('.more'); same([button(), view.find('.more').getAttribute('aria-expanded'), view.all('.cut').length], ['Свернуть', 'true', 0], 'Раскрытый текст виден целиком, а кнопка «Свернуть» осталась.');
+      await layout.resize(view, 180); same(button(), 'Свернуть', 'Текст раскрыт, а ширина изменилась: кнопка «Свернуть» не должна исчезать. Раскрытый текст всегда помещается, измерять его бесполезно.');
+      await view.click('.more'); same(button(), 'Показать полностью', 'Свернули: кнопка на месте.');
+      await layout.resize(view, 400); same(button(), 'кнопки нет', 'Колонка снова широкая.');
+      same(layout.observed(), 1, 'За шириной следит один наблюдатель.');
+      view.destroy(); same(layout.observed(), 0, 'Компонент ушёл со страницы, а наблюдатель остался. Нужен disconnect().');
+    }),
+  }, 'journal.ts', ['journal.ts', 'long-text.ts']),
 };

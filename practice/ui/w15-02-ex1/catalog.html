@@ -1,0 +1,32 @@
+<!-- Готовый файл: разметка каталога. Имена query, found, draft, type, change, toggle, reset объявите в catalog.ts. -->
+<h2>Каталог техники</h2>
+<form class="filters" (submit)="$event.preventDefault()">
+  <label>Название <input #field type="search" name="q" autocomplete="off" [value]="draft()" (input)="type(field.value)" /></label>
+  <fieldset>
+    <legend>Вид</legend>
+    @for (kind of kinds; track kind) {
+      <label><input type="checkbox" name="kind" [value]="kind" [checked]="query().kind.includes(kind)" (change)="toggle(kind)" /> {{ kindLabels[kind] }}</label>
+    }
+  </fieldset>
+  <label>
+    Порядок
+    <select #order name="sort" (change)="change({ sort: sorts[order.selectedIndex] })">
+      @for (sort of sorts; track sort) { <option [value]="sort" [selected]="sort === query().sort">{{ sortLabels[sort] }}</option> }
+    </select>
+  </label>
+  <button type="button" class="reset" (click)="reset()">Сбросить</button>
+</form>
+
+<p class="total" role="status">Найдено: {{ found().total }}</p>
+<ul class="items">
+  @for (item of found().items; track item.id) { <li><span class="name">{{ item.name }}</span> <span class="price">{{ item.price }}</span> <compare-button [id]="item.id" /></li> }
+</ul>
+@if (query().page > found().last) {
+  <p>Такой страницы нет. <button type="button" class="last" (click)="change({ page: found().last })">К последней</button></p>
+} @else {
+  <nav class="pages" aria-label="Страницы">
+    @if (query().page > 1) { <button type="button" class="prev" (click)="change({ page: query().page - 1 })">Предыдущая</button> }
+    <span>Страница {{ query().page }} из {{ found().last }}</span>
+    @if (query().page < found().last) { <button type="button" class="next" (click)="change({ page: query().page + 1 })">Следующая</button> }
+  </nav>
+}

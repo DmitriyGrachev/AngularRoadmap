@@ -76,6 +76,18 @@ export async function host(template, { imports = [], fields = {}, providers = []
   }
 }
 
+/** A guard that always answers with an address never lets a page open: the browser tab freezes, and so would the check. */
+async function endless(router) {
+  const { NavigationCancel, NavigationCancellationCode, NavigationEnd } = await import('@angular/router');
+  let redirects = 0, fail; const stopped = new Promise((_, reject) => { fail = reject; }); stopped.catch(() => {});
+  router.events.subscribe(event => {
+    if (event instanceof NavigationEnd) redirects = 0;
+    if (!(event instanceof NavigationCancel) || event.code !== NavigationCancellationCode.Redirect || ++redirects < 20) return;
+    fail(new Error(`Router перенаправляет без конца, последний адрес — ${decodeURIComponent(event.url)}. В браузере такая вкладка зависнет. Когда исправлять уже нечего, guard отвечает true.`)); router.dispose();
+  });
+  return { stopped }; // a bare promise would make the caller wait for it
+}
+
 /** Opens the learner's routes at an address, the way a browser would. `go` moves on, `back` is the browser button, `url` tells where the page is now. `prepare` runs before the first navigation.
  * With `wait: false` the page is returned while it is still opening: a guard may be waiting for an answer that the check is going to give. */
 export async function visit(routes, url, { providers = [], inherit = 'emptyOnly', prepare = () => {}, wait = true } = {}) {
@@ -84,9 +96,10 @@ export async function visit(routes, url, { providers = [], inherit = 'emptyOnly'
   TestBed.resetTestingModule(); document.body.replaceChildren();
   TestBed.configureTestingModule({ providers: [provideRouter(routes, withComponentInputBinding(), withRouterConfig({ paramsInheritanceStrategy: inherit })), ...providers] });
   const { fixture } = await RouterTestingHarness.create(), router = TestBed.inject(Router), view = wrap(fixture);
+  const { stopped } = await endless(router);
   Object.assign(view, {
     router, inject: token => TestBed.inject(token), url: () => router.url,
-    async go(address) { await router.navigateByUrl(address); await fixture.whenStable(); },
+    async go(address) { await Promise.race([router.navigateByUrl(address), stopped]); await fixture.whenStable(); },
     async back() { TestBed.inject(Location).back(); await new Promise(done => setTimeout(done, 5)); await fixture.whenStable(); },
   });
   await prepare(view);
@@ -103,12 +116,12 @@ export async function openApp(App, config, url, { providers = [], imports = [], 
   const [{ Router }, { Location }, { MOCK_PLATFORM_LOCATION_CONFIG }] = await Promise.all([import('@angular/router'), import('@angular/common'), import('@angular/common/testing')]);
   TestBed.resetTestingModule(); document.body.replaceChildren(); document.title = '';
   TestBed.configureTestingModule({ imports, providers: [...config.providers, { provide: MOCK_PLATFORM_LOCATION_CONFIG, useValue: { startUrl: `http://localhost${url}`, appBaseHref: '/' } }, ...providers] });
-  const view = wrap(TestBed.createComponent(App)), router = TestBed.inject(Router);
+  const view = wrap(TestBed.createComponent(App)), router = TestBed.inject(Router), { stopped } = await endless(router);
   router.initialNavigation();
-  if (wait) await view.stable(); else await new Promise(done => setTimeout(done, 20));
+  if (wait) await Promise.race([view.stable(), stopped]); else await new Promise(done => setTimeout(done, 20));
   return Object.assign(view, {
     router, inject: token => TestBed.inject(token), url: () => router.url,
-    async go(address) { await router.navigateByUrl(address); await view.stable(); },
+    async go(address) { await Promise.race([router.navigateByUrl(address), stopped]); await view.stable(); },
     async back() { TestBed.inject(Location).back(); await new Promise(done => setTimeout(done, 5)); await view.stable(); },
   });
 }

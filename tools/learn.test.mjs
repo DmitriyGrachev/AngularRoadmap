@@ -41,6 +41,10 @@ test('syntax errors and missing runner are errors, while unfinished process is i
   await fixture('export const = ;', async root => { const { report } = await runExercise(exercise.id, { root, curriculum }); assert.equal(report.outcome, 'error'); assert.equal(report.checks.length, 0); });
   await fixture(correct, async root => { const { report } = await runExercise(exercise.id, { root, curriculum, executable: join(root, 'missing-node') }); assert.equal(report.outcome, 'error'); });
   await fixture('while(true){}', async root => { const { report } = await runExercise(exercise.id, { root, curriculum, timeoutMs: 200 }); assert.equal(report.outcome, 'interrupted'); });
+  await fixture(correct.replace('issues.map(', 'issues.length === 0 ? [] : (() => { while (true) {} })().map('), async root => {
+    const { report, detail } = await runExercise(exercise.id, { root, curriculum, timeoutMs: 1500 });
+    assert.equal(report.outcome, 'interrupted'); assert.match(detail, /на «immutable-input».*До этого закончились: filter-open\./, 'the check that never ended is named');
+  });
   await fixture('process.exit(0)', async root => { const { report } = await runExercise(exercise.id, { root, curriculum }); assert.equal(report.outcome, 'interrupted'); });
 });
 test('unknown exercise and tampered registry cannot launch commands', async () => fixture(correct, async root => {

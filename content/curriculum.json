@@ -1481,8 +1481,8 @@
       "id": "w15-02",
       "week": 15,
       "order": 84,
-      "title": "URL как состояние и roundtrip",
-      "summary": "Согласуйте фильтры, канонический URL, сторонние параметры и историю браузера.",
+      "title": "URL как состояние: один адрес — одно состояние",
+      "summary": "Опишите параметры один раз, исправляйте испорченные ссылки и решите, что попадёт в историю браузера.",
       "minutes": 180,
       "contentPath": "content/lessons/w15-02.md",
       "prerequisites": [
@@ -1490,6 +1490,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
+        "w15-02-ex1",
         "middle-04"
       ]
     },
@@ -4145,6 +4146,30 @@
         "immutable-rename-noop"
       ],
       "targetKey": "middle-03"
+    },
+    {
+      "id": "w15-02-ex1",
+      "lessonId": "w15-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w15-02-ex1",
+      "editablePaths": [
+        "address.ts",
+        "catalog-address.ts",
+        "catalog.ts",
+        "routes.ts"
+      ],
+      "requiredCheckIds": [
+        "fields",
+        "laws",
+        "types",
+        "open",
+        "change",
+        "tidy",
+        "history",
+        "typing"
+      ],
+      "targetKey": "w15-02-ex1"
     },
     {
       "id": "middle-04",

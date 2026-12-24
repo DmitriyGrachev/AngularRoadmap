@@ -36,17 +36,17 @@ export function deriveOutcome(exercise, checks, execution = 'completed') {
 async function execute(solutionFile, targetKey, executable, timeoutMs) {
   let pid;
   try { return await new Promise(resolveResult => {
-    let payload, stderr = '', output = '', timedOut = false, finished = false;
+    let payload, stderr = '', output = '', timedOut = false, finished = false; const started = [];
     const child = fork(thisFile, ['--worker', solutionFile, targetKey], { execPath: executable, execArgv: ['--experimental-strip-types', '--disable-warning=ExperimentalWarning'], stdio: ['ignore', 'pipe', 'pipe', 'ipc'], windowsHide: true });
     pid = child.pid;
     const timer = setTimeout(() => { timedOut = true; child.kill(); }, timeoutMs);
     const finish = value => { if (!finished) { finished = true; clearTimeout(timer); resolveResult(value); } };
     child.stderr.on('data', data => { stderr = (stderr + data.toString()).slice(-4000); });
     child.stdout.on('data', data => { output = (output + data.toString()).slice(0, 4000); });
-    child.on('message', message => { payload = message; });
+    child.on('message', message => { if (message.started) started.push(message.started); else payload = message; });
     child.on('error', error => finish({ execution: 'error', checks: [], detail: `Не удалось запустить Node: ${error.message}` }));
     child.on('close', (code, signal) => {
-      if (timedOut || signal || !payload) finish({ execution: 'interrupted', checks: [], detail: timedOut ? 'Проверка остановлена по времени; проверьте бесконечный цикл.' : `Процесс завершился без полного результата (${signal ?? code}). ${stderr}` });
+      if (timedOut || signal || !payload) finish({ execution: 'interrupted', checks: [], detail: timedOut ? `Проверка остановлена по времени${started.length ? ` на «${started.at(-1)}»` : ''}: похоже на бесконечный цикл.${started.length > 1 ? ` До этого закончились: ${started.slice(0, -1).join(', ')}.` : ''}` : `Процесс завершился без полного результата (${signal ?? code}). ${stderr}` });
       else if (payload.error) finish({ execution: 'error', checks: [], detail: payload.error });
       else if (code !== 0 || !Array.isArray(payload.checks)) finish({ execution: 'error', checks: [], detail: 'Инструмент проверки вернул некорректный результат.' });
       else finish({ execution: 'completed', checks: payload.checks, detail: '', output });
@@ -120,7 +120,7 @@ if (process.argv[1] && resolve(process.argv[1]) === thisFile) {
     // A forgotten await in the solution is a finding for the current check, not a crash of the tool.
     for (const event of ['unhandledRejection', 'uncaughtException']) process.on(event, error => unhandled.push(error));
     try {
-      const checks = await runTarget(process.argv[4], await loadSolution(targets[process.argv[4]], process.argv[3]), { solutionFile: process.argv[3], unhandled });
+      const checks = await runTarget(process.argv[4], await loadSolution(targets[process.argv[4]], process.argv[3]), { solutionFile: process.argv[3], unhandled, progress: id => send({ started: id }) });
       await send({ checks });
     } catch (error) { await send({ error: `Ошибка загрузки решения: ${error.message}` }); }
     // A timer left by the solution must not turn a finished check into a timeout.

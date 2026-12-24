@@ -51,3 +51,17 @@ a.issue-row:hover { background: #f7faf5; }
   main { padding: 20px 14px 40px; }
   .issue-row { grid-template-columns: 80px 1fr; gap: 6px 12px; }
 }
+
+/* Этап 3: форма. */
+.page-head { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.page-head h1 { margin: 0; }
+.button { display: inline-block; }
+fieldset.editor { min-width: 0; max-width: 680px; margin: 0; }
+fieldset.editor[disabled] { opacity: .6; }
+.editor label { display: block; margin-top: 14px; }
+.editor label:first-child { margin-top: 0; }
+.editor [aria-invalid='true'] { border-color: #b23b2e; }
+.editor button { margin-top: 18px; }
+.field-error { margin: 4px 0 0; color: #8c2f25; font-size: .9rem; }
+.checking, .saving, .unchanged { margin: 8px 0 0; color: var(--muted); }
+.draft, .unknown { max-width: 680px; padding: 12px 16px; border-radius: 8px; background: #fff4dc; color: #6b4a00; }

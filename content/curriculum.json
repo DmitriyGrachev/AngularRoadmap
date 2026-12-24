@@ -1229,8 +1229,10 @@
       "prerequisites": [
         "w12-01"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w12-02-ex1"
+      ]
     },
     {
       "id": "w12-03",
@@ -3573,6 +3575,30 @@
         "cancel"
       ],
       "targetKey": "w12-01-ex1"
+    },
+    {
+      "id": "w12-02-ex1",
+      "lessonId": "w12-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w12-02-ex1",
+      "editablePaths": [
+        "issue-form.ts",
+        "issue-form.html",
+        "issue-form.scss",
+        "theme.scss"
+      ],
+      "requiredCheckIds": [
+        "fields",
+        "calm",
+        "group",
+        "submit",
+        "again",
+        "clear",
+        "hints",
+        "theme"
+      ],
+      "targetKey": "w12-02-ex1"
     },
     {
       "id": "w13-01-ex1",

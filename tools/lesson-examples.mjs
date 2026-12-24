@@ -132,7 +132,7 @@ export async function checkLesson(id, markdown) {
       } else if (/^scss run\b/.test(block.info)) {
         const output = blocks[index + 1]; checked++;
         if (!/^css\b/.test(output?.info ?? '')) { report(block, 'после scss run нужен блок css с результатом'); return; }
-        const actual = normal((await import('sass')).compileString(block.code).css);
+        const actual = normal((await import('sass')).compileString(block.code, { loadPaths: [join(root, 'node_modules')], logger: { warn() {}, debug() {} } }).css);
         if (actual !== normal(output.code)) report(block, `результат компиляции отличается.\nНа самом деле:\n${actual}`);
       } else if (/^ts emit\b/.test(block.info)) {
         const output = blocks[index + 1], actual = normal(await emit(block.code)); checked++;

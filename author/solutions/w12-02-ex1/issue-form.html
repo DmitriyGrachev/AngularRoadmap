@@ -1,0 +1,27 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <mat-form-field>
+    <mat-label>Название</mat-label>
+    <input matInput #title id="title" formControlName="title" />
+    @if (value().title) {
+      <button matIconButton matSuffix type="button" aria-label="Очистить название" (click)="form.controls.title.reset(); title.focus()"><mat-icon svgIcon="close" /></button>
+    }
+    <mat-error>{{ problem('title') }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>Срочность</mat-label>
+    <mat-select id="priority" formControlName="priority">
+      @for (item of priorities; track item.value) { <mat-option [value]="item.value">{{ item.label }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+  @if (value().priority === 'HIGH') { <p class="warning"><mat-icon svgIcon="warning" />Дежурный получит звонок сразу.</p> }
+
+  <mat-form-field>
+    <mat-label>Описание</mat-label>
+    <textarea matInput id="description" rows="4" formControlName="description" [errorStateMatcher]="descriptionState"></textarea>
+    <mat-hint align="end">{{ value().description.length }} / 2000</mat-hint>
+    <mat-error>{{ problem('description') }}</mat-error>
+  </mat-form-field>
+
+  <div class="actions"><button matButton="filled" type="submit"><mat-icon svgIcon="add" />Создать</button></div>
+</form>

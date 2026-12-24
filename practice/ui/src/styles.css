@@ -1,4 +1,4 @@
-:root { color-scheme: light; font: 17px/1.6 system-ui, sans-serif; color: #192a35; background: #f4f6f7; }
+html { color-scheme: light; font: 17px/1.6 system-ui, sans-serif; color: #192a35; background: #f4f6f7; }
 body { max-width: 1150px; margin: 0 auto; padding: 28px 24px 60px; }
 h1, h2, h3, p { margin-top: 0; }
 h1 { font-size: 1.7rem; line-height: 1.25; }

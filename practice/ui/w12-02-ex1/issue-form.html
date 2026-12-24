@@ -1,0 +1,18 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <label for="title">Название</label>
+  <input id="title" formControlName="title" />
+  <p>{{ problem('title') }}</p>
+
+  <label for="priority">Срочность</label>
+  <select id="priority" formControlName="priority">
+    @for (item of priorities; track item.value) { <option [value]="item.value">{{ item.label }}</option> }
+  </select>
+  @if (value().priority === 'HIGH') { <p class="warning">Дежурный получит звонок сразу.</p> }
+
+  <label for="description">Описание</label>
+  <textarea id="description" rows="4" formControlName="description"></textarea>
+  <p>{{ value().description.length }} / 2000</p>
+  <p>{{ problem('description') }}</p>
+
+  <div class="actions"><button type="submit">Создать</button></div>
+</form>

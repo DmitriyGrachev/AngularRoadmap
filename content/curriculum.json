@@ -315,8 +315,8 @@
       "id": "w3-01",
       "week": 3,
       "order": 13,
-      "title": "JavaScript: данные, функция и событие",
-      "summary": "Измените статус по нажатию и сопоставьте событие с Angular-шаблоном.",
+      "title": "Код на странице: DOM, событие, состояние",
+      "summary": "Меняйте данные по нажатию и обновляйте страницу одной функцией.",
       "minutes": 120,
       "contentPath": "content/lessons/w3-01.md",
       "prerequisites": [
@@ -332,7 +332,7 @@
       "week": 3,
       "order": 14,
       "title": "Форма фильтра и поиск ошибки в браузере",
-      "summary": "Свяжите поля с фильтром и найдите дефект в DevTools.",
+      "summary": "Соберите фильтр на форме и найдите дефект точкой останова.",
       "minutes": 120,
       "contentPath": "content/lessons/w3-02.md",
       "prerequisites": [
@@ -354,15 +354,17 @@
       "prerequisites": [
         "w3-02"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w3-03-ex1"
+      ]
     },
     {
       "id": "w3-04",
       "week": 3,
       "order": 16,
-      "title": "Функции как значения, замыкания и модули",
-      "summary": "Разделите данные и преобразования и исправьте передачу callback.",
+      "title": "Замыкания и модули",
+      "summary": "Разделите код на модули и сохраните состояние в замыкании.",
       "minutes": 120,
       "contentPath": "content/lessons/w3-04.md",
       "prerequisites": [
@@ -384,15 +386,17 @@
       "prerequisites": [
         "w3-04"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w3-05-ex1"
+      ]
     },
     {
       "id": "w3-workshop",
       "week": 3,
       "order": 18,
-      "title": "Практикум: небольшой список заявок",
-      "summary": "Соедините HTML, CSS и JavaScript в доступную страницу списка.",
+      "title": "Практикум: список заявок без фреймворка",
+      "summary": "Соедините данные, хранилище и страницу в работающий список.",
       "minutes": 300,
       "contentPath": "content/lessons/w3-workshop.md",
       "prerequisites": [
@@ -1930,53 +1934,120 @@
       "id": "w3-01-ex1",
       "lessonId": "w3-01",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/foundations/web-basics/w3-01-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w3-01-ex1",
       "editablePaths": [
         "main.js"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w3-01.md#criteria"
+      "requiredCheckIds": [
+        "first-view",
+        "complete",
+        "reopen",
+        "comment"
+      ],
+      "targetKey": "w3-01-ex1"
     },
     {
       "id": "w3-02-ex1",
       "lessonId": "w3-02",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/foundations/web-basics/w3-02-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w3-02-ex1",
       "editablePaths": [
         "index.html",
         "main.js"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w3-02.md#criteria"
+      "requiredCheckIds": [
+        "loads",
+        "filter-status",
+        "back-to-all",
+        "search",
+        "labels"
+      ],
+      "targetKey": "w3-02-ex1"
+    },
+    {
+      "id": "w3-03-ex1",
+      "lessonId": "w3-03",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w3-03-ex1",
+      "editablePaths": [
+        "main.js"
+      ],
+      "requiredCheckIds": [
+        "text-only",
+        "delegation",
+        "pinned",
+        "storage",
+        "address",
+        "back",
+        "empty"
+      ],
+      "targetKey": "w3-03-ex1"
     },
     {
       "id": "w3-04-ex1",
       "lessonId": "w3-04",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/foundations/async-types/w3-04-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w3-04-ex1",
       "editablePaths": [
         "main.mjs",
-        "transforms.mjs"
+        "filters.mjs",
+        "tools.mjs"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w3-04.md#criteria"
+      "requiredCheckIds": [
+        "imports",
+        "filter",
+        "counter",
+        "memoize",
+        "debounce"
+      ],
+      "targetKey": "w3-04-ex1"
+    },
+    {
+      "id": "w3-05-ex1",
+      "lessonId": "w3-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w3-05-ex1",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "private-data",
+        "add",
+        "complete",
+        "subscribe",
+        "undo",
+        "inheritance"
+      ],
+      "targetKey": "w3-05-ex1"
     },
     {
       "id": "w3-workshop-ex1",
       "lessonId": "w3-workshop",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/foundations/web-basics/w3-workshop-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w3-workshop-ex1",
       "editablePaths": [
         "index.html",
         "styles.css",
-        "main.js"
+        "main.js",
+        "store.js",
+        "view.js"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w3-workshop.md#criteria"
+      "requiredCheckIds": [
+        "list",
+        "status",
+        "filter",
+        "create",
+        "input-errors",
+        "storage",
+        "address"
+      ],
+      "targetKey": "w3-workshop-ex1"
     },
     {
       "id": "w4-01-ex1",

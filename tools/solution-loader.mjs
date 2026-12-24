@@ -53,10 +53,37 @@ export async function compileSolution(solutionFile, outDir) {
 export async function installBrowser(url = 'http://localhost/', html = '<!doctype html><html lang="ru"><body></body></html>') {
   const { JSDOM } = await import('jsdom');
   const dom = new JSDOM(html, { url, pretendToBeVisual: true });
-  const own = ['window', 'document', 'navigator', 'location', 'history', 'localStorage', 'sessionStorage', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent'];
+  const own = ['window', 'document', 'navigator', 'location', 'history', 'localStorage', 'sessionStorage', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'Event', 'CustomEvent', 'FormData'];
   const constructors = Object.getOwnPropertyNames(dom.window).filter(name => /^(HTML|SVG|DOM|CSS)?[A-Z]\w*$/.test(name) && !(name in globalThis));
   for (const name of [...own, ...constructors]) Object.defineProperty(globalThis, name, { value: name === 'window' ? dom.window : dom.window[name], configurable: true, writable: true });
   return dom;
+}
+
+/**
+ * A page exercise: index.html with its module script. Every open() is a new visit: a fresh document and storage,
+ * and modules evaluated again. A script that throws is a finding for the check, not a broken tool.
+ */
+async function pageOpener(solutionFile) {
+  const script = pathToFileURL(resolve(solutionFile)).href, folder = script.slice(0, script.lastIndexOf('/') + 1);
+  const html = await readFile(join(dirname(resolve(solutionFile)), 'index.html'), 'utf8');
+  registerHooks({
+    resolve: (specifier, context, next) => {
+      const found = next(specifier, context), visit = /\?visit=\d+$/.exec(context.parentURL ?? '');
+      return visit && found.url.startsWith(folder) && !found.url.includes('?') ? { ...found, url: found.url + visit[0] } : found;
+    },
+  });
+  let visits = 0;
+  return {
+    html,
+    async open({ query = '', storage = {}, globals = {} } = {}) {
+      const dom = await installBrowser(`http://127.0.0.1:4301/index.html${query}`, html), problems = [];
+      dom.window.addEventListener('error', event => { event.preventDefault(); problems.push(event.error ?? new Error(event.message)); });
+      for (const [key, value] of Object.entries(storage)) dom.window.localStorage.setItem(key, value);
+      for (const [name, value] of Object.entries(globals)) { Object.defineProperty(globalThis, name, { value, configurable: true, writable: true }); dom.window[name] = value; }
+      try { await import(`${script}?visit=${++visits}`); } catch (error) { problems.push(error); }
+      return { window: dom.window, document: dom.window.document, problems };
+    },
+  };
 }
 
 /** Compiles TypeScript that Node cannot run as is: decorators, parameter properties, Angular templates. */
@@ -91,6 +118,7 @@ export async function loadSolution(target, solutionFile) {
       const source = await readFile(solutionFile, 'utf8');
       return { source, document: new JSDOM(source).window.document };
     }
+    case 'page': return pageOpener(solutionFile);
     case 'project': return { directory: dirname(resolve(solutionFile)) };
     case 'dom': await installBrowser(); break;
     case 'module': break;

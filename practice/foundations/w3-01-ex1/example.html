@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Громкость — разобранный пример</title>
+  <style>
+    body { font: 18px/1.5 system-ui; max-width: 480px; margin: 32px auto; padding: 0 16px; }
+    button { font: inherit; padding: 8px 16px; }
+    .muted { color: #8a2b14; font-weight: 700; }
+  </style>
+</head>
+<body>
+  <h1>Громкость</h1>
+  <p id="level" aria-live="polite"></p>
+  <button id="quieter" type="button">Тише</button>
+  <button id="louder" type="button">Громче</button>
+  <p><label for="note">Заметка</label> <input id="note"> <span id="length">0</span></p>
+
+  <script type="module">
+    // 1. Данные. Страница о них ничего не знает.
+    let level = 2;
+
+    // 2. Элементы, которые понадобятся.
+    const levelText = document.querySelector('#level');
+    const quieter = document.querySelector('#quieter');
+    const louder = document.querySelector('#louder');
+
+    // 3. Единственное место, где данные превращаются в страницу.
+    function render() {
+      levelText.textContent = level === 0 ? 'Без звука' : `Громкость ${level} из 3`;
+      levelText.classList.toggle('muted', level === 0);
+      quieter.disabled = level === 0;
+      louder.disabled = level === 3;
+    }
+
+    // 4. Событие меняет данные и просит обновить страницу.
+    quieter.addEventListener('click', () => { level -= 1; render(); });
+    louder.addEventListener('click', () => { level += 1; render(); });
+
+    // Объект события рассказывает, что случилось и где.
+    document.querySelector('#note').addEventListener('input', event => {
+      document.querySelector('#length').textContent = event.target.value.length;
+    });
+
+    // 5. Первый показ.
+    render();
+  </script>
+</body>
+</html>

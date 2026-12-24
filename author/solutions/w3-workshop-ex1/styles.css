@@ -1,0 +1,26 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.5 system-ui, sans-serif; color: #1d2433; background: #f4f6fb; }
+main { display: grid; gap: 24px; max-width: 1000px; margin: 0 auto; padding: 24px 16px; }
+h1, h2, p { margin: 0; }
+h2 { font-size: 1.2rem; }
+form, .issue { padding: 16px; border: 1px solid #c9d2e3; border-radius: 12px; background: white; }
+#new-issue { display: grid; gap: 12px; align-content: start; }
+#new-issue p { display: grid; gap: 4px; }
+#error { color: #a3260b; }
+#error:empty { display: none; }
+#filters { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin: 12px 0; }
+input, select, button { font: inherit; padding: 8px 12px; border: 1px solid #7c8aa5; border-radius: 8px; background: white; max-width: 100%; }
+button { cursor: pointer; }
+#new-issue button { background: #1f4fbf; border-color: #1f4fbf; color: white; }
+:focus-visible { outline: 3px solid #e08a00; outline-offset: 2px; }
+#issues { list-style: none; display: grid; gap: 12px; margin: 12px 0; padding: 0; }
+.issue { display: grid; gap: 8px; border-left-width: 6px; }
+.issue h3 { margin: 0; font-size: 1.05rem; overflow-wrap: anywhere; }
+.issue button { justify-self: start; }
+.issue.open { border-left-color: #b26b00; }
+.issue.in_progress { border-left-color: #1f4fbf; }
+.issue.done { border-left-color: #2c7a4b; }
+@media (min-width: 800px) {
+  main { grid-template-columns: 320px minmax(0, 1fr); align-items: start; }
+  h1 { grid-column: 1 / -1; }
+}

@@ -1,0 +1,12 @@
+// Этот фрагмент читают, а не запускают: ему нужен Angular. Свой компонент вы создадите на неделе 6.
+@Component({
+  selector: 'app-status',
+  template: `
+    <strong>{{ status() }}</strong>
+    <button (click)="complete()" [disabled]="status() === 'DONE'">Завершить</button>
+  `
+})
+export class StatusComponent {
+  status = signal('OPEN');
+  complete() { this.status.set('DONE'); }
+}

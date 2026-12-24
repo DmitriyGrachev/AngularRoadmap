@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Подбор дежурного — разобранный пример</title>
+  <style>
+    body { font: 18px/1.5 system-ui; max-width: 480px; margin: 32px auto; padding: 0 16px; }
+    input, select, button { font: inherit; padding: 6px 12px; }
+  </style>
+</head>
+<body>
+  <h1>Подбор дежурного</h1>
+  <form id="search">
+    <p>
+      <label for="shift">Смена</label>
+      <select id="shift" name="shift">
+        <option value="ANY">Любая</option>
+        <option value="DAY">Дневная</option>
+        <option value="NIGHT">Ночная</option>
+      </select>
+    </p>
+    <p><label><input type="checkbox" name="free"> Только свободные</label></p>
+    <button type="submit">Найти</button>
+  </form>
+  <p id="found" aria-live="polite"></p>
+
+  <script type="module">
+    const people = [
+      { name: 'Анна', shift: 'DAY', free: true },
+      { name: 'Илья', shift: 'NIGHT', free: false },
+      { name: 'Мария', shift: 'NIGHT', free: true },
+    ];
+    const form = document.querySelector('#search');
+    const found = document.querySelector('#found');
+
+    function render() {
+      const data = new FormData(form);
+      const shift = data.get('shift');
+      const onlyFree = data.has('free');
+      const visible = people.filter(person =>
+        (shift === 'ANY' || person.shift === shift) && (!onlyFree || person.free));
+      found.textContent = visible.length === 0 ? 'Никого нет' : visible.map(person => person.name).join(', ');
+    }
+
+    form.addEventListener('submit', event => {
+      event.preventDefault();
+      render();
+    });
+    render();
+  </script>
+</body>
+</html>

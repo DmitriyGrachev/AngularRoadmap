@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Карточка заявки</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <article id="card">
+    <h1>Не приходит письмо</h1>
+    <p>Статус: <strong id="status" aria-live="polite"></strong></p>
+    <button id="complete" type="button">Завершить</button>
+    <button id="reopen" type="button">Вернуть в работу</button>
+
+    <p><label for="comment">Комментарий</label></p>
+    <textarea id="comment" rows="3" maxlength="100"></textarea>
+    <p id="left"></p>
+  </article>
+</body>
+</html>

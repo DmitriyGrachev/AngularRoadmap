@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Список покупок — разобранный пример</title>
+  <style>
+    body { font: 18px/1.5 system-ui; max-width: 480px; margin: 32px auto; padding: 0 16px; }
+    button, input { font: inherit; padding: 4px 12px; }
+    li { margin: 8px 0; }
+  </style>
+</head>
+<body>
+  <h1>Список покупок</h1>
+  <p><label for="q">Найти</label> <input id="q"></p>
+  <ul id="items"></ul>
+
+  <script type="module">
+    const SAVED = 'example-bought';
+    const items = [
+      { id: 'a1', name: 'Молоко' },
+      { id: 'a2', name: 'Хлеб <b>ржаной</b>' },
+      { id: 'a3', name: 'Мёд' },
+    ];
+    const list = document.querySelector('#items');
+    const query = document.querySelector('#q');
+
+    // Начальное состояние: из хранилища и из адреса страницы.
+    let bought = readBought();
+    query.value = new URLSearchParams(location.search).get('q') ?? '';
+
+    function readBought() {
+      try {
+        const value = JSON.parse(localStorage.getItem(SAVED));
+        return Array.isArray(value) ? value : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function row(item) {
+      const element = document.createElement('li');
+      element.dataset.id = item.id;
+      const name = document.createElement('span');
+      name.textContent = item.name;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = bought.includes(item.id) ? 'Вернуть' : 'Куплено';
+      element.append(name, ' ', button);
+      return element;
+    }
+
+    function render() {
+      const text = query.value.trim().toLowerCase();
+      list.replaceChildren(...items.filter(item => item.name.toLowerCase().includes(text)).map(row));
+    }
+
+    // Один обработчик на весь список: работает и для строк, которых ещё нет.
+    list.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button) return;
+      const { id } = button.closest('li').dataset;
+      bought = bought.includes(id) ? bought.filter(other => other !== id) : [...bought, id];
+      localStorage.setItem(SAVED, JSON.stringify(bought));
+      render();
+    });
+
+    query.addEventListener('input', () => {
+      const params = new URLSearchParams();
+      if (query.value.trim() !== '') params.set('q', query.value.trim());
+      history.replaceState(null, '', params.size > 0 ? `?${params}` : location.pathname);
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>

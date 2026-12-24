@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заявки команды</title>
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Заявки команды</h1>
+
+    <form id="new-issue" novalidate>
+      <h2>Новая заявка</h2>
+      <p>
+        <label for="title">Тема</label>
+        <input id="title" name="title" aria-describedby="error">
+      </p>
+      <p>
+        <label for="priority">Срочность</label>
+        <select id="priority" name="priority">
+          <option value="LOW">Низкая</option>
+          <option value="MEDIUM" selected>Средняя</option>
+          <option value="HIGH">Высокая</option>
+        </select>
+      </p>
+      <p id="error" role="alert"></p>
+      <button type="submit">Добавить</button>
+    </form>
+
+    <section aria-labelledby="list-title">
+      <h2 id="list-title">Очередь</h2>
+      <form id="filters">
+        <p>
+          <label for="status">Статус</label>
+          <select id="status" name="status">
+            <option value="ALL">Все</option>
+            <option value="OPEN">Открытые</option>
+            <option value="IN_PROGRESS">В работе</option>
+            <option value="DONE">Закрытые</option>
+          </select>
+        </p>
+        <p>
+          <label for="q">Поиск</label>
+          <input id="q" name="q" type="search">
+        </p>
+      </form>
+      <p id="summary" aria-live="polite"></p>
+      <ul id="issues"></ul>
+      <p id="empty" hidden>Заявок нет</p>
+    </section>
+  </main>
+</body>
+</html>

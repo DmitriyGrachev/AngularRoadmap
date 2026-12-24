@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Очередь заявок</title>
+  <style>
+    body { font: 18px/1.5 system-ui; max-width: 640px; margin: 32px auto; padding: 0 16px; }
+    button, select { font: inherit; padding: 4px 12px; }
+    li { margin: 8px 0; padding: 8px 12px; border: 1px solid #b9c4d8; border-radius: 8px; }
+    li.pinned { border-color: #b26b00; background: #fff8ec; }
+  </style>
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <h1>Очередь заявок</h1>
+  <p>
+    <label for="status">Статус</label>
+    <select id="status">
+      <option value="ALL">Все</option>
+      <option value="OPEN">Открытые</option>
+      <option value="DONE">Закрытые</option>
+    </select>
+  </p>
+  <ul id="issues"></ul>
+  <p id="empty" hidden>Заявок нет</p>
+</body>
+</html>

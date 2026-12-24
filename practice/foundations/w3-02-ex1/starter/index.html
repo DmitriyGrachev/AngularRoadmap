@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Фильтр заявок</title>
+  <style>
+    body { font: 18px/1.5 system-ui; max-width: 560px; margin: 32px auto; padding: 0 16px; }
+    input, select, button { font: inherit; padding: 6px 12px; }
+  </style>
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <h1>Заявки</h1>
+  <form id="filters">
+    <p>
+      <label>Статус</label>
+      <select id="status">
+        <option value="ALL">Все</option>
+        <option value="OPEN">Открытые</option>
+        <option value="IN_PROGRESS">В работе</option>
+        <option value="DONE">Закрытые</option>
+      </select>
+    </p>
+    <!-- TODO: подпись «Тема» и текстовое поле с id и name, равными q -->
+    <button type="submit">Применить</button>
+  </form>
+  <p id="summary" aria-live="polite"></p>
+  <p id="result"></p>
+</body>
+</html>

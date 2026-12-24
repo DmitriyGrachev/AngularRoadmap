@@ -1,0 +1,9 @@
+issue-form form { display: grid; gap: 6px; max-width: 520px; }
+issue-form input:not([type=checkbox]), issue-form textarea, issue-form select, mail-settings input[type=email] { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #b9c6cc; border-radius: 6px; background: #fff; }
+issue-form label { margin-top: 8px; }
+issue-form .count { margin: 0; color: #5a6b72; font-size: .88rem; text-align: right; }
+issue-form .unsaved { margin: 6px 0; color: #7a4b00; }
+mail-settings form { display: grid; gap: 10px; max-width: 520px; }
+mail-settings fieldset { border: 1px solid #dce3e6; border-radius: 6px; }
+mail-settings table { margin: 18px 0; border-collapse: collapse; }
+mail-settings th, mail-settings td { min-width: 90px; padding: 6px 12px; border-bottom: 1px solid #dce3e6; text-align: left; }

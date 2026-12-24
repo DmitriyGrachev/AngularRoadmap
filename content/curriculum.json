@@ -1103,8 +1103,8 @@
       "id": "w11-01",
       "week": 11,
       "order": 61,
-      "title": "Typed Reactive Forms: модель формы",
-      "summary": "Соберите типизированную форму создания заявки.",
+      "title": "Reactive Forms: модель формы",
+      "summary": "Соберите типизированную форму заявки и отличите правку человека от правки кода.",
       "minutes": 120,
       "contentPath": "content/lessons/w11-01.md",
       "prerequisites": [
@@ -1120,8 +1120,8 @@
       "id": "w11-02",
       "week": 11,
       "order": 62,
-      "title": "Валидация и доступные ошибки",
-      "summary": "Покажите ошибки полей после взаимодействия или попытки отправки.",
+      "title": "Проверка полей и понятные ошибки",
+      "summary": "Проверьте поля по правилам сервера и подскажите ошибку вовремя.",
       "minutes": 120,
       "contentPath": "content/lessons/w11-02.md",
       "prerequisites": [
@@ -1136,8 +1136,8 @@
       "id": "w11-03",
       "week": 11,
       "order": 63,
-      "title": "Отправка формы: POST и ожидание",
-      "summary": "Создайте заявку и сохраните введённое при ошибке отправки.",
+      "title": "Отправка формы: одна запись на одно намерение",
+      "summary": "Создайте заявку, не потеряв ввод и не создав дубль.",
       "minutes": 120,
       "contentPath": "content/lessons/w11-03.md",
       "prerequisites": [
@@ -1154,8 +1154,8 @@
       "id": "w11-04",
       "week": 11,
       "order": 64,
-      "title": "Серверные ошибки полей и повторная попытка",
-      "summary": "Сопоставьте ошибки сервера с controls и исправьте ввод.",
+      "title": "Ошибки сервера в полях и повтор",
+      "summary": "Поставьте отказ сервера к нужному полю и дайте исправить.",
       "minutes": 120,
       "contentPath": "content/lessons/w11-04.md",
       "prerequisites": [
@@ -1172,8 +1172,8 @@
       "id": "w11-05",
       "week": 11,
       "order": 65,
-      "title": "Редактирование: загрузка формы и PATCH",
-      "summary": "Измените название и статус существующей заявки.",
+      "title": "Редактирование: загрузка в форму и PATCH",
+      "summary": "Загрузите заявку в форму и отправьте только изменённое.",
       "minutes": 120,
       "contentPath": "content/lessons/w11-05.md",
       "prerequisites": [
@@ -1190,8 +1190,8 @@
       "id": "w11-workshop",
       "week": 11,
       "order": 66,
-      "title": "Практикум: создание и редактирование заявки",
-      "summary": "Пройдите полный путь сохранения и самостоятельно добавьте приоритет.",
+      "title": "Практикум: создание и правка в трекере",
+      "summary": "Добавьте в трекер одну форму для новой и существующей заявки.",
       "minutes": 300,
       "contentPath": "content/lessons/w11-workshop.md",
       "prerequisites": [
@@ -3307,15 +3307,19 @@
       "id": "w11-01-ex1",
       "lessonId": "w11-01",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w11-01-ex1",
       "editablePaths": [
-        "src/app/issue-form.ts",
-        "src/app/issue.service.ts",
-        "src/app/models.ts"
+        "issue-form.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w11-01.md#criteria"
+      "requiredCheckIds": [
+        "start",
+        "emit",
+        "after",
+        "clear",
+        "fill"
+      ],
+      "targetKey": "w11-01-ex1"
     },
     {
       "id": "checks-09",
@@ -3338,7 +3342,7 @@
       "lessonId": "w11-02",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/ui/w11-02-ex1",
       "editablePaths": [
         "src/app/issue-form.ts",
         "src/app/issue.service.ts",
@@ -3352,7 +3356,7 @@
       "lessonId": "w11-03",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/ui/w11-03-ex1",
       "editablePaths": [
         "src/app/issue-form.ts",
         "src/app/issue.service.ts",
@@ -3396,7 +3400,7 @@
       "lessonId": "w11-04",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/ui/w11-04-ex1",
       "editablePaths": [
         "src/app/issue-form.ts",
         "src/app/issue.service.ts",
@@ -3440,7 +3444,7 @@
       "lessonId": "w11-05",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/ui/w11-05-ex1",
       "editablePaths": [
         "src/app/issue-form.ts",
         "src/app/issue.service.ts",

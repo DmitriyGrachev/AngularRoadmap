@@ -1,0 +1,21 @@
+<form id="issue-form" [formGroup]="form" (ngSubmit)="submit()">
+  <mat-form-field>
+    <mat-label>Название</mat-label>
+    <input matInput id="title" formControlName="title" />
+    <mat-error>{{ problem('title') }}</mat-error>
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>Срочность</mat-label>
+    <mat-select id="priority" formControlName="priority">
+      @for (priority of priorities; track priority) { <mat-option [value]="priority">{{ labels[priority] }}</mat-option> }
+    </mat-select>
+  </mat-form-field>
+
+  <mat-form-field>
+    <mat-label>Описание</mat-label>
+    <textarea matInput id="description" rows="4" formControlName="description" [errorStateMatcher]="descriptionState"></textarea>
+    <mat-hint align="end">{{ length() }} / 2000</mat-hint>
+    <mat-error>{{ problem('description') }}</mat-error>
+  </mat-form-field>
+</form>

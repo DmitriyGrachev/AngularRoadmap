@@ -1,0 +1,42 @@
+<h1 tabindex="-1">Очередь заявок</h1>
+
+@if (busy()) { <mat-progress-bar mode="indeterminate" aria-label="Загружаем заявки" /> }
+
+@let current = state();
+@if (current.kind === 'failed') {
+  <section class="failed" role="alert">
+    <p>{{ current.message }}</p>
+    <button matButton type="button" class="retry" (click)="reload()">Повторить</button>
+  </section>
+} @else if (shown(); as page) {
+  <div class="table-box">
+    <table mat-table matSort matSortDisableClear [dataSource]="page.items" [attr.aria-busy]="busy()"
+      [matSortActive]="query().sort" [matSortDirection]="query().dir" (matSortChange)="go({ sort: $event.active, dir: $event.direction, page: null })">
+      <ng-container matColumnDef="title">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Заявка</th>
+        <td mat-cell *matCellDef="let issue"><span class="id">{{ issue.id }}</span> {{ issue.title }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Статус</th>
+        <td mat-cell *matCellDef="let issue">{{ statusOf(issue) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="priority">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header start="desc">Срочность</th>
+        <td mat-cell *matCellDef="let issue">{{ priorityOf(issue) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="created">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header start="desc">Создана</th>
+        <td mat-cell *matCellDef="let issue">{{ issue.createdAt | date: 'dd.MM.yyyy' }}</td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let issue; columns: columns"></tr>
+      <tr *matNoDataRow><td class="empty" [attr.colspan]="columns.length">Заявок нет.</td></tr>
+    </table>
+  </div>
+
+  <mat-paginator aria-label="Страницы списка" [length]="page.total" [pageIndex]="query().page" [pageSize]="query().size" [pageSizeOptions]="sizes" (page)="turn($event)" />
+}

@@ -1,0 +1,87 @@
+<header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <h1 class="m-0" tabindex="-1">Очередь заявок</h1>
+  <button matButton="filled" type="button" id="create" (click)="edit(null)"><mat-icon svgIcon="add" />Новая заявка</button>
+</header>
+
+<div class="row">
+  <div class="col-12 col-md-8">
+    <mat-form-field class="w-100">
+      <mat-label>Найти</mat-label>
+      <input #search matInput id="q" type="search" [value]="query().q" (input)="typed$.next(search.value)" />
+    </mat-form-field>
+  </div>
+  <div class="col-12 col-md-4">
+    <mat-form-field class="w-100">
+      <mat-label>Статус</mat-label>
+      <mat-select id="status" [value]="query().status" (selectionChange)="go({ status: $event.value || null, page: null })">
+        <mat-option value="">Любой</mat-option>
+        @for (status of statuses; track status) { <mat-option [value]="status">{{ statusLabels[status] }}</mat-option> }
+      </mat-select>
+    </mat-form-field>
+  </div>
+</div>
+
+@if (busy()) { <mat-progress-bar mode="indeterminate" aria-label="Загружаем заявки" /> }
+
+@let current = state();
+@if (current.kind === 'failed') {
+  <section class="failed" role="alert">
+    <p>{{ current.message }}</p>
+    <button matButton type="button" class="retry" (click)="reload()">Повторить</button>
+  </section>
+} @else if (shown(); as page) {
+  <div class="table-box">
+    <table mat-table matSort matSortDisableClear [dataSource]="page.items" [trackBy]="byId" [attr.aria-busy]="busy()"
+      [matSortActive]="query().sort" [matSortDirection]="query().dir" (matSortChange)="go({ sort: $event.active, dir: $event.direction, page: null })">
+      <ng-container matColumnDef="title">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header>Заявка</th>
+        <td mat-cell *matCellDef="let issue">
+          <span class="id">{{ issue.id }}</span> {{ issue.title }}
+          @if (narrow()) { <span class="more">{{ priorityOf(issue) }} · {{ issue.createdAt | date: 'dd.MM.yyyy' }}</span> }
+        </td>
+      </ng-container>
+
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>Статус</th>
+        <td mat-cell *matCellDef="let issue">{{ statusOf(issue) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="priority">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header start="desc">Срочность</th>
+        <td mat-cell *matCellDef="let issue">{{ priorityOf(issue) }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="created">
+        <th mat-header-cell *matHeaderCellDef mat-sort-header start="desc">Создана</th>
+        <td mat-cell *matCellDef="let issue">{{ issue.createdAt | date: 'dd.MM.yyyy' }}</td>
+      </ng-container>
+
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef><span class="visually-hidden">Действия</span></th>
+        <td mat-cell *matCellDef="let issue">
+          <button matIconButton type="button" [id]="'actions-' + issue.id" [attr.aria-label]="'Действия с ' + issue.id" [matMenuTriggerFor]="menu" [matMenuTriggerData]="{ issue }"><mat-icon svgIcon="more" /></button>
+        </td>
+      </ng-container>
+
+      <tr mat-header-row *matHeaderRowDef="columns()"></tr>
+      <tr mat-row *matRowDef="let issue; columns: columns()" [attr.aria-busy]="working().has(issue.id)"></tr>
+      <tr *matNoDataRow>
+        <td class="empty" [attr.colspan]="columns().length">
+          @if (query().q || query().status) {
+            Ничего не найдено. <button matButton type="button" class="reset" (click)="reset()">Сбросить фильтры</button>
+          } @else { Заявок нет. }
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  <mat-paginator aria-label="Страницы списка" [length]="page.total" [pageIndex]="query().page" [pageSize]="query().size" [pageSizeOptions]="sizes" (page)="turn($event)" />
+}
+
+<mat-menu #menu>
+  <ng-template matMenuContent let-issue="issue">
+    <button mat-menu-item [disabled]="working().has(issue.id)" (click)="edit(issue)"><mat-icon svgIcon="edit" />Изменить…</button>
+    <button mat-menu-item [disabled]="issue.status === 'DONE' || working().has(issue.id)" (click)="close(issue)"><mat-icon svgIcon="done" />Закрыть</button>
+    <button mat-menu-item [disabled]="working().has(issue.id)" (click)="ask(issue)"><mat-icon svgIcon="delete" />Удалить…</button>
+  </ng-template>
+</mat-menu>

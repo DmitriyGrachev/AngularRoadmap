@@ -1,0 +1,14 @@
+// Готовый файл: тема Material, сетка и утилиты Bootstrap, общие правила страницы.
+@use './parts/theme';
+@use 'bootstrap/dist/css/bootstrap-grid';
+@use 'bootstrap/dist/css/bootstrap-utilities';
+
+html { background: var(--mat-sys-surface-container-low); color: var(--mat-sys-on-surface); }
+.preview { background: var(--mat-sys-surface); border-color: var(--mat-sys-outline-variant); }
+.preview button + button { margin-left: 0; }
+h1:focus { outline: none; }
+.failed { margin: 0 0 12px; padding: 12px 16px; border-radius: var(--mat-sys-corner-medium); background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+.table-box { overflow-x: auto; }
+.table-box td { padding-block: 6px; }
+.table-box .empty { padding: 24px; text-align: center; }
+[inert] { opacity: .55; }

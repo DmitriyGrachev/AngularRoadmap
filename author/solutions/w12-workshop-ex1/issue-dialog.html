@@ -1,0 +1,12 @@
+<h2 mat-dialog-title>{{ issue ? 'Правка ' + issue.id : 'Новая заявка' }}</h2>
+
+<mat-dialog-content>
+  @if (saving()) { <mat-progress-bar mode="indeterminate" aria-label="Сохраняем" /> }
+  @if (failure(); as text) { <p class="failed" role="alert">{{ text }}</p> }
+  <issue-form [issue]="issue" [attr.inert]="saving() ? '' : null" (saved)="save($event)" />
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button matButton type="button" mat-dialog-close [disabled]="saving()" disabledInteractive>Отмена</button>
+  <button matButton="filled" type="submit" form="issue-form" [disabled]="saving()" disabledInteractive>{{ issue ? 'Сохранить' : 'Создать' }}</button>
+</mat-dialog-actions>

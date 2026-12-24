@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { need, ok, same, tick } from './define.mjs';
 import { component, emitted, render, sourceOf, visit } from './render.mjs';
 import { server } from './server.mjs';
+import { specSuite } from './suites.mjs';
 
 /** The person clicks, waits for a window to open or to go away, and looks again. Windows live outside the component, right in body. */
 const settle = async (view, ms = 30) => { await tick(ms); await view.stable(); };
@@ -56,11 +57,9 @@ async function css(context, file) {
   const sass = await import('sass'), libraries = join(dirname(fileURLToPath(import.meta.url)), '../../node_modules');
   try { return sass.compile(join(dirname(context.solutionFile), file), { loadPaths: [libraries], logger: sass.Logger.silent }).css; } catch (error) { throw new Error(`${file} не собирается: ${error.sassMessage ?? error.message}`); }
 }
-/** The table page at an address. The check answers the requests itself. */
-async function table(solution, url, options = {}) {
-  need(solution, 'IssuesTable', 'RussianPaginator');
-  const [{ MatPaginatorIntl }, { MatPaginatorHarness }, { MatSortHarness }, { MatTableHarness }, http] = await Promise.all([import('@angular/material/paginator'), import('@angular/material/paginator/testing'), import('@angular/material/sort/testing'), import('@angular/material/table/testing'), server({ hold: true, ...options })]);
-  const view = await withMaterial(await visit(solution.routes, url, { providers: [...http.providers, { provide: MatPaginatorIntl, useClass: solution.RussianPaginator }] }));
+/** What a person sees and does in a Material table with a paginator. */
+async function paged(view, http) {
+  const [{ MatPaginatorHarness }, { MatSortHarness }, { MatTableHarness }] = await Promise.all([import('@angular/material/paginator/testing'), import('@angular/material/sort/testing'), import('@angular/material/table/testing')]);
   const one = async (type, what) => { const found = await view.harness(type); if (!found) throw new Error(`На странице нет ${what}. Сейчас отрисовано: ${view.text().slice(0, 200) || '(пусто)'}`); return found; };
   const header = async name => { const found = (await (await one(MatSortHarness, 'таблицы с matSort')).getSortHeaders({ label: name }))[0]; if (!found) throw new Error(`Колонка «${name}» не сортируется: нужен mat-sort-header.`); return found; };
   return Object.assign(view, {
@@ -75,15 +74,20 @@ async function table(solution, url, options = {}) {
     address: () => { const { searchParams } = new URL(view.url(), 'http://localhost'), usual = { sort: 'created', dir: 'desc', page: '1', size: '10' }; return Object.fromEntries(Object.keys(usual).map(name => [name, searchParams.get(name) ?? usual[name]])); },
   });
 }
-/** The queue with its menu, window and messages. Animations are off: a window disappears at once. */
-async function queue(solution, options = {}) {
-  need(solution, 'IssueQueue', 'provideIcons');
-  const [{ MATERIAL_ANIMATIONS }, { MatMenuHarness }, { MatDialogHarness }, { MatSnackBar }, http] = await Promise.all([import('@angular/material/core'), import('@angular/material/menu/testing'), import('@angular/material/dialog/testing'), import('@angular/material/snack-bar'), server({ hold: true, ...options })]);
-  const view = await withMaterial(await render(solution.IssueQueue, { providers: [...http.providers, solution.provideIcons(), { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } }] }));
-  const { TestBed } = await import('@angular/core/testing'), now = async () => { await tick(20); await view.stable(); };
+/** The table page at an address. The check answers the requests itself. */
+async function table(solution, url, options = {}) {
+  need(solution, 'IssuesTable', 'RussianPaginator');
+  const [{ MatPaginatorIntl }, http] = await Promise.all([import('@angular/material/paginator'), server({ hold: true, ...options })]);
+  return paged(await withMaterial(await visit(solution.routes, url, { providers: [...http.providers, { provide: MatPaginatorIntl, useClass: solution.RussianPaginator }] })), http);
+}
+/** Row menus, windows and messages. Animations are off: a window disappears at once. */
+const still = async () => ({ provide: (await import('@angular/material/core')).MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } });
+async function acting(view, http) {
+  const [{ MatMenuHarness }, { MatDialogHarness }, { MatSnackBar }, { TestBed }] = await Promise.all([import('@angular/material/menu/testing'), import('@angular/material/dialog/testing'), import('@angular/material/snack-bar'), import('@angular/core/testing')]);
+  const now = async (ms = 20) => { await tick(ms); await view.stable(); };
   const button = id => { const found = view.all('button').find(item => item.getAttribute('aria-label') === `Действия с ${id}`); if (!found) throw new Error(`Нет кнопки с aria-label «Действия с ${id}».`); return found; };
-  Object.assign(view, {
-    http, now, button, row: id => button(id).closest('li'), ids: () => view.all('li .title').map(item => item.textContent.trim().split(' ')[0]),
+  return Object.assign(view, {
+    http, now, button,
     async answer(act = request => request.answer()) { act(http.last()); await now(); },
     /** What the message at the bottom says, what its button offers and how long it stays. */
     message: () => { const container = document.querySelector('mat-snack-bar-container'); return container && [container.querySelector('[matSnackBarLabel]')?.textContent.trim(), container.querySelector('.mat-mdc-snack-bar-action')?.textContent.trim() ?? null, TestBed.inject(MatSnackBar)._openedSnackBarRef?.containerInstance.snackBarConfig.duration ?? 0]; },
@@ -93,7 +97,33 @@ async function queue(solution, options = {}) {
     async press(label) { const found = [...document.querySelectorAll('mat-dialog-container button')].find(item => item.textContent.trim() === label); if (!found) throw new Error(`В окне нет кнопки «${label}».`); await view.click(found); await now(); },
     writes: () => http.requests.filter(({ method }) => method !== 'GET').map(({ method, path }) => `${method} ${path}`),
   });
+}
+async function queue(solution, options = {}) {
+  need(solution, 'IssueQueue', 'provideIcons');
+  const http = await server({ hold: true, ...options }), view = await acting(await withMaterial(await render(solution.IssueQueue, { providers: [...http.providers, solution.provideIcons(), await still()] })), http);
+  Object.assign(view, { row: id => view.button(id).closest('li'), ids: () => view.all('li .title').map(item => item.textContent.trim().split(' ')[0]) });
   await view.answer(); return view;
+}
+/** The whole screen of the workshop at an address. `resize` changes the width the media queries see. */
+async function desk(solution, url = '/issues', options = {}) {
+  need(solution, 'IssueDesk', 'RussianPaginator', 'provideIcons', 'Questions');
+  const [{ MatPaginatorIntl }, { MatSelectHarness }, http] = await Promise.all([import('@angular/material/paginator'), import('@angular/material/select/testing'), server({ hold: true, ...options })]);
+  let width = options.width ?? 1200; const watching = new Set(), fits = query => { const [, side, limit] = /\((max|min)-width:\s*([\d.]+)px\)/.exec(query) ?? []; return side ? (side === 'max' ? width <= Number(limit) : width >= Number(limit)) : false; };
+  window.matchMedia = media => { const item = { media, get matches() { return fits(media); }, addListener: listener => watching.add([item, listener]), removeListener: listener => watching.forEach(pair => pair[1] === listener && watching.delete(pair)) }; item.addEventListener = (_, listener) => item.addListener(listener); item.removeEventListener = (_, listener) => item.removeListener(listener); return item; };
+  const asked = { questions: 0, leaving: false }, Questions = { provide: solution.Questions, useValue: { leave: () => { asked.questions++; return asked.leaving; } } };
+  const view = await withMaterial(await visit(solution.routes, url, { providers: [...http.providers, solution.provideIcons(), Questions, { provide: MatPaginatorIntl, useClass: solution.RussianPaginator }, await still()] }));
+  await paged(view, http); await acting(view, http);
+  Object.assign(view, {
+    person: asked, ids: () => view.all('tbody tr').map(item => item.textContent.match(/ISS-\d+/)?.[0]).filter(Boolean), row: id => view.button(id).closest('tr'), reads: () => http.requests.filter(({ method }) => method === 'GET').length,
+    async resize(to) { width = to; for (const [item, listener] of watching) listener({ matches: item.matches, media: item.media }); await view.now(); },
+    params: () => Object.fromEntries(new URL(view.url(), 'http://localhost').searchParams), async search(text) { await view.type('#q', text); await view.now(350); },
+    async pick(selector, text) { const select = await view.harness(MatSelectHarness, { selector }); if (!select) throw new Error(`${selector} — это <mat-select>.`); await select.clickOptions({ text }); await view.now(); },
+    inside: selector => { const found = document.querySelector(`mat-dialog-container ${selector}`); if (!found) throw new Error(`В окне нет ${selector}.`); return found; }, opened: () => document.querySelectorAll('mat-dialog-container').length,
+    write: async (selector, text) => { const field = view.inside(selector); field.value = text; field.dispatchEvent(new Event('input', { bubbles: true })); await view.now(); },
+    problems: () => [...document.querySelectorAll('mat-dialog-container mat-error')].map(item => item.textContent.trim()), body: () => http.requests.findLast(({ method }) => method !== 'GET').body,
+    async create() { const found = view.all('button').find(item => item.textContent.trim().endsWith('Новая заявка')); if (!found) throw new Error('Нет кнопки «Новая заявка».'); found.focus(); await view.click(found); await view.now(); return found; },
+  });
+  if (options.answered !== false) await view.answer(); return view;
 }
 /** The board. jsdom knows no sizes, so it gets them here: columns side by side, cards one under another. Then real mouse events work. */
 async function kanban(solution) {
@@ -337,4 +367,73 @@ export const week12 = {
       const view = await kanban(solution); await view.drag('ISS-031', 'В работе'); same(await view.said(), '', 'Пока сервер не ответил, диктору сказать нечего.'); await view.answer(); same(await view.said(), 'ISS-031 в колонке «В работе»', 'После ответа LiveAnnouncer сообщает, где карточка.');
     },
   }, 'issue-board.ts', ['issue-board.ts', 'issue-board.html']),
+  'w12-workshop-ex1': component({
+    filters: async solution => {
+      const view = await desk(solution, '/issues?q=страниц&status=DONE&page=2&size=5'); const { q, status } = view.http.last().query; same([q, status, view.find('#q').value, view.text('#status')], ['страниц', 'DONE', 'страниц', 'Закрыта'], 'Адрес попадает и в запрос, и в поля.');
+      const all = await desk(solution, '/issues?page=2&sort=title&dir=asc'), before = all.reads(); all.find('#q').focus(); await all.type('#q', 'стр'); await all.type('#q', 'страниц'); await tick(100); same(all.reads(), before, 'Пока человек печатает, запроса нет.');
+      await all.now(300); same([all.reads(), all.params()], [before + 1, { q: 'страниц', sort: 'title', dir: 'asc' }], 'Пауза 300 мс: один запрос, снова первая страница, порядок прежний.'); await all.answer(); ok(document.activeElement === all.find('#q'), 'Фокус остаётся в поле поиска.');
+      await all.pick('#status', 'Закрыта'); same(all.params(), { q: 'страниц', sort: 'title', dir: 'asc', status: 'DONE' }, 'Статус добавился к поиску.'); await all.answer(); await all.pick('#status', 'Любой'); same(all.params(), { q: 'страниц', sort: 'title', dir: 'asc' }, '«Любой» убирает статус из адреса.'); await all.answer();
+      await all.go('/issues'); await all.answer(); same([all.find('#q').value, all.text('#status')], ['', 'Любой'], 'Адрес сменился — поля вместе с ним.');
+    },
+    empty: async solution => {
+      const view = await desk(solution, '/issues?q=абракадабра&status=OPEN&size=5'); ok(view.text('tbody').includes('Ничего не найдено.'), 'Фильтры ничего не нашли: так и сказано.'); await view.click('.reset'); await view.now(); same(view.params(), { size: '5' }, '«Сбросить фильтры» убирает поиск и статус. Размер страницы остаётся.');
+      ok(document.activeElement === view.find('#q'), 'Кнопка сброса исчезла вместе с фокусом: переведите его в поле поиска.'); await view.answer(); same(view.ids().length, 5, 'Список вернулся.'); same((await desk(solution, '/issues', { issues: [] })).text('tbody'), 'Заявок нет.', 'Без фильтров пустой список значит другое: заявок нет.');
+    },
+    menu: async solution => {
+      const view = await desk(solution); same((await view.menu('ISS-032')).map(({ text, disabled }) => [text, disabled]), [['Изменить…', false], ['Закрыть', false], ['Удалить…', false]], 'Меню открытой заявки.'); const other = await desk(solution); same((await other.menu('ISS-030'))[1].disabled, true, 'Закрытую заявку закрыть нельзя.');
+      const open = await desk(solution, '/issues?status=OPEN'); await open.choose('ISS-032', 'Закрыть'); same([open.writes(), open.row('ISS-032').getAttribute('aria-busy')], [['PATCH /api/issues/ISS-032'], 'true'], 'Один PATCH, у строки aria-busy="true".'); await open.answer(); same(open.message(), ['ISS-032 закрыта', null, 5000], 'Сообщение на 5 секунд.');
+      same(open.http.last().query.status, 'OPEN', 'После записи список перечитан с теми же фильтрами.'); await open.answer(); same(open.ids()[0], 'ISS-031', 'Закрытая заявка ушла из отбора «Открыта».'); ok(document.activeElement === open.button('ISS-031'), 'Строка с фокусом исчезла: фокус на соседней.');
+    },
+    create: async solution => {
+      const view = await desk(solution, '/issues?sort=title&dir=asc'), button = await view.create(); same([view.opened(), view.text('h1'), await (await view.dialog()).getTitleText()], [1, 'Очередь заявок', 'Новая заявка'], 'Открылось окно с заголовком.'); same(document.activeElement?.id, 'title', 'Фокус сразу в названии.');
+      await view.press('Создать'); same([view.writes(), view.problems()[0]], [[], 'Не меньше 3 символов.'], 'Пустую форму сервер не увидит.'); await view.write('#title', '  Настроить экран  '); await view.press('Создать'); same([view.writes(), view.body()], [['POST /api/issues'], { title: 'Настроить экран', description: '', priority: 'MEDIUM' }], 'Ушёл один POST с черновиком.');
+      const submit = view.inside('button[type=submit]'); same([view.opened(), submit.getAttribute('aria-disabled'), submit.disabled, document.querySelectorAll('mat-dialog-container mat-progress-bar').length], [1, 'true', false, 1], 'Пока сервер не ответил: окно открыто, полоса видна, кнопка aria-disabled="true", но не disabled.'); await view.press('Создать'); same(view.writes().length, 1, 'Второе нажатие запроса не отправляет.');
+      await view.key(document.body, 'Escape', { keyCode: 27 }); await view.now(); await view.press('Отмена'); same([view.opened(), view.person.questions], [1, 0], 'Во время записи окно не закрывается ничем.');
+      const reads = view.reads(); await view.answer(); same([view.opened(), view.message(), view.reads(), view.params()], [0, ['ISS-033 создана', null, 5000], reads + 1, { sort: 'title', dir: 'asc' }], 'Создана: окно закрыто, сообщение, список перечитан по тому же адресу.'); await view.answer(); ok(document.activeElement === button, 'Фокус вернулся на «Новая заявка».');
+    },
+    refused: async solution => {
+      const view = await desk(solution); await view.create(); await view.write('#title', 'Подсказать номер телефона поддержки'); await view.press('Создать'); await view.answer(request => request.fail(400, 'Проверьте поля.', { title: ['Заявка с таким названием уже есть.'], priority: ['Срочность недоступна.'] }));
+      same([view.opened(), view.problems()[0], view.inside('#title').value, document.activeElement?.id], [1, 'Заявка с таким названием уже есть.', 'Подсказать номер телефона поддержки', 'title'], 'Отказ: окно открыто, причина у поля, набранное на месте, фокус в поле.'); same(view.inside('.failed').textContent.trim(), 'Срочность недоступна.', 'Причина, которой нет места у полей, — в .failed.');
+      await view.write('#title', 'Другое название'); await view.press('Создать'); same(document.querySelectorAll('mat-dialog-container .failed').length, 0, 'Новая отправка убирает прежнюю причину.'); await view.answer(request => request.fail(503, 'Сервер перегружен.'));
+      ok(view.inside('.failed').textContent.includes('Не удалось узнать, создана ли заявка.') && view.inside('.failed').getAttribute('role') === 'alert', 'Ответ 503: неизвестно, создана ли заявка. Так и скажите, role="alert".'); await view.press('Создать'); await view.answer(); same([view.opened(), view.writes().length], [0, 3], 'Повтор удался.');
+    },
+    edit: async solution => {
+      const view = await desk(solution); await view.choose('ISS-031', 'Изменить…'); ok((await (await view.dialog()).getTitleText()).includes('ISS-031'), 'В заголовке окна номер заявки.'); same(view.inside('#title').value, 'Подсказать номер телефона поддержки', 'Форма заполнена заявкой.');
+      const reads = view.reads(); await view.press('Сохранить'); same([view.opened(), view.writes(), view.reads()], [0, [], reads], 'Ничего не изменили: окно закрылось без запросов.');
+      await view.choose('ISS-031', 'Изменить…'); await view.write('#title', 'Телефон поддержки'); await view.press('Сохранить'); same([view.writes(), view.body()], [['PATCH /api/issues/ISS-031'], { title: 'Телефон поддержки' }], 'PATCH только с изменённым.'); await view.answer(request => request.fail(500, 'Сбой.')); ok(view.inside('.failed').textContent.includes('Не удалось узнать, сохранены ли изменения.'), 'Итог правки неизвестен: текст другой, повтор безопасен.');
+      await view.press('Сохранить'); await view.answer(request => request.fail(404, 'Заявка не найдена.')); same(view.inside('.failed').textContent.trim(), 'Заявка не найдена.', 'Точный отказ сервера показан его словами.');
+      await view.press('Сохранить'); await view.answer(); same(view.message(), ['ISS-031 сохранена', null, 5000], 'Сохранено.'); const button = view.button('ISS-031'); ok(document.activeElement === button, 'Фокус вернулся на «Действия с ISS-031».');
+      await view.answer(); ok(view.row('ISS-031').textContent.includes('Телефон поддержки'), 'В перечитанном списке новое название.'); ok(document.activeElement === view.button('ISS-031') && view.button('ISS-031') === button, 'Список перечитан, а строка осталась той же, и фокус на ней: таблице нужен trackBy.');
+    },
+    leave: async solution => {
+      const view = await desk(solution); await view.create(); await view.key(document.body, 'Escape', { keyCode: 27 }); await view.now(); same([view.opened(), view.person.questions], [0, 0], 'Пустая форма закрывается без вопроса.');
+      for (const how of ['Escape', 'Отмена', 'мимо окна']) {
+        await view.create(); await view.write('#title', 'Черновик'); view.person.questions = 0; view.person.leaving = false; const close = async () => { if (how === 'Escape') await view.key(document.body, 'Escape', { keyCode: 27 }); else if (how === 'Отмена') await view.press(how); else await view.click(document.querySelector('.cdk-overlay-backdrop')); await view.now(); };
+        await close(); same([view.opened(), view.person.questions], [1, 1], `${how}: набранное не сохранено — один вопрос, ответ «нет» оставляет окно.`); same(view.inside('#title').value, 'Черновик', 'Текст на месте.'); view.person.leaving = true; await close(); same([view.opened(), view.writes()], [0, []], `${how}: ответ «да» закрывает окно без запроса.`);
+      }
+    },
+    remove: async solution => {
+      const view = await desk(solution); await view.choose('ISS-031', 'Удалить…'); same(await (await view.dialog()).getRole(), 'alertdialog', 'Сначала вопрос.'); await view.press('Отмена'); same([view.writes(), document.activeElement === view.button('ISS-031')], [[], true], '«Отмена» ничего не удаляет, фокус вернулся.');
+      await view.choose('ISS-031', 'Удалить…'); await view.press('Удалить'); view.button('ISS-031').focus(); await view.answer(); same([view.writes(), view.ids().includes('ISS-031'), view.message()], [['DELETE /api/issues/ISS-031'], false, ['ISS-031 удалена', null, 5000]], 'Строка исчезла сразу после ответа.'); ok(document.activeElement === view.button('ISS-030'), 'Фокус на соседней строке.');
+      await view.answer(); same([view.ids().length, view.ids().at(-1), await (await view.paginator()).getRangeLabel()], [10, 'ISS-022', '1–10 из 31'], 'Список перечитан: на свободное место приехала следующая заявка.'); ok(document.activeElement === view.button('ISS-030'), 'Фокус пережил и это.');
+      await view.choose('ISS-029', 'Удалить…'); await view.press('Удалить'); await view.answer(request => request.fail(503, 'Сервер перегружен.')); same([view.ids().includes('ISS-029'), view.message()], [true, ['ISS-029: Сервер перегружен.', 'Повторить', 0]], 'Отказ: строка на месте, причина ждёт ответа.');
+    },
+    last: async solution => {
+      const { startingIssues } = await import('./server.mjs'), view = await desk(solution, '/issues?page=3&size=5', { issues: startingIssues().slice(0, 11) }); same(view.ids(), ['ISS-001'], 'На третьей странице одна заявка.'); await view.choose('ISS-001', 'Удалить…'); await view.press('Удалить'); await view.answer(); await view.now();
+      same([view.address().page, view.params().size], ['2', '5'], 'Удалили последнюю строку последней страницы: показана предыдущая.'); await view.answer(); same([view.ids().length, await (await view.paginator()).getRangeLabel()], [5, '6–10 из 10'], 'Строки на экране, пустой страницы нет.');
+      const far = await desk(solution, '/issues?page=99&size=25'); await far.now(); same(far.address().page, '2', 'Страница 99 из адреса: показана последняя, вторая.'); await far.back(); ok(!/page=99/.test(far.url()), 'Несуществующая страница не остаётся в истории.');
+    },
+    narrow: async solution => {
+      const view = await desk(solution, '/issues', { width: 390 }), columns = await view.columns(); same(Object.keys(columns), ['title', 'status', 'actions'], 'Экран 390: три колонки.'); ok(/Высокая/.test(columns.title.cells[0]) && /\d\d\.10\.2026/.test(columns.title.cells[0]), 'Срочность и дата не пропали: они под названием.');
+      await view.resize(1200); same(Object.keys(await view.columns()), ['title', 'status', 'priority', 'created', 'actions'], 'Экран стал шире: пять колонок без перезагрузки.'); same(view.reads(), 1, 'Ширина экрана не повод для нового запроса.');
+      const column = selector => { let block = view.find(selector); while (block && !block.parentElement?.classList.contains('row')) block = block.parentElement; if (!block) throw new Error(`${selector} стоит вне сетки: нужны .row и .col-…`); return block; }; ok(parts(column('#q'), 1200) + parts(column('#status'), 1200) <= 12, 'Экран 1200: поиск и статус в одной строке.'); same([parts(column('#q'), 390), parts(column('#status'), 390)], [12, 12], 'Экран 390: друг под другом.');
+    },
+    ...specSuite({
+      exercise: 'w12-workshop-ex1', spec: 'issue-desk.spec.ts', minimum: 2,
+      broken: {
+        request: ['«Закрыть» отправляет PATCH со статусом DONE.', 'parts/issues.ts', "{ status: 'DONE' }", "{ status: 'OPEN' }"],
+        reload: ['после «Закрыть» список перечитан.', 'issue-desk.ts', '`${issue.id} закрыта`); this.reload(); }', '`${issue.id} закрыта`); }'],
+      },
+    }),
+  }, 'issue-desk.ts', ['issue-desk.ts', 'issue-desk.html', 'issue-desk.scss', 'issue-dialog.ts', 'issue-dialog.html', 'issue-desk.spec.ts'], { library: ['routes.ts', 'parts/icons.ts', 'parts/paginator-ru.ts', 'parts/questions.ts'], timeoutMs: 60000 }),
 };

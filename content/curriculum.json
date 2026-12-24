@@ -1293,8 +1293,10 @@
       "prerequisites": [
         "w12-05"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w12-workshop-ex1"
+      ]
     },
     {
       "id": "w13-01",
@@ -3675,6 +3677,37 @@
         "voice"
       ],
       "targetKey": "w12-05-ex1"
+    },
+    {
+      "id": "w12-workshop-ex1",
+      "lessonId": "w12-workshop",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w12-workshop-ex1",
+      "editablePaths": [
+        "issue-desk.ts",
+        "issue-desk.html",
+        "issue-desk.scss",
+        "issue-dialog.ts",
+        "issue-dialog.html",
+        "issue-desk.spec.ts"
+      ],
+      "requiredCheckIds": [
+        "filters",
+        "empty",
+        "menu",
+        "create",
+        "refused",
+        "edit",
+        "leave",
+        "remove",
+        "last",
+        "narrow",
+        "accepts",
+        "catches-request",
+        "catches-reload"
+      ],
+      "targetKey": "w12-workshop-ex1"
     },
     {
       "id": "w13-01-ex1",

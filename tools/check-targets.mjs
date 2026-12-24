@@ -1,22 +1,9 @@
 import assert from 'node:assert/strict';
-import { basename, dirname, join } from 'node:path';
+import { assertTypes as types } from './type-check.mjs';
 
 const frozen = value => { if (value && typeof value === 'object') { Object.values(value).forEach(frozen); Object.freeze(value); } return value; };
 const records = () => [{ id: 'Q-7', title: 'Поиск', status: 'OPEN' }, { id: 'Q-9', title: 'Форма', status: 'DONE' }, { id: 'X-2', title: 'API', status: 'OPEN' }];
 const target = (checks, solutionFile = 'solution.mjs') => Object.freeze({ solutionFile, checks: Object.freeze(checks) });
-
-async function types(context, contract) {
-  assert.ok(context?.solutionFile, 'Проверке типов нужен путь solution.ts.');
-  const ts = (await import('typescript')).default;
-  const fixture = join(dirname(context.solutionFile), '.assessment-types.ts').replaceAll('\\', '/');
-  contract = contract.replaceAll('./solution.ts', `./${basename(context.solutionFile)}`);
-  const options = { strict: true, noEmit: true, skipLibCheck: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, allowImportingTsExtensions: true, types: [] };
-  const host = ts.createCompilerHost(options), original = host.getSourceFile;
-  host.getSourceFile = (file, language, ...rest) => file === fixture ? ts.createSourceFile(file, contract, language, true) : original.call(host, file, language, ...rest);
-  const program = ts.createProgram([context.solutionFile, fixture], options, host);
-  const errors = ts.getPreEmitDiagnostics(program);
-  assert.equal(errors.length, 0, errors.map(error => `${error.file?.fileName ?? ''}: ${ts.flattenDiagnosticMessageText(error.messageText, '\n')}`).join('\n'));
-}
 
 async function marble(run) {
   const { TestScheduler } = await import('rxjs/testing');

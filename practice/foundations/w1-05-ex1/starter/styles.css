@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: #1b2733; background: #f2f5f7; }
+button, summary { font: inherit; padding: 7px 12px; border: 1px solid #90a1ac; border-radius: 6px; color: #1b2733; background: #ffffff; cursor: pointer; }
+summary { display: inline-block; }
+.topbar { display: flex; gap: 16px; align-items: center; padding: 12px 24px; background: #ffffff; border-bottom: 1px solid #d3dce2; }
+.topbar strong { margin-right: auto; font-size: 1.2rem; }
+.list { display: grid; gap: 16px; max-width: 640px; margin: 0 auto; padding: 24px; }
+.card { padding: 18px; background: #ffffff; border: 1px solid #d3dce2; border-radius: 8px; }
+.card h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.menu-panel { display: grid; gap: 4px; padding: 8px; background: #ffffff; border: 1px solid #90a1ac; border-radius: 6px; }
+.badge { padding: 1px 7px; border-radius: 10px; font-size: .75rem; color: #ffffff; background: #b3261e; }
+
+/* TODO 1. Шапка остаётся наверху при прокрутке и закрывает карточки, а не наоборот. */
+
+/* TODO 2. Меню открывается поверх следующей карточки и не раздвигает список. */
+
+/* TODO 3. Счётчик стоит на правом верхнем углу кнопки «Уведомления». */
+
+/* TODO 4. Цвета вынесены в переменные; у html[data-theme="dark"] они другие. */
+
+/* TODO 5. Состояния: наведение, фокус с клавиатуры, отключённая кнопка. */

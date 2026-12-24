@@ -1,0 +1,22 @@
+/* Готовое оформление. Оно привязано к смысловым элементам: чем точнее разметка, тем аккуратнее страница. */
+* { box-sizing: border-box; }
+body { margin: 0; font: 17px/1.5 system-ui, sans-serif; color: #1b2733; background: #f4f6f8; }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; padding: 14px 24px; background: #12384f; color: #fff; }
+header .logo { margin: 0; font-weight: 700; }
+nav { display: flex; gap: 20px; }
+nav a { color: #cfe8f5; }
+main { max-width: 760px; margin: 0 auto; padding: 28px 24px; background: #fff; }
+h1 { margin-top: 0; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 32px; }
+caption { text-align: left; font-weight: 600; margin-bottom: 8px; }
+th, td { padding: 9px 12px; border-bottom: 1px solid #d5dde3; text-align: left; }
+thead th { background: #eef3f6; }
+form { display: grid; gap: 8px; max-width: 460px; }
+form > label:not(:has(input[type="checkbox"])) { margin-top: 10px; font-weight: 600; }
+input:not([type="radio"], [type="checkbox"]), select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #7d8f9b; border-radius: 5px; font: inherit; }
+fieldset { margin: 10px 0 0; border: 1px solid #c3ced5; border-radius: 5px; }
+fieldset label { margin-right: 18px; }
+.hint { margin: 0; color: #52636f; font-size: .9rem; }
+button { justify-self: start; margin-top: 12px; padding: 9px 18px; border: 0; border-radius: 5px; background: #0b6b8f; color: #fff; font: inherit; cursor: pointer; }
+:focus-visible { outline: 3px solid #e08a00; outline-offset: 2px; }
+footer { padding: 14px 24px; color: #52636f; }

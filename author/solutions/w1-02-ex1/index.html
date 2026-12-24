@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заявки команды · Служба поддержки</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <p class="logo">Служба поддержки</p>
+    <nav aria-label="Разделы">
+      <a href="#issues">Заявки</a>
+      <a href="#reports">Отчёты</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>Заявки команды</h1>
+
+    <table id="issues">
+      <caption>Открытые заявки</caption>
+      <thead>
+        <tr><th scope="col">Номер</th><th scope="col">Тема</th><th scope="col">Срок</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">ISS-1</th><td>Не приходит письмо</td><td>24.10.2026</td></tr>
+        <tr><th scope="row">ISS-2</th><td>Ошибка в отчёте</td><td>26.10.2026</td></tr>
+      </tbody>
+    </table>
+
+    <h2>Новая заявка</h2>
+    <form>
+      <label for="title">Тема</label>
+      <input id="title" name="title" type="text" required>
+
+      <label for="description">Описание</label>
+      <textarea id="description" name="description" rows="4"></textarea>
+
+      <label for="category">Категория</label>
+      <select id="category" name="category">
+        <option value="mail">Почта</option>
+        <option value="report">Отчёты</option>
+      </select>
+
+      <label for="due">Срок</label>
+      <input id="due" name="due" type="date">
+
+      <fieldset>
+        <legend>Срочность</legend>
+        <label><input type="radio" name="priority" value="LOW"> Низкая</label>
+        <label><input type="radio" name="priority" value="MEDIUM" checked> Средняя</label>
+        <label><input type="radio" name="priority" value="HIGH"> Высокая</label>
+      </fieldset>
+
+      <label><input type="checkbox" name="notify" value="yes"> Сообщить мне на почту</label>
+
+      <button type="submit">Создать заявку</button>
+    </form>
+  </main>
+
+  <footer id="reports"><p>Учебный проект</p></footer>
+</body>
+</html>

@@ -5,7 +5,7 @@ import { dirname, basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { checkTargets } from './check-targets.mjs';
 import { runTarget } from './targets.mjs';
-import { runExercise, verifyAuthor } from './learn.mjs';
+import { inParallel, runExercise, verifyAuthor } from './learn.mjs';
 import { validateReport } from '../shared/domain.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -37,7 +37,7 @@ test('sixteen independently runnable exercises have complete declared checks', (
 
 test('all starters fail meaningful checks; all separate author solutions pass', async () => {
   const curriculum = checkCurriculum(await readJson('content/curriculum.json'));
-  for (const item of items) {
+  await inParallel(items, async item => {
     const source = join(root, item.workspacePath, checkTargets[item.id].solutionFile);
     const before = await readFile(source, 'utf8');
     const baseline = join(root, item.workspacePath, checkTargets[item.id].solutionFile.replace('solution.', 'starter.'));
@@ -48,7 +48,7 @@ test('all starters fail meaningful checks; all separate author solutions pass', 
     const answer = await runExercise(item.id, { curriculum, solutionPath: join(root, 'author/solutions', item.id, checkTargets[item.id].solutionFile), writeReport: false });
     assert.equal(answer.report.outcome, 'passed', `${item.id}: ${answer.detail} ${JSON.stringify(answer.report.checks)}`);
     assert.equal(await readFile(source, 'utf8'), before);
-  }
+  });
 });
 
 test('new examples reject hardcoded, mutating, race-prone and shape-only shortcuts', async () => {

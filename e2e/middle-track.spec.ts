@@ -24,7 +24,7 @@ test('both stages, later weeks and keyboard filters are available on desktop and
   await page.getByRole('button', { name: 'Показать весь курс' }).click();
   await expect(page.locator('.lesson-row')).toHaveCount(60);
   await page.getByRole('link', { name: 'Критерии итоговой защиты →' }).click();
-  await expect(page).toHaveURL(/\/lessons\/w12-workshop$/);
+  await expect(page).toHaveURL(/\/lessons\/w19-workshop$/);
   await expect(page.locator('.lesson-prose')).toContainText('критер');
   expect(errors).toEqual([]);
 });
@@ -33,7 +33,7 @@ test('existing progress survives new lessons and a real advanced report without 
   await page.addInitScript(key => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({ schemaVersion: 1, lessonRecords: { 'w1-01': { readAt: '2026-10-20T10:00:00Z', masteredAt: '2026-10-20T11:00:00Z', practiceMode: 'independent' } }, attempts: [] }));
   }, storageKey);
-  await page.goto('/lessons/w7-01');
+  await page.goto('/lessons/w14-01');
   await expect(page.locator('.lesson-prose')).not.toBeEmpty();
   await page.getByRole('button', { name: 'Отметить прочитанным', exact: true }).click();
   await page.reload();
@@ -49,16 +49,16 @@ test('existing progress survives new lessons and a real advanced report without 
   await expect(page.locator('.progress-week')).toHaveCount(12);
   const snapshot = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), storageKey);
   expect(snapshot.lessonRecords['w1-01'].masteredAt).toBe('2026-10-20T11:00:00Z');
-  expect(snapshot.lessonRecords['w7-01'].masteredAt).toBeUndefined();
+  expect(snapshot.lessonRecords['w14-01'].masteredAt).toBeUndefined();
   expect(snapshot.attempts[0].exerciseId).toBe('middle-01');
 });
 
 test('advanced checked practice is discoverable by lesson and has real local instructions', async ({ page }) => {
   const warnings: string[] = [];
   page.on('console', message => { if (['error', 'warning'].includes(message.type())) warnings.push(message.text()); });
-  await page.goto('/training?lesson=w10-01');
+  await page.goto('/training?lesson=w17-01');
   await expect(page.locator('.training-card')).toHaveCount(1);
-  await expect(page.locator('.training-card-footer')).toContainText('w10-01');
+  await expect(page.locator('.training-card-footer')).toContainText('w17-01');
   await page.locator('.training-card').click();
   await expect(page).toHaveURL(/\/training\/middle-07$/);
   await expect(page.locator('main')).toContainText('npm.cmd run learn -- check middle-07');

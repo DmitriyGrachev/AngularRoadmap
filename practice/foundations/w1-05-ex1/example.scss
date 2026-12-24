@@ -1,0 +1,18 @@
+// Скомпилировать: npx.cmd sass practice/foundations/w1-05-ex1/example.scss
+$gap: 12px;
+
+@mixin panel($color) {
+  border: 1px solid $color;
+  border-radius: 6px;
+}
+
+.card {
+  @include panel(#90a1ac);
+  padding: $gap * 2;
+
+  h2 { margin: 0; }
+
+  &:hover { background: #e6eef3; }
+  &.urgent { border-color: #b3261e; }
+  &__footer { margin-top: $gap; }
+}

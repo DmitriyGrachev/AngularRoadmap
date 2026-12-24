@@ -9,8 +9,8 @@ export class IssueForm {
   readonly title = signal(''); readonly message = signal('');
   update(event: Event) { this.title.set((event.target as HTMLInputElement).value); }
   preview(event: Event) { event.preventDefault(); this.message.set('Введено: ' + this.title() + '. Сохранение ещё не подключено.'); }
-  // TODO w5-01: замените обработчик input на typed Reactive Forms.
-  // TODO w5-02: проверки длины, touched/dirty, доступное сообщение через aria-describedby.
-  // TODO w5-03/04: POST, pending, повторная отправка, fieldErrors; сохраните ввод при сбое.
-  // TODO w5-05: отдельный режим редактирования title/status через PATCH.
+  // TODO w11-01: замените обработчик input на typed Reactive Forms.
+  // TODO w11-02: проверки длины, touched/dirty, доступное сообщение через aria-describedby.
+  // TODO w11-03/04: POST, pending, повторная отправка, fieldErrors; сохраните ввод при сбое.
+  // TODO w11-05: отдельный режим редактирования title/status через PATCH.
 }

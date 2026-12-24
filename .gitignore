@@ -10,3 +10,6 @@ playwright-report/
 .author-verify-*/
 .checked-types-*/
 .DS_Store
+practice/ui/src/current.ts
+practice/ui/src/current.scss
+practice/ui/src/.author/

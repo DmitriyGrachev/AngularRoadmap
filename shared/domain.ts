@@ -7,12 +7,18 @@ export interface LessonRecord { startedAt?: string; readAt?: string; practiceMod
 export interface ProgressSnapshot { schemaVersion: 1; lessonRecords: Record<string, LessonRecord>; attempts: AssessmentReport[] }
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; errors: string[] };
 export interface MergePreview { snapshot: ProgressSnapshot; conflicts: { lessonId: string; local: LessonRecord; incoming: LessonRecord }[] }
-export const targetKeys = [
-  'foundations-w1-04',
+const lessonTargetKeys = [
+  'w1-02', 'w2-01', 'w2-02', 'w2-04', 'w2-05', 'w2-workshop', 'w3-03', 'w3-05', 'w4-02', 'w4-03', 'w4-05', 'w4-workshop', 'w5-02', 'w5-03', 'w5-04',
+  'w6-01', 'w6-05', 'w6-workshop', 'w7-01', 'w7-02', 'w7-03', 'w7-04', 'w7-05', 'w7-workshop', 'w8-02', 'w8-04', 'w8-05',
+  'w10-01', 'w10-02', 'w10-03', 'w10-04', 'w10-05', 'w10-workshop', 'w12-01', 'w12-02', 'w12-03', 'w12-04', 'w12-05', 'w12-workshop'
+].map(id => `${id}-ex1`);
+export const targetKeys: readonly string[] = [
+  'foundations-w2-03',
+  ...lessonTargetKeys,
   ...Array.from({ length: 16 }, (_, index) => `checks-${String(index + 1).padStart(2, '0')}`),
   ...Array.from({ length: 12 }, (_, index) => `bug-${String(index + 1).padStart(2, '0')}`),
   ...Array.from({ length: 12 }, (_, index) => `middle-${String(index + 1).padStart(2, '0')}`)
-] as const;
+];
 const object = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const text = (value: unknown): value is string => typeof value === 'string' && value.trim().length > 0;
 const strings = (value: unknown): value is string[] => Array.isArray(value) && value.every(text) && new Set(value).size === value.length;
@@ -55,7 +61,7 @@ export function validateCurriculum(value: unknown): ValidationResult<Curriculum>
     if (!strings(exercise['requiredCheckIds'])) errors.push(`${id}: неверный список проверок.`);
     if (exercise['mode'] === 'automated') {
       if (!Array.isArray(exercise['requiredCheckIds']) || !exercise['requiredCheckIds'].length) errors.push(`${id}: автоматическому упражнению нужны обязательные проверки.`);
-      if (!targetKeys.includes(exercise['targetKey'] as typeof targetKeys[number])) errors.push(`${id}: неизвестный targetKey.`);
+      if (!targetKeys.includes(String(exercise['targetKey']))) errors.push(`${id}: неизвестный targetKey.`);
     } else if (exercise['mode'] !== 'manual') errors.push(`${id}: неизвестный способ проверки.`);
   }
   const visited = new Set<string>(), visiting = new Set<string>();

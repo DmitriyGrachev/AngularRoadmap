@@ -6,8 +6,8 @@ import { join, resolve } from 'node:path';
 import { deriveOutcome, runExercise, verifyAuthor } from './learn.mjs';
 import { validateReport } from '../shared/domain.ts';
 
-const exercise = { id: 'w1-04-ex1', lessonId: 'w1-04', assessmentRevision: 1, mode: 'automated', workspacePath: 'practice/foundations/w1-04-ex1', editablePaths: ['solution.mjs'], requiredCheckIds: ['filter-open', 'immutable-input', 'empty-list', 'labels'], targetKey: 'foundations-w1-04' };
-const curriculum = { schemaVersion: 1, lessons: [{ id: 'w1-04', week: 1, order: 4, title: 'Массивы', minutes: 120, contentPath: 'content/lessons/w1-04.md', prerequisites: [], readiness: 'ready', exerciseIds: [exercise.id] }], exercises: [exercise] };
+const exercise = { id: 'w2-03-ex1', lessonId: 'w2-03', assessmentRevision: 1, mode: 'automated', workspacePath: 'practice/foundations/w2-03-ex1', editablePaths: ['solution.mjs'], requiredCheckIds: ['filter-open', 'immutable-input', 'empty-list', 'labels'], targetKey: 'foundations-w2-03' };
+const curriculum = { schemaVersion: 1, lessons: [{ id: 'w2-03', week: 1, order: 4, title: 'Массивы', minutes: 120, contentPath: 'content/lessons/w2-03.md', prerequisites: [], readiness: 'ready', exerciseIds: [exercise.id] }], exercises: [exercise] };
 const correct = 'export const filterIssues = (issues,status) => issues.filter(issue => issue.status === status); export const labelIssues = issues => issues.map(issue => `${issue.id}: ${issue.title}`);';
 
 async function fixture(source, action) {

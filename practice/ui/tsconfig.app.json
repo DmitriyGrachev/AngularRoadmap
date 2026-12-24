@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "outDir": "../../dist/out-tsc/ui", "types": ["@angular/localize"] },
+  "files": ["src/main.ts"]
+}

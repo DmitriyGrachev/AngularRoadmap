@@ -1,0 +1,47 @@
+import { spawn } from 'node:child_process';
+import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(import.meta.dirname, '..');
+const exists = path => access(path).then(() => true, () => false);
+
+async function available() {
+  const { lessons } = JSON.parse(await readFile(join(root, 'content/curriculum.json'), 'utf8'));
+  const found = [];
+  for (const lesson of lessons) if (await exists(join(root, 'practice/ui', `${lesson.id}-ex1`, 'preview.ts'))) found.push(`  ${lesson.id} — ${lesson.title}`);
+  return found.join('\n');
+}
+
+/** Points the preview app at one lesson. Only its files are compiled, so unfinished work elsewhere cannot break it. */
+export async function selectLesson(argument, { author = false, target = join(root, 'practice/ui/src') } = {}) {
+  const id = String(argument ?? '').replace(/-ex1$/, '');
+  if (!/^w\d{1,2}-(\d\d|workshop)$/.test(id) || !await exists(join(root, 'practice/ui', `${id}-ex1`, 'preview.ts')))
+    throw new Error(`Укажите занятие, например: npm.cmd run practice:ui -- w7-01\nДоступны:\n${await available()}`);
+  const exercise = join(root, 'practice/ui', `${id}-ex1`);
+  let from = `../${id}-ex1`;
+  if (author) {
+    // The author's version is shown from a copy: the learner's files stay as they are.
+    const copy = join(target, '.author', `${id}-ex1`);
+    await rm(join(target, '.author'), { recursive: true, force: true });
+    await cp(exercise, copy, { recursive: true, filter: source => !/[\\/]starter$/.test(source) });
+    await cp(join(root, 'author/solutions', `${id}-ex1`), copy, { recursive: true });
+    from = `./.author/${id}-ex1`;
+  }
+  const styles = await exists(join(exercise, 'styles.scss'));
+  await writeFile(join(target, 'current.ts'), `// Создан командой practice:ui, вручную не меняется.\nexport * from '${from}/preview';\n`);
+  await writeFile(join(target, 'current.scss'), styles ? `@use '${from}/styles';\n` : '');
+  return id;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const options = process.argv.slice(2), author = options.includes('--author'), build = options.includes('--build');
+  try {
+    const id = await selectLesson(options.find(option => !option.startsWith('--')), { author });
+    console.log(`Занятие ${id}${author ? ', вариант автора' : ''}: ${build ? 'сборка' : 'http://127.0.0.1:4306'}. Остановить — Ctrl+C.`);
+    await mkdir(join(root, 'dist'), { recursive: true });
+    const child = spawn(process.execPath, [join(root, 'node_modules/@angular/cli/bin/ng.js'), ...(build ? ['build', 'ui'] : ['serve', 'ui', '--host', '127.0.0.1', '--port', '4306'])], { cwd: root, stdio: 'inherit' });
+    for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill());
+    child.on('close', code => { process.exitCode = code ?? 0; });
+  } catch (error) { console.error(error.message); process.exitCode = 1; }
+}

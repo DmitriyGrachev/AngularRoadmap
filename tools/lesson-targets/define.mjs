@@ -1,0 +1,42 @@
+import { inspect, isDeepStrictEqual } from 'node:util';
+
+/** Registers one exercise. `kind` tells the loader how to run the learner's file. */
+export const target = (checks, { file = 'solution.mjs', kind = 'module', editablePaths = [file], timeoutMs } = {}) =>
+  Object.freeze({ solutionFile: file, kind, editablePaths, checks: Object.freeze(checks), ...(timeoutMs ? { timeoutMs } : {}) });
+
+const show = value => inspect(value, { depth: 6, breakLength: 100, maxArrayLength: 12, maxStringLength: 240 });
+
+export function ok(value, message) { if (!value) throw new Error(message); }
+export function same(actual, expected, message) {
+  if (!isDeepStrictEqual(actual, expected)) throw new Error(`${message}\n    ожидалось: ${show(expected)}\n    получено:  ${show(actual)}`);
+}
+/** Runs the action and returns the thrown error, so a check can examine it. */
+export function thrown(action, message) {
+  try { action(); } catch (error) { return error; }
+  throw new Error(message);
+}
+export async function rejected(promise, message) {
+  try { await promise; } catch (error) { return error; }
+  throw new Error(message);
+}
+/** Deep-freezes test data: a solution that changes its input fails with a clear reason. */
+export function frozen(value) {
+  if (value && typeof value === 'object' && !Object.isFrozen(value)) { Object.freeze(value); Object.values(value).forEach(frozen); }
+  return value;
+}
+export function unchanged(action, data, message) {
+  const before = structuredClone(data);
+  let result;
+  try { result = action(frozen(data)); } catch (error) {
+    if (error instanceof TypeError && /read only|not extensible|Cannot (assign|add|delete)/.test(error.message)) throw new Error(`${message}\n    ${error.message}`);
+    throw error;
+  }
+  same(data, before, message);
+  return result;
+}
+export const need = (solution, ...names) => {
+  for (const name of names) if (solution[name] === undefined) throw new Error(`Не найден экспорт ${name}. Имя после export должно совпадать с README.`);
+};
+export const tick = (ms = 0) => new Promise(resolve => setTimeout(resolve, ms));
+/** A promise whose outcome the check controls. */
+export function deferred() { let resolve, reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; }

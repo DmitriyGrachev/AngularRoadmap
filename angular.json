@@ -254,6 +254,51 @@
           }
         }
       }
+    },
+    "ui": {
+      "projectType": "application",
+      "root": "practice/ui",
+      "sourceRoot": "practice/ui/src",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/ui",
+            "browser": "practice/ui/src/main.ts",
+            "index": "practice/ui/src/index.html",
+            "tsConfig": "practice/ui/tsconfig.app.json",
+            "polyfills": [
+              "@angular/localize/init"
+            ],
+            "styles": [
+              "practice/ui/src/styles.css",
+              "practice/ui/src/current.scss"
+            ]
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all"
+            },
+            "development": {
+              "optimization": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "practice/ui/proxy.conf.json"
+          },
+          "configurations": {
+            "development": {
+              "buildTarget": "ui:build:development"
+            }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
     }
   }
 }

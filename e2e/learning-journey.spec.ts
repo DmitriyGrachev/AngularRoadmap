@@ -70,7 +70,7 @@ test('clipboard denial keeps the lesson and completion controls visible', async 
       value: { writeText: () => Promise.reject(new Error('Clipboard disabled')) }
     });
   });
-  await page.goto('/lessons/w1-04');
+  await page.goto('/lessons/w2-03');
   await expect(page.locator('.lesson-prose')).not.toBeEmpty();
   await page.getByRole('button', { name: 'Копировать', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('скопируй текст вручную');
@@ -79,11 +79,11 @@ test('clipboard denial keeps the lesson and completion controls visible', async 
 });
 
 test('skip link preserves the current lesson and focuses its content', async ({ page }) => {
-  await page.goto('/lessons/w2-03');
+  await page.goto('/lessons/w5-01');
   const skip = page.getByRole('link', { name: 'Перейти к содержимому' });
   await skip.focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/lessons\/w2-03/);
+  await expect(page).toHaveURL(/\/lessons\/w5-01/);
   await expect(page.locator('main')).toBeFocused();
 });
 
@@ -112,7 +112,7 @@ test('desktop and narrow layouts remain readable', async ({ page }) => {
   await page.screenshot({ path: '.cache/preview-desktop.png', fullPage: true });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.screenshot({ path: '.cache/preview-mobile.png', fullPage: true });
-  await page.goto('/lessons/w4-04');
+  await page.goto('/lessons/w9-04');
   await expect(page.locator('.lesson-prose')).not.toBeEmpty();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const code = page.locator('.lesson-prose pre').first();
@@ -121,7 +121,7 @@ test('desktop and narrow layouts remain readable', async ({ page }) => {
 });
 
 test('local teaching illustrations load relative to the lesson source', async ({ page }) => {
-  await page.goto('/lessons/w1-04');
+  await page.goto('/lessons/w2-03');
   const diagram = page.getByRole('img', { name: 'original и alias ссылаются на один объект, copy — на другой' });
   await expect(diagram).toHaveAttribute('src', /\/content\/assets\/object-references\.svg$/);
   await expect.poll(() => diagram.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);

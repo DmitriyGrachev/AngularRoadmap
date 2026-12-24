@@ -1,14 +1,14 @@
 import { Component, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, Routes } from '@angular/router';
-import { LibraryDemo as BindingDemo } from './demos/w3-01';
-import { LibraryDemo as InputsDemo } from './demos/w3-02';
-import { LibraryStateDemo } from './demos/w3-03';
-import { ClockDemo } from './demos/w3-04';
+import { LibraryDemo as BindingDemo } from './demos/w6-02';
+import { LibraryDemo as InputsDemo } from './demos/w6-03';
+import { LibraryStateDemo } from './demos/w6-04';
+import { ClockDemo } from './demos/w8-01';
 import { libraryRoutes } from './demos/library-routes';
-import { CatalogStateDemo } from './demos/w4-03';
-import { ReaderFormDemo } from './demos/w5-01';
-import { ReaderSaveDemo } from './demos/w5-03';
-import { DecoratorBook, ModernBook } from './demos/w6-01';
+import { CatalogStateDemo } from './demos/w9-03';
+import { ReaderFormDemo } from './demos/w11-01';
+import { ReaderSaveDemo } from './demos/w11-03';
+import { DecoratorBook, ModernBook } from './demos/w13-01';
 
 @Component({
   selector: 'clock-host', imports: [ClockDemo],
@@ -56,27 +56,27 @@ export class InputStylesDemo { selected = signal('ничего'); }
 })
 export class App {
   demos = [
-    { path: '/w3-01', label: 'w3-01 · Шаблон и событие' },
-    { path: '/w3-02', label: 'w3-02 · Вход и событие' },
-    { path: '/w3-03', label: 'w3-03 · Signals и фильтр' },
-    { path: '/w3-04', label: 'w3-04 · DI и cleanup' },
-    { path: '/books', label: 'w3-05 · Router и ID' },
-    { path: '/w4-03', label: 'w4-03 · Состояния загрузки' },
-    { path: '/w5-01', label: 'w5-01 · Модель формы' },
-    { path: '/w5-03', label: 'w5-03 · Отправка и ошибка' },
-    { path: '/w6-01', label: 'w6-01 · Варианты inputs' },
+    { path: '/w6-02', label: 'w6-02 · Шаблон и событие' },
+    { path: '/w6-03', label: 'w6-03 · Вход и событие' },
+    { path: '/w6-04', label: 'w6-04 · Signals и фильтр' },
+    { path: '/w8-01', label: 'w8-01 · DI и cleanup' },
+    { path: '/books', label: 'w8-03 · Router и ID' },
+    { path: '/w9-03', label: 'w9-03 · Состояния загрузки' },
+    { path: '/w11-01', label: 'w11-01 · Модель формы' },
+    { path: '/w11-03', label: 'w11-03 · Отправка и ошибка' },
+    { path: '/w13-01', label: 'w13-01 · Варианты inputs' },
   ];
 }
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'w3-01' },
-  { path: 'w3-01', component: BindingDemo },
-  { path: 'w3-02', component: InputsDemo },
-  { path: 'w3-03', component: LibraryStateDemo },
-  { path: 'w3-04', component: ClockHost },
-  { path: 'w4-03', component: CatalogStateDemo },
-  { path: 'w5-01', component: ReaderFormDemo },
-  { path: 'w5-03', component: ReaderSaveDemo },
-  { path: 'w6-01', component: InputStylesDemo },
+  { path: '', pathMatch: 'full', redirectTo: 'w6-02' },
+  { path: 'w6-02', component: BindingDemo },
+  { path: 'w6-03', component: InputsDemo },
+  { path: 'w6-04', component: LibraryStateDemo },
+  { path: 'w8-01', component: ClockHost },
+  { path: 'w9-03', component: CatalogStateDemo },
+  { path: 'w11-01', component: ReaderFormDemo },
+  { path: 'w11-03', component: ReaderSaveDemo },
+  { path: 'w13-01', component: InputStylesDemo },
   ...libraryRoutes,
 ];

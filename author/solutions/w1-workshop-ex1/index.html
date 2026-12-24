@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заявки · Служба поддержки</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong class="logo">Поддержка</strong>
+    <nav aria-label="Разделы">
+      <a href="#issues" aria-current="page">Заявки</a>
+      <a href="#new">Новая заявка</a>
+    </nav>
+  </header>
+
+  <main class="page">
+    <h1>Заявки команды</h1>
+
+    <form class="filters" role="search">
+      <div class="field">
+        <label for="query">Поиск по теме</label>
+        <input id="query" name="q" type="search">
+      </div>
+      <div class="field">
+        <label for="status">Статус</label>
+        <select id="status" name="status">
+          <option value="">Любой</option>
+          <option value="OPEN">Открыта</option>
+          <option value="DONE">Закрыта</option>
+        </select>
+      </div>
+      <button type="submit">Найти</button>
+    </form>
+
+    <ul class="issues" id="issues">
+      <li class="issue">
+        <h2><a href="#iss-1">Не приходит письмо</a></h2>
+        <span class="status open">Открыта</span>
+        <p>ISS-1 · срок 24.10.2026 · Анна</p>
+      </li>
+      <li class="issue">
+        <h2><a href="#iss-2">Ошибка в отчёте за третий квартал</a></h2>
+        <span class="status progress">В работе</span>
+        <p>ISS-2 · срок 26.10.2026 · Илья</p>
+      </li>
+      <li class="issue">
+        <h2><a href="#iss-3">Сбой NotificationRegistrationConfirmationQueue</a></h2>
+        <span class="status open">Открыта</span>
+        <p>ISS-3 · срок 27.10.2026 · без исполнителя</p>
+      </li>
+      <li class="issue">
+        <h2><a href="#iss-4">Новый сотрудник не видит раздел</a></h2>
+        <span class="status done">Закрыта</span>
+        <p>ISS-4 · срок 20.10.2026 · Мария</p>
+      </li>
+    </ul>
+
+    <aside class="new-issue" id="new" aria-labelledby="new-title">
+      <h2 id="new-title">Новая заявка</h2>
+      <form>
+        <div class="field">
+          <label for="title">Тема</label>
+          <input id="title" name="title" type="text" required>
+        </div>
+        <div class="field">
+          <label for="description">Описание</label>
+          <textarea id="description" name="description" rows="4"></textarea>
+        </div>
+        <fieldset>
+          <legend>Срочность</legend>
+          <label><input type="radio" name="priority" value="LOW"> Низкая</label>
+          <label><input type="radio" name="priority" value="MEDIUM" checked> Средняя</label>
+          <label><input type="radio" name="priority" value="HIGH"> Высокая</label>
+        </fieldset>
+        <button type="submit">Создать заявку</button>
+      </form>
+    </aside>
+  </main>
+</body>
+</html>

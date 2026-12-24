@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заявки · раскладка</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="toolbar">
+    <h1>Заявки</h1>
+    <div class="actions">
+      <button type="button">Обновить</button>
+      <button type="button">Новая заявка</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="filters" aria-label="Фильтры">
+      <label for="status">Статус</label>
+      <select id="status"><option>Все</option><option>Открытые</option></select>
+      <label for="search">Поиск</label>
+      <input id="search" type="search">
+    </aside>
+
+    <main class="cards">
+      <article class="card">
+        <h2>Не приходит письмо</h2>
+        <p>После регистрации заявки уведомление не появляется ни во входящих, ни в спаме. Повторяется у трёх сотрудников.</p>
+        <footer><span>ISS-1</span><a href="#iss-1">Открыть</a></footer>
+      </article>
+      <article class="card">
+        <h2>Ошибка в отчёте</h2>
+        <p>Сумма не совпадает.</p>
+        <footer><span>ISS-2</span><a href="#iss-2">Открыть</a></footer>
+      </article>
+      <article class="card">
+        <h2>Сбой NotificationRegistrationConfirmationQueue</h2>
+        <p>Очередь остановилась ночью.</p>
+        <footer><span>ISS-3</span><a href="#iss-3">Открыть</a></footer>
+      </article>
+      <article class="card">
+        <h2>Медленный поиск</h2>
+        <p>Список появляется через восемь секунд, если в запросе больше трёх слов.</p>
+        <footer><span>ISS-4</span><a href="#iss-4">Открыть</a></footer>
+      </article>
+      <article class="card">
+        <h2>Нет доступа</h2>
+        <p>Новый сотрудник не видит раздел.</p>
+        <footer><span>ISS-5</span><a href="#iss-5">Открыть</a></footer>
+      </article>
+    </main>
+  </div>
+</body>
+</html>

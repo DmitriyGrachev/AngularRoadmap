@@ -6,7 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import '@angular/compiler';
 import { validateCurriculum, validateReport } from '../shared/domain.ts';
 import { validateTraining } from '../shared/training.ts';
-import { runExercise } from './learn.mjs';
+import { inParallel, runExercise } from './learn.mjs';
 import { middleTargets } from './middle-targets.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -53,7 +53,7 @@ test('middle manifest is a complete, bounded and linked training contract', asyn
   }
 });
 
-for (const item of manifest) test(`${item.id}: starter fails, author passes, learner files remain intact`, async () => {
+test('starters fail, author solutions pass, learner files remain intact', async t => inParallel(manifest, item => t.test(item.id, async () => {
   const target = middleTargets[item.id], learner = join(root, item.workspacePath, target.solutionFile);
   const before = await readFile(learner, 'utf8');
   const starter = join(root, item.workspacePath, target.solutionFile.replace('solution.', 'starter.'));
@@ -68,7 +68,7 @@ for (const item of manifest) test(`${item.id}: starter fails, author passes, lea
   assert.equal(passed.report.checks.length, item.exercise.requiredCheckIds.length);
   assert.equal(await readFile(learner, 'utf8'), before);
   assert.equal(await readFile(starter, 'utf8'), starterBefore);
-});
+})));
 
 test('middle runner writes a valid JSON report with the registered check IDs', async () => {
   const temporary = await mkdtemp(join(root, '.middle-report-'));

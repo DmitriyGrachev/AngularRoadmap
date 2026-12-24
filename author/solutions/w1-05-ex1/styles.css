@@ -1,0 +1,33 @@
+:root {
+  color-scheme: light;
+  --page: #f2f5f7; --surface: #ffffff; --hover: #e6eef3;
+  --text: #1b2733; --line: #90a1ac; --focus: #c26a00;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #11191f; --surface: #1c2830; --hover: #2b3b46;
+  --text: #e8eef2; --line: #6b7f8c; --focus: #ffb454;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--page); }
+button, summary { font: inherit; padding: 7px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--text); background: var(--surface); cursor: pointer; }
+summary { display: inline-block; }
+
+/* Слой 2 выше слоя меню: открытое меню уходит под шапку при прокрутке. */
+.topbar { position: sticky; top: 0; z-index: 2; display: flex; gap: 16px; align-items: center; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar strong { margin-right: auto; font-size: 1.2rem; }
+
+.list { display: grid; gap: 16px; max-width: 640px; margin: 0 auto; padding: 24px; }
+.card { padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.card h2 { margin: 0 0 8px; font-size: 1.1rem; }
+
+.menu { position: relative; }
+.menu-panel { position: absolute; top: calc(100% + 4px); left: 0; z-index: 1; display: grid; gap: 4px; min-width: 200px; padding: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; }
+
+.bell { position: relative; }
+.badge { position: absolute; top: -9px; right: -9px; padding: 1px 7px; border-radius: 10px; font-size: .75rem; color: #ffffff; background: #b3261e; }
+
+button:hover:not(:disabled), summary:hover { background: var(--hover); }
+button:disabled { opacity: .55; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }

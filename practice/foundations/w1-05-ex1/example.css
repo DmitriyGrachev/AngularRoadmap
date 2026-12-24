@@ -1,0 +1,22 @@
+:root { --accent: #0b6b8f; --soft: #e3eff5; }
+* { box-sizing: border-box; }
+body { max-width: 640px; margin: 0 auto; padding: 24px; font: 16px/1.5 system-ui, sans-serif; color: #1b2733; }
+h2 { font-size: 1.1rem; margin: 28px 0 12px; }
+
+/* 1. Метка ищет ближайшего предка с position, отличным от static. */
+.outer { position: relative; padding: 16px; border: 2px solid var(--accent); }
+.inner { margin-top: 12px; padding: 24px 16px; background: var(--soft); }
+.mark { position: absolute; top: 0; right: 0; padding: 0 8px; background: var(--accent); color: #fff; }
+
+/* 2. У обеих карточек свой слой: 9999 сравнивается только внутри первой. */
+.stack { position: relative; z-index: 1; padding: 16px; margin-bottom: 8px; border: 1px solid #90a1ac; background: #fff; }
+.popup { position: absolute; top: 40px; left: 24px; z-index: 9999; padding: 10px 14px; background: #ffe9b8; }
+
+/* 3. Правила для состояний. */
+.choice { display: block; margin-bottom: 14px; }
+.choice:has(input:checked) { font-weight: 700; }
+button { padding: 8px 14px; font: inherit; border: 1px solid var(--accent); border-radius: 6px; background: #fff; transition: background-color .2s; }
+button:hover:not(:disabled) { background: var(--soft); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+:focus-visible { outline: 3px solid #c26a00; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }

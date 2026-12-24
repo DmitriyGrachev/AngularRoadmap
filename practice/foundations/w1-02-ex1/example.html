@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дежурства · Служба поддержки</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <p class="logo">Служба поддержки</p>
+    <nav aria-label="Разделы">
+      <a href="#schedule">Дежурства</a>
+      <a href="#request">Замена</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>График дежурств</h1>
+
+    <table id="schedule">
+      <caption>Дежурства на этой неделе</caption>
+      <thead>
+        <tr><th scope="col">День</th><th scope="col">Дежурный</th><th scope="col">Часы</th></tr>
+      </thead>
+      <tbody>
+        <tr><th scope="row">Понедельник</th><td>Анна</td><td>8</td></tr>
+        <tr><th scope="row">Вторник</th><td>Илья</td><td>6</td></tr>
+      </tbody>
+    </table>
+
+    <h2 id="request">Попросить замену</h2>
+    <form>
+      <label for="colleague">Кто заменит</label>
+      <select id="colleague" name="colleague" required>
+        <option value="">Выберите коллегу</option>
+        <option value="anna">Анна</option>
+        <option value="ilya">Илья</option>
+      </select>
+
+      <label for="reason">Причина</label>
+      <textarea id="reason" name="reason" rows="3" aria-describedby="reason-hint"></textarea>
+      <p id="reason-hint" class="hint">Одного предложения достаточно.</p>
+
+      <fieldset>
+        <legend>Когда вернётесь</legend>
+        <label><input type="radio" name="return" value="today" checked> Сегодня</label>
+        <label><input type="radio" name="return" value="tomorrow"> Завтра</label>
+      </fieldset>
+
+      <label><input type="checkbox" name="notify" value="yes"> Сообщить команде</label>
+
+      <button type="submit">Отправить просьбу</button>
+    </form>
+  </main>
+
+  <footer><p>Учебный проект</p></footer>
+</body>
+</html>

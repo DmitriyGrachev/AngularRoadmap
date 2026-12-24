@@ -8,8 +8,8 @@ import { validateContent } from './content.mjs';
 
 export const curriculum = () => ({ schemaVersion: 1, lessons: [
   { id: 'w1-01', week: 1, order: 1, title: 'Основы', minutes: 120, contentPath: 'content/lessons/w1-01.md', prerequisites: [], readiness: 'ready', exerciseIds: ['w1-01-ex1'] },
-  { id: 'w1-02', week: 1, order: 2, title: 'Продолжение', minutes: 120, contentPath: 'content/lessons/w1-02.md', prerequisites: ['w1-01'], readiness: 'planned', exerciseIds: [] },
-], exercises: [{ id: 'w1-01-ex1', lessonId: 'w1-01', assessmentRevision: 2, mode: 'automated', workspacePath: 'practice/foundations/w1-01-ex1', editablePaths: ['solution.mjs'], requiredCheckIds: ['one', 'two'], targetKey: 'foundations-w1-04' }] });
+  { id: 'w1-03', week: 1, order: 2, title: 'Продолжение', minutes: 120, contentPath: 'content/lessons/w1-03.md', prerequisites: ['w1-01'], readiness: 'planned', exerciseIds: [] },
+], exercises: [{ id: 'w1-01-ex1', lessonId: 'w1-01', assessmentRevision: 2, mode: 'automated', workspacePath: 'practice/foundations/w1-01-ex1', editablePaths: ['solution.mjs'], requiredCheckIds: ['one', 'two'], targetKey: 'foundations-w2-03' }] });
 export const report = () => ({ schemaVersion: 1, runId: '00000000-0000-4000-8000-000000000001', exerciseId: 'w1-01-ex1', assessmentRevision: 2, finishedAt: '2026-10-20T12:00:00.000Z', outcome: 'passed', checks: [{ id: 'one', status: 'passed', message: 'Первое условие' }, { id: 'two', status: 'passed', message: 'Второе условие' }] });
 
 test('valid catalogue accepts missing planned body and rejects duplicate IDs', () => {
@@ -20,7 +20,7 @@ test('valid catalogue accepts missing planned body and rejects duplicate IDs', (
 test('unknown prerequisites and cycles cannot enter the catalogue', () => {
   const value = curriculum(); value.lessons[0].prerequisites = ['missing'];
   assert.equal(validateCurriculum(value).ok, false);
-  value.lessons[0].prerequisites = ['w1-02'];
+  value.lessons[0].prerequisites = ['w1-03'];
   assert.equal(validateCurriculum(value).ok, false);
 });
 test('invalid paths, unknown targets and empty automated checks are rejected', () => {
@@ -49,10 +49,10 @@ test('progress keeps old revisions historical and rejects future revisions or in
 });
 test('merge deduplicates attempts and preserves unrelated records without mutating inputs', () => {
   const local = emptyProgress(); local.lessonRecords['w1-01'] = { readAt: '2026-10-20T10:00:00Z' }; local.attempts.push(report());
-  const incoming = emptyProgress(); incoming.lessonRecords['w1-02'] = { startedAt: '2026-10-20T11:00:00Z' }; incoming.attempts.push(report());
+  const incoming = emptyProgress(); incoming.lessonRecords['w1-03'] = { startedAt: '2026-10-20T11:00:00Z' }; incoming.attempts.push(report());
   const result = mergeProgress(local, incoming);
   assert.equal(Object.keys(result.snapshot.lessonRecords).length, 2); assert.equal(result.snapshot.attempts.length, 1); assert.equal(result.conflicts.length, 0);
-  assert.equal(local.lessonRecords['w1-02'], undefined);
+  assert.equal(local.lessonRecords['w1-03'], undefined);
 });
 test('conflicting manual records remain local and conflicting attempt IDs are rejected', () => {
   const local = emptyProgress(), incoming = emptyProgress();
@@ -70,9 +70,9 @@ test('explicit cleared mastery survives stale backup import as a visible conflic
 });
 test('recommendation resumes started lesson then chooses ready eligible content', () => {
   const value = curriculum(), progress = emptyProgress(); assert.equal(recommendNext(value, progress)?.id, 'w1-01');
-  value.lessons[1].readiness = 'ready'; progress.lessonRecords['w1-02'] = { startedAt: '2026-10-20T11:00:00Z' };
-  assert.equal(recommendNext(value, progress)?.id, 'w1-02');
-  progress.lessonRecords['w1-01'] = { masteredAt: '2026-10-20T12:00:00Z' }; progress.lessonRecords['w1-02'].masteredAt = '2026-10-20T12:00:00Z';
+  value.lessons[1].readiness = 'ready'; progress.lessonRecords['w1-03'] = { startedAt: '2026-10-20T11:00:00Z' };
+  assert.equal(recommendNext(value, progress)?.id, 'w1-03');
+  progress.lessonRecords['w1-01'] = { masteredAt: '2026-10-20T12:00:00Z' }; progress.lessonRecords['w1-03'].masteredAt = '2026-10-20T12:00:00Z';
   assert.equal(recommendNext(value, progress), null); value.lessons.forEach(l => l.readiness = 'planned'); assert.equal(recommendNext(value, emptyProgress()), null);
 });
 test('failed recall returns an already mastered lesson to the next session', () => {
@@ -98,7 +98,7 @@ test('content validates ready files and links while allowing future lesson bodie
   try {
     const value = curriculum(); await mkdir(join(root, 'content/lessons'), { recursive: true }); await mkdir(join(root, value.exercises[0].workspacePath), { recursive: true }); await writeFile(join(root, value.exercises[0].workspacePath, 'solution.mjs'), '');
     assert.equal((await validateContent(value, root)).ok, false);
-    await writeFile(join(root, value.lessons[0].contentPath), '# Урок\n[будущее](w1-02.md)'); assert.equal((await validateContent(value, root)).ok, true);
+    await writeFile(join(root, value.lessons[0].contentPath), '# Урок\n[будущее](w1-03.md)'); assert.equal((await validateContent(value, root)).ok, true);
     await writeFile(join(root, value.lessons[0].contentPath), '# Урок\n[потеряно](missing.md)'); assert.equal((await validateContent(value, root)).ok, false);
   } finally { await rm(root, { recursive: true, force: true }); }
 });

@@ -39,7 +39,7 @@ import { emptyProgress, mergeProgress, validateProgress, validateReport, type Le
       }
     </section>
     <section class="attempt-section"><h2>История проверок</h2><p class="muted">Отчёт относится к коду на момент запуска. После изменения решения запусти проверку снова.</p>
-      @if (!attempts().length) { <div class="empty-inline"><app-icon name="code" /><div><h3>Первая попытка ещё впереди</h3><p>В уроках с автоматической проверкой есть команда запуска. Импортируй полученный JSON, и результат появится здесь.</p><a class="text-link" routerLink="/lessons/w1-04">Открыть первое упражнение <app-icon name="arrow" /></a></div></div> }
+      @if (!attempts().length) { <div class="empty-inline"><app-icon name="code" /><div><h3>Первая попытка ещё впереди</h3><p>В уроках с автоматической проверкой есть команда запуска. Импортируй полученный JSON, и результат появится здесь.</p><a class="text-link" routerLink="/lessons/w2-03">Открыть первое упражнение <app-icon name="arrow" /></a></div></div> }
       @for (attempt of attempts(); track attempt.runId) {
         <details class="attempt panel"><summary><div><strong>{{ course.title(lessonFor(attempt.exerciseId)) }}</strong><span class="small muted">{{ attempt.finishedAt | date:'dd.MM.yyyy, HH:mm' }} · {{ attempt.exerciseId }} · редакция {{ attempt.assessmentRevision }}</span></div><span class="result-label" [class.passed]="attempt.outcome === 'passed'">{{ outcome(attempt.outcome) }}</span></summary>
           @if (historical(attempt.exerciseId, attempt.assessmentRevision)) { <p class="notice">Исторический результат: условия задания с тех пор изменились.</p> }

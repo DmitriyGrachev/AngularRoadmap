@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Проверка состояний</title></head>
+<body>
+<script type="module">
+import { checkLayout } from '../layout-checker.js';
+
+const channels = value => (value.match(/[\d.]+/g) ?? []).map(Number);
+const luminance = ([red, green, blue]) => [red, green, blue].map(part => part / 255).map(part => part <= .04045 ? part / 12.92 : ((part + .055) / 1.055) ** 2.4).reduce((sum, part, index) => sum + part * [.2126, .7152, .0722][index], 0);
+const contrast = (a, b) => { const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y); return (high + .05) / (low + .05); };
+const inside = (view, x, y, selector) => view.doc.elementFromPoint(x, y)?.closest(selector);
+const theme = async (view, value) => { view.doc.documentElement.dataset.theme = value; await view.settle(); };
+
+checkLayout({
+  title: 'Положение, состояния и тема, урок w1-05', height: 520,
+  checks: [
+    { name: 'Шапка остаётся на месте при прокрутке', width: 700, async run(view) {
+      view.win.scrollTo(0, 200); await view.settle();
+      const bar = view.rect('.topbar'), covered = inside(view, 300, bar.top + bar.height / 2, '.topbar');
+      view.win.scrollTo(0, 0); await view.settle();
+      view.ok(view.near(bar.top, 0), `После прокрутки верх шапки должен быть на 0 px, сейчас ${Math.round(bar.top)}.`);
+      view.ok(covered, 'Карточки проходят поверх шапки: подумайте о фоне и о слое.');
+      const first = view.rect('.card').top;
+      view.ok(first >= view.rect('.topbar').bottom, 'В начале страницы шапка закрывает первую карточку: такое положение не оставляет ей места.');
+    } },
+    { name: 'Меню открывается поверх и не двигает список', width: 700, async run(view) {
+      const menu = view.one('.menu'), second = view.all('.card')[1];
+      menu.open = false; await view.settle(); const before = view.rect(second).top;
+      menu.open = true; await view.settle();
+      const after = view.rect(second).top, panel = view.rect('.menu-panel'), summary = view.rect('.menu summary');
+      const points = [[panel.left + 12, panel.bottom - 6], [panel.right - 12, panel.bottom - 6]].map(([x, y]) => inside(view, x, y, '.menu-panel'));
+      menu.open = false; await view.settle();
+      view.ok(view.near(before, after), `При открытии меню следующая карточка сдвинулась на ${Math.round(after - before)} px.`);
+      view.ok(panel.top >= summary.bottom - 2 && panel.top - summary.bottom < 24 && view.near(panel.left, summary.left, 12), 'Меню должно открываться сразу под кнопкой «Действия» своей карточки.');
+      view.ok(points.every(Boolean), 'Следующая карточка закрывает часть меню: меню нужен слой выше.');
+    } },
+    { name: 'Открытое меню уходит под шапку', width: 700, async run(view) {
+      const menu = view.one('.menu'); menu.open = true; await view.settle();
+      const bar = view.rect('.topbar'), panel = view.rect('.menu-panel');
+      view.win.scrollTo(0, panel.top - bar.height / 2); await view.settle();
+      const moved = view.rect('.menu-panel'), top = inside(view, moved.left + 20, view.rect('.topbar').bottom - 8, '.topbar');
+      menu.open = false; view.win.scrollTo(0, 0); await view.settle();
+      view.ok(view.css('.menu-panel', 'position') === 'absolute' && top, 'При прокрутке меню рисуется поверх шапки. Слой шапки должен быть выше слоя меню.');
+    } },
+    { name: 'Счётчик на углу кнопки', width: 700, run(view) {
+      const bell = view.rect('.bell'), badge = view.rect('.badge');
+      view.ok(view.css('.badge', 'position') === 'absolute', 'Счётчик не должен занимать место внутри кнопки.');
+      view.ok(Math.abs((badge.left + badge.right) / 2 - bell.right) <= 14 && Math.abs((badge.top + badge.bottom) / 2 - bell.top) <= 14, 'Центр счётчика должен быть у правого верхнего угла кнопки «Уведомления».');
+    } },
+    { name: 'Тёмная тема задана переменными', width: 700, async run(view) {
+      const colors = () => ['body', '.card', '.topbar'].map(selector => view.css(selector, 'background-color'));
+      await theme(view, 'light'); const light = colors(), text = view.css('body', 'color');
+      await theme(view, 'dark'); const dark = colors(), darkText = view.css('body', 'color');
+      const background = channels(view.css('.card', 'background-color'));
+      await theme(view, 'light');
+      view.ok(light.every((value, index) => value !== dark[index]) && text !== darkText, 'Для data-theme="dark" должны меняться фон страницы, карточки, шапки и цвет текста.');
+      view.ok(luminance(background) < .2, 'В тёмной теме фон карточки должен быть тёмным.');
+      const uses = view.rules().filter(rule => /var\(--/.test(rule.cssText)).length;
+      view.ok(uses >= 4, `Используйте переменные в самих правилах: var(--имя). Сейчас таких правил ${uses}.`);
+    } },
+    { name: 'Текст читается в обеих темах', width: 700, async run(view) {
+      const problems = [];
+      for (const [name, label] of [['light', 'светлой'], ['dark', 'тёмной']]) {
+        await theme(view, name);
+        for (const selector of ['.card p', '.menu summary', '.theme']) {
+          let node = view.one(selector); const color = channels(view.win.getComputedStyle(node).color);
+          while (node && channels(view.win.getComputedStyle(node).backgroundColor)[3] === 0) node = node.parentElement;
+          const value = contrast(color, channels(view.win.getComputedStyle(node ?? view.doc.body).backgroundColor));
+          if (value < 4.5) problems.push(`${selector} в ${label} теме: ${value.toFixed(1)}`);
+        }
+      }
+      await theme(view, 'light');
+      view.ok(!problems.length, `Контраст текста и фона должен быть не ниже 4.5. ${problems.join('; ')}.`);
+    } },
+    { name: 'Видны фокус, наведение и отключённая кнопка', width: 700, run(view) {
+      const rules = view.rules().filter(rule => rule.selectorText);
+      const focus = rules.find(rule => rule.selectorText.includes(':focus-visible'));
+      view.ok(focus && focus.style.outlineStyle !== 'none' && (parseFloat(focus.style.outlineWidth) >= 2 || /[2-9]px/.test(focus.style.outline)), 'Добавьте правило :focus-visible с outline толщиной от 2 px.');
+      view.ok(!rules.some(rule => /:focus(?!-)/.test(rule.selectorText) && /none|0/.test(rule.style.outline)), 'Правило outline: none у :focus убирает рамку, по которой ориентируются с клавиатуры.');
+      view.ok(rules.some(rule => rule.selectorText.includes(':hover')), 'Добавьте правило :hover: кнопка должна отвечать на наведение.');
+      const [active, , disabled] = view.all('.menu-panel button');
+      const look = node => ['color', 'background-color', 'opacity', 'border-color'].map(property => view.css(node, property)).join();
+      view.ok(look(active) !== look(disabled), 'Отключённая кнопка «Удалить» должна выглядеть иначе, чем остальные.');
+      view.ok(view.css(disabled, 'cursor') !== 'pointer', 'Над отключённой кнопкой курсор не должен обещать нажатие.');
+    } },
+  ],
+});
+</script>
+</body>
+</html>

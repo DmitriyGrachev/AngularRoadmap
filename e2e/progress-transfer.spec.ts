@@ -14,7 +14,7 @@ test.beforeAll(async () => {
   const solutionPath = join(directory, 'incorrect.mjs');
   try {
     await writeFile(solutionPath, 'export const filterIssues = () => []; export const labelIssues = () => [];');
-    ({ report: failedReport } = await runExercise('w1-04-ex1', { solutionPath, writeReport: false }));
+    ({ report: failedReport } = await runExercise('w2-03-ex1', { solutionPath, writeReport: false }));
   } finally {
     await unlink(solutionPath);
     await rmdir(directory);
@@ -51,7 +51,7 @@ test('real reports deduplicate, latest failure remains visible and an export tra
   await confirmImport(page);
   await expect(page.getByTestId('passed-count')).toHaveText('1');
 
-  await page.goto('/lessons/w1-04');
+  await page.goto('/lessons/w2-03');
   await expect(page.getByText('Последняя проверка: пройдена', { exact: false })).toBeVisible();
   await page.goto('/progress');
   await previewImport(page, passedReport);
@@ -65,7 +65,7 @@ test('real reports deduplicate, latest failure remains visible and an export tra
   await expect(page.locator('.attempt-section .attempt').first()).toContainText('Есть ошибки');
   await expect(page.locator('.attempt-section .attempt').last()).toContainText('Проверки пройдены');
 
-  await page.goto('/lessons/w1-04');
+  await page.goto('/lessons/w2-03');
   await expect(page.getByText('Последняя проверка: есть ошибки', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Отметить прочитанным' }).click();
   await page.getByLabel('Как получилось выполнить практику?').selectOption('independent');
@@ -89,7 +89,7 @@ test('real reports deduplicate, latest failure remains visible and an export tra
     await expect(fresh.locator('.attempt-section .attempt')).toHaveCount(2);
     await fresh.reload();
     await expect(fresh.getByTestId('read-count')).toHaveText('1');
-    await fresh.goto(new URL('/lessons/w1-04', page.url()).href);
+    await fresh.goto(new URL('/lessons/w2-03', page.url()).href);
     await expect(fresh.getByText('Последняя проверка: есть ошибки', { exact: false })).toBeVisible();
     await expect(fresh.getByLabel('Могу объяснить и повторить самостоятельно')).toBeChecked();
   } finally { await freshContext.close(); }
@@ -106,7 +106,7 @@ test('a cleared mastery conflict shows dates and reviews before replacing the ch
     practiceMode: 'independent', reviews: [{ at: '2026-10-03T13:00:00Z', result: 'remembered' }]
   };
   await page.goto('/progress');
-  await previewImport(page, { schemaVersion: 1, lessonRecords: { 'w1-01': localRecord, 'w1-02': unrelated }, attempts: [] });
+  await previewImport(page, { schemaVersion: 1, lessonRecords: { 'w1-01': localRecord, 'w1-03': unrelated }, attempts: [] });
   await confirmImport(page);
   await previewImport(page, { schemaVersion: 1, lessonRecords: { 'w1-01': incomingRecord }, attempts: [] });
   const comparison = page.locator('.conflict-values');
@@ -122,7 +122,7 @@ test('a cleared mastery conflict shows dates and reviews before replacing the ch
   await confirmImport(page);
   const snapshot = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), storageKey);
   expect(snapshot.lessonRecords['w1-01']).toEqual(incomingRecord);
-  expect(snapshot.lessonRecords['w1-02']).toEqual(unrelated);
+  expect(snapshot.lessonRecords['w1-03']).toEqual(unrelated);
   await page.reload();
   await expect(page.getByTestId('mastered-count')).toHaveText('1');
 });

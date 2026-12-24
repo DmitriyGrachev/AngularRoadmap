@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { describe, expect, it } from 'vitest';
 import { BookApi } from './book-api';
 
-describe('BookApi из w4-02', () => {
+describe('BookApi из w9-02', () => {
   it('не отправляет до подписки, каждая подписка независима', () => {
     TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
     const api = TestBed.inject(BookApi);

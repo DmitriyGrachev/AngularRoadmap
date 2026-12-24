@@ -16,9 +16,9 @@ test('training catalogue filters by type and lesson and restores URL navigation'
   await expect(page.getByRole('heading', { name: 'Ничего не найдено' })).toBeVisible();
   await page.getByRole('button', { name: 'Сбросить фильтры' }).click();
   await expect(page.locator('.training-card')).toHaveCount(54);
-  await page.getByRole('combobox', { name: 'После урока', exact: true }).selectOption('w3-03');
+  await page.getByRole('combobox', { name: 'После урока', exact: true }).selectOption('w6-04');
   await expect(page.locator('.training-card').first()).toBeVisible();
-  await expect(page.locator('.training-card-footer').first()).toContainText('w3-03');
+  await expect(page.locator('.training-card-footer').first()).toContainText('w6-04');
   await page.goBack();
   await expect(page.locator('.training-card')).toHaveCount(54);
   expect(errors).toEqual([]);

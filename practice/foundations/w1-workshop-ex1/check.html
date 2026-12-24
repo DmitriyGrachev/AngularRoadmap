@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Проверка практикума</title></head>
+<body>
+<script type="module">
+import { checkLayout } from '../layout-checker.js';
+
+const channels = value => (value.match(/[\d.]+/g) ?? []).map(Number);
+const luminance = ([red, green, blue]) => [red, green, blue].map(part => part / 255).map(part => part <= .04045 ? part / 12.92 : ((part + .055) / 1.055) ** 2.4).reduce((sum, part, index) => sum + part * [.2126, .7152, .0722][index], 0);
+const contrast = (a, b) => { const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y); return (high + .05) / (low + .05); };
+const clean = node => node.textContent.replace(/\s+/g, ' ').trim();
+
+checkLayout({
+  title: 'Экран заявок, практикум недели 1',
+  checks: [
+    { name: 'Смысловая разметка', width: 1200, run(view) {
+      view.one('body > header nav a[href]'); view.one('main');
+      view.ok(view.all('h1').length === 1, 'Нужен один заголовок h1.');
+      view.ok(view.all('.issues li.issue, li.issue').length >= 4, 'Заявки — это список ul.issues, в нём четыре li.issue.');
+      view.ok(view.all('.issue').every(item => item.querySelector('h2') && item.querySelector('a[href]')), 'Тема каждой заявки — заголовок h2 со ссылкой.');
+      view.one('form.filters'); view.one('.new-issue form'); view.one('.new-issue h2');
+      const title = view.doc.title.trim(); view.ok(title.length > 5 && title !== 'Новая страница', 'Дайте вкладке понятное название.');
+    } },
+    { name: 'Поля подписаны и имеют имена', width: 1200, run(view) {
+      const fields = view.all('input, select, textarea');
+      view.ok(fields.length >= 7, `По макету на экране 7 элементов ввода, найдено ${fields.length}.`);
+      for (const field of fields) view.ok(field.name && [...(field.labels ?? [])].some(clean), `Полю ${field.name || field.type} нужны name и подпись label.`);
+      view.ok(view.one('.new-issue form').querySelector('[required]'), 'Тема новой заявки обязательна.');
+      view.ok(view.one('.new-issue fieldset legend') && new Set(view.all('.new-issue [type="radio"]').map(item => item.name)).size === 1, 'Срочность — одна группа переключателей с legend.');
+      view.ok(view.all('form').every(form => [...form.querySelectorAll('button')].some(button => button.type === 'submit')), 'У каждой формы есть кнопка отправки.');
+    } },
+    { name: 'Список и форма рядом', width: 1200, run(view) {
+      const list = view.rect('.issues'), form = view.rect('.new-issue');
+      view.ok(form.left >= list.right + 8, 'Форма новой заявки стоит справа от списка.');
+      view.ok(form.width >= 280 && form.width <= 380, `Ширина формы по макету около 320 px, сейчас ${Math.round(form.width)}.`);
+      view.ok(list.width > form.width * 1.5, 'Список занимает основную часть экрана.');
+      view.ok(view.near(list.top, form.top, 4), 'Верхние края списка и формы совпадают.');
+    } },
+    { name: 'Фильтры в одну строку, кнопка у нижнего края полей', width: 1200, run(view) {
+      const [query, status] = view.all('.filters input, .filters select').map(field => view.rect(field)), button = view.rect('.filters button');
+      view.ok(view.near(query.top, status.top, 3) && status.left > query.left, 'Поиск и статус стоят на одной линии.');
+      view.ok(button.left > status.left && view.near(button.bottom, status.bottom, 6), 'Кнопка «Найти» стоит справа и выровнена по нижнему краю полей.');
+    } },
+    { name: 'Порядок на телефоне', width: 360, run(view) {
+      const [filters, list, form] = ['.filters', '.issues', '.new-issue'].map(selector => view.rect(selector));
+      view.ok(filters.bottom <= list.top && list.bottom <= form.top, 'Сверху вниз: фильтры, список, новая заявка.');
+      view.ok(form.top - list.bottom >= 8, 'Между списком и формой нужен промежуток.');
+    } },
+    { name: 'Ничего не выходит за край', width: 320, run(view) {
+      view.noOverflow();
+      for (const selector of ['html', 'body', 'main', '.issues', '.issue']) view.ok(!/hidden|clip/.test(view.css(selector, 'overflow-x')), `У ${selector} содержимое спрятано через overflow. Исправьте причину переполнения.`);
+      for (const heading of view.all('.issue h2')) view.ok(heading.scrollWidth <= heading.clientWidth + 1, `Тема «${clean(heading)}» выходит за край.`);
+    } },
+    { name: 'Шапка остаётся при прокрутке', width: 360, async run(view) {
+      view.win.scrollTo(0, 300); await view.settle(); const top = view.rect('body > header').top; view.win.scrollTo(0, 0); await view.settle();
+      view.ok(view.near(top, 0), 'После прокрутки шапка должна остаться у верхнего края.');
+    } },
+    { name: 'Статус понятен без цвета и читается', width: 1200, run(view) {
+      const marks = view.all('.issue .status');
+      view.ok(marks.length >= 4 && marks.every(clean), 'У каждой заявки есть элемент .status с текстом.');
+      const looks = new Set(marks.map(mark => view.css(mark, 'background-color') + view.css(mark, 'color')));
+      view.ok(looks.size >= 3, 'Три разных статуса должны выглядеть по-разному.');
+      for (const mark of marks) { const value = contrast(channels(view.css(mark, 'color')), channels(view.css(mark, 'background-color'))); view.ok(channels(view.css(mark, 'background-color'))[3] !== 0 && value >= 4.5, `Контраст статуса «${clean(mark)}» — ${value.toFixed(1)}, нужен фон и не меньше 4.5.`); }
+    } },
+    { name: 'Цвета в переменных, фокус виден', width: 1200, run(view) {
+      const rules = view.rules().filter(rule => rule.selectorText);
+      view.ok(rules.filter(rule => /var\(--/.test(rule.cssText)).length >= 4, 'Вынесите повторяющиеся цвета в переменные и используйте их через var().');
+      view.ok(rules.some(rule => rule.selectorText.includes(':focus-visible') && rule.style.outline), 'Добавьте заметную рамку для :focus-visible.');
+    } },
+  ],
+});
+</script>
+</body>
+</html>

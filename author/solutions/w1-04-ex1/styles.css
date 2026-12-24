@@ -1,0 +1,25 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px 24px; font: 16px/1.5 system-ui, sans-serif; color: #1b2733; background: #f2f5f7; }
+h1 { margin: 0; font-size: 1.6rem; }
+button, select, input { font: inherit; padding: 8px 12px; }
+.filters { padding: 16px; background: #fff; border: 1px solid #d3dce2; border-radius: 8px; }
+.filters select, .filters input { display: block; width: 100%; margin: 4px 0 14px; }
+.card { padding: 16px; background: #fff; border: 1px solid #d3dce2; border-radius: 8px; }
+.card h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.card p { margin: 0 0 14px; }
+
+/* ---------- Раскладка ---------- */
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Основа — одна колонка. Вторая появляется только там, где для неё есть место. */
+.layout { display: grid; gap: 24px; }
+@media (min-width: 900px) {
+  .layout { grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
+}
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+
+.card { display: flex; flex-direction: column; overflow-wrap: anywhere; }
+.card footer { display: flex; justify-content: space-between; gap: 12px; margin-top: auto; }

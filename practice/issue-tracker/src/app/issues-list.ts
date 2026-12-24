@@ -9,9 +9,9 @@ import { IssueService } from './issue.service';
 ` })
 export class IssuesList {
   readonly api = inject(IssueService);
-  // TODO w3-02: выделите карточку с input/output; не меняйте данные внутри карточки.
-  // TODO w3-03: signal фильтра и computed видимого списка/счётчика.
-  // TODO w3-05: сохраняйте фильтр в query parameters.
+  // TODO w6-03: выделите карточку с input/output; не меняйте данные внутри карточки.
+  // TODO w6-04: signal фильтра и computed видимого списка/счётчика.
+  // TODO w8-03: сохраняйте фильтр в query parameters.
   // TODO w4: отменяйте старый поиск через switchMap; различайте четыре состояния.
   // TODO w6: priority в API/URL; сброс фильтров должен также возвращать страницу 0.
 }

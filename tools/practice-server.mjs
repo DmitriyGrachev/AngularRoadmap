@@ -1,4 +1,4 @@
-import { createServer } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
 import { readFile, readdir, realpath, stat } from 'node:fs/promises';
 import { dirname, extname, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -7,13 +7,29 @@ const escape = value => value.replace(/[&<>"']/g, character => ({ '&': '&amp;', 
 const types = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.txt': 'text/plain', '.ts': 'text/plain', '.md': 'text/plain' };
 const inside = (root, path) => { const rel = relative(root, path); return rel !== '..' && !rel.startsWith(`..${sep}`) && !rel.includes(':'); };
 
-export async function createPracticeServer(directory) {
+/** Sends /api calls to the Java API, so a page and its API share one origin, as behind a production proxy. */
+function forward(request, response, port) {
+  const upstream = httpRequest({ host: '127.0.0.1', port, method: request.method, path: request.url, headers: { ...request.headers, host: `127.0.0.1:${port}` } }, answer => {
+    response.writeHead(answer.statusCode ?? 502, answer.headers); answer.pipe(response);
+  });
+  upstream.on('error', () => {
+    if (response.headersSent) { response.destroy(); return; }
+    response.writeHead(502, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    response.end(JSON.stringify({ message: 'Java API не отвечает. Запустите в отдельном терминале: npm.cmd run practice:api', fieldErrors: {} }));
+  });
+  response.on('close', () => { if (!response.writableEnded) upstream.destroy(); });
+  request.pipe(upstream);
+}
+
+export async function createPracticeServer(directory, { apiPort = 8080 } = {}) {
   const root = await realpath(directory);
   return createServer(async (request, response) => {
+    if (/^\/api(\/|\?|$)/.test(request.url)) { forward(request, response, apiPort); return; }
     const send = (status, body, type = 'text/plain') => {
       response.writeHead(status, { 'Content-Type': `${type}; charset=utf-8`, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
       response.end(request.method === 'HEAD' ? undefined : body);
     };
+    if (request.url === '/favicon.ico') { response.writeHead(204, { 'Cache-Control': 'max-age=86400' }); response.end(); return; }
     if (!['GET', 'HEAD'].includes(request.method)) { send(405, 'Поддерживаются только GET и HEAD.'); return; }
     let urlPath;
     try { urlPath = decodeURIComponent(new URL(request.url, 'http://localhost').pathname); }

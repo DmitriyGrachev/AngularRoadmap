@@ -1,0 +1,27 @@
+/* Внешний вид готов. Ваша задача — раскладка: раздел в конце файла. */
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px 24px; font: 16px/1.5 system-ui, sans-serif; color: #1b2733; background: #f2f5f7; }
+h1 { margin: 0; font-size: 1.6rem; }
+button, select, input { font: inherit; padding: 8px 12px; }
+.filters { padding: 16px; background: #fff; border: 1px solid #d3dce2; border-radius: 8px; }
+.filters select, .filters input { display: block; width: 100%; margin: 4px 0 14px; }
+.card { padding: 16px; background: #fff; border: 1px solid #d3dce2; border-radius: 8px; }
+.card h2 { margin: 0 0 8px; font-size: 1.1rem; }
+.card p { margin: 0 0 14px; }
+
+/* ---------- Раскладка ---------- */
+
+/* TODO 1. Панель: заголовок слева, кнопки справа; на узком экране — перенос. */
+.toolbar { margin-bottom: 20px; }
+
+/* TODO 2. Телефон — основа: фильтры над карточками, одна колонка.
+   От 900 px: фильтры 240 px слева, карточки занимают остальное место. */
+.layout { }
+
+/* TODO 3. Карточки: столько колонок, сколько помещается, каждая не уже 240 px. */
+.cards { }
+
+/* TODO 4. Нижняя строка карточки прижата к низу: номер слева, ссылка справа. */
+.card { }
+
+/* TODO 5. Длинное слово не выходит за край карточки. */

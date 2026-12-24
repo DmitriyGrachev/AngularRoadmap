@@ -1,0 +1,46 @@
+:root {
+  --page: #f2f5f7; --surface: #ffffff; --text: #1b2733; --muted: #52636f;
+  --line: #cfd9e0; --accent: #0b6b8f; --focus: #c26a00;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--text); background: var(--page); }
+a { color: var(--accent); }
+h1 { margin: 0; font-size: 1.7rem; }
+h2 { margin: 0; font-size: 1.1rem; }
+
+.topbar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: 12px 24px; background: var(--surface); border-bottom: 1px solid var(--line); }
+.topbar nav { display: flex; gap: 18px; }
+.topbar [aria-current="page"] { color: var(--text); font-weight: 600; text-decoration: none; border-bottom: 2px solid var(--accent); }
+
+.page { display: grid; gap: 20px; max-width: 1180px; margin: 0 auto; padding: 24px; }
+
+.field { display: grid; gap: 4px; }
+label, legend { font-weight: 600; }
+input:not([type="radio"]), select, textarea { width: 100%; padding: 8px 10px; border: 1px solid #7d8f9b; border-radius: 6px; font: inherit; background: var(--surface); color: inherit; }
+button { padding: 9px 18px; border: 1px solid var(--accent); border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+button:hover { background: #084f6a; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.filters .field { flex: 1 1 200px; }
+
+.issues { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.issue { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 6px 14px; padding: 14px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.issue h2 { flex: 1 1 200px; min-width: 0; overflow-wrap: anywhere; }
+.issue p { flex-basis: 100%; margin: 0; color: var(--muted); }
+
+.status { padding: 2px 10px; border-radius: 12px; font-size: .85rem; font-weight: 600; white-space: nowrap; }
+.open { background: #fff0d6; color: #7a4300; }
+.progress { background: #dcecf7; color: #0a4d74; }
+.done { background: #dff3e6; color: #145c33; }
+
+.new-issue { padding: 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; }
+.new-issue form { display: grid; gap: 14px; margin-top: 12px; }
+fieldset { margin: 0; padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; }
+fieldset label { display: block; font-weight: 400; }
+
+/* Вторая колонка появляется, когда список и форма помещаются рядом. */
+@media (min-width: 900px) {
+  .page { grid-template-columns: minmax(0, 1fr) 320px; align-items: start; }
+  h1, .filters { grid-column: 1 / -1; }
+}

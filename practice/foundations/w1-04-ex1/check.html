@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ru">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Проверка раскладки</title></head>
+<body>
+<script type="module">
+import { checkLayout } from '../layout-checker.js';
+
+const firstRow = view => { const cards = view.all('.card').map(card => view.rect(card)); return cards.filter(card => view.near(card.top, cards[0].top)); };
+
+checkLayout({
+  title: 'Раскладка списка заявок, урок w1-04',
+  checks: [
+    { name: 'Фильтры слева, карточки занимают остальное место', width: 1200, run(view) {
+      const filters = view.rect('.filters'), cards = view.rect('.cards');
+      view.ok(filters.right <= cards.left + 1, 'На широком экране .cards должен стоять справа от .filters.');
+      view.ok(view.near(filters.top, cards.top, 3), 'Верхние края фильтров и карточек должны совпадать.');
+      view.ok(view.near(filters.width, 240, 3), `Ширина фильтров должна быть 240 px, сейчас ${Math.round(filters.width)}.`);
+      view.ok(view.near(cards.right, view.rect('.layout').right, 3), 'Карточки должны занять всё место до правого края .layout.');
+    } },
+    { name: 'Карточки в три колонки', width: 1200, run(view) {
+      view.ok(firstRow(view).length === 3, `В первом ряду ожидается 3 карточки, сейчас ${firstRow(view).length}.`);
+    } },
+    { name: 'Карточки ряда одной высоты, нижние строки на одном уровне', width: 1200, run(view) {
+      const count = firstRow(view).length, cards = view.all('.card').slice(0, count);
+      view.ok(count > 1, 'Сначала разложите карточки в несколько колонок.');
+      const bottoms = cards.map(card => view.rect(card).bottom), footers = cards.map(card => view.rect(card.querySelector('footer')).bottom);
+      view.ok(bottoms.every(value => view.near(value, bottoms[0])), 'Карточки одного ряда должны быть одинаковой высоты.');
+      view.ok(footers.every(value => view.near(value, footers[0])), 'Нижние строки карточек должны стоять на одной линии: прижмите footer к низу.');
+      const footer = cards[0].querySelector('footer'), [number, link] = footer.children;
+      view.ok(view.rect(link).left - view.rect(number).right > 40, 'В нижней строке номер стоит слева, а ссылка — у правого края.');
+    } },
+    { name: 'Заголовок слева, кнопки справа на одной линии', width: 1200, run(view) {
+      const title = view.rect('.toolbar h1'), actions = view.rect('.actions'), bar = view.rect('.toolbar');
+      view.ok(view.near(title.top + title.height / 2, actions.top + actions.height / 2, 8), 'Заголовок и кнопки должны быть на одной линии.');
+      view.ok(view.near(actions.right, bar.right, 3) && actions.left > title.right, 'Кнопки должны стоять у правого края панели.');
+    } },
+    { name: 'Фильтры над карточками', width: 760, run(view) {
+      const filters = view.rect('.filters'), cards = view.rect('.cards');
+      view.ok(filters.bottom <= cards.top + 1, 'До 900 px фильтры стоят над карточками.');
+      view.ok(view.near(filters.width, cards.width, 3), 'До 900 px фильтры и карточки занимают одинаковую ширину.');
+      view.ok(cards.top - filters.bottom >= 8, 'Между фильтрами и карточками нужен промежуток.');
+    } },
+    { name: 'Карточки в две колонки', width: 760, run(view) {
+      view.ok(firstRow(view).length === 2, `В первом ряду ожидается 2 карточки, сейчас ${firstRow(view).length}. Число колонок должно зависеть от доступной ширины.`);
+    } },
+    { name: 'Одна колонка, ничего не выходит за край', width: 320, run(view) {
+      view.noOverflow();
+      view.ok(firstRow(view).length === 1, 'На телефоне карточки идут одна под другой.');
+      const [first, second] = view.all('.card').map(card => view.rect(card));
+      view.ok(second.top - first.bottom >= 8, 'Между карточками нужен промежуток.');
+      const long = view.all('.card')[2], heading = long.querySelector('h2');
+      view.ok(heading.scrollWidth <= heading.clientWidth + 1, 'Длинное слово в третьей карточке выходит за её край.');
+      for (const button of view.all('.actions button')) view.ok(view.rect(button).right <= view.doc.documentElement.clientWidth, `Кнопка «${button.textContent}» не помещается на экран.`);
+    } },
+    { name: 'Содержимое не спрятано', width: 320, run(view) {
+      for (const selector of ['html', 'body', '.layout', '.cards', '.card']) view.ok(!/hidden|clip/.test(view.css(selector, 'overflow-x')), `У ${selector} задано overflow-x: ${view.css(selector, 'overflow-x')}. Прокрутка исчезнет, но часть текста станет недоступна: исправьте причину.`);
+    } },
+  ],
+});
+</script>
+</body>
+</html>

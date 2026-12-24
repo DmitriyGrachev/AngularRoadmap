@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { access, readFile, readdir } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
+import { join, resolve } from 'node:path';
+import { lessonTargets } from './lesson-targets/index.mjs';
+import { runExercise } from './learn.mjs';
+
+// LESSON=w7 or LESSON=w7-01 narrows the run while a lesson is being written.
+const root = resolve(import.meta.dirname, '..');
+const curriculum = JSON.parse(await readFile(join(root, 'content/curriculum.json'), 'utf8'));
+const chosen = Object.entries(lessonTargets).filter(([id]) => !process.env.LESSON || id.startsWith(`${process.env.LESSON}-`));
+const exists = path => access(path).then(() => true, () => false);
+
+test('every lesson exercise is registered, documented and has a starter copy', async () => {
+  for (const [id, target] of chosen) {
+    const exercise = curriculum.exercises.find(item => item.id === id);
+    assert.ok(exercise, `${id}: нет в каталоге`);
+    assert.deepEqual(exercise.requiredCheckIds, Object.keys(target.checks), id);
+    assert.deepEqual(exercise.editablePaths, target.editablePaths, id);
+    const folder = join(root, exercise.workspacePath);
+    assert.ok((await readFile(join(folder, 'README.md'), 'utf8')).includes(`npm.cmd run learn -- check ${id}`), `${id}: README без команды проверки`);
+    for (const path of target.editablePaths) {
+      assert.ok(await exists(join(folder, path)), `${id}: нет ${path}`);
+      assert.ok(await exists(join(folder, 'starter', path)), `${id}: нет starter/${path}`);
+      assert.ok(await exists(join(root, 'author/solutions', id, path)), `${id}: нет эталона ${path}`);
+    }
+  }
+});
+
+test('starters run but fail; author solutions pass', { concurrency: Math.max(1, Math.min(4, availableParallelism() - 1)) }, async t => {
+  await Promise.all(chosen.map(([id, target]) => t.test(id, async () => {
+    const folder = join(root, curriculum.exercises.find(item => item.id === id).workspacePath);
+    const starter = await runExercise(id, { curriculum, solutionPath: join(folder, 'starter', target.solutionFile), writeReport: false });
+    assert.equal(starter.report.outcome, 'failed', `${id}, заготовка: ${starter.detail} ${JSON.stringify(starter.report.checks, null, 1)}`);
+    for (const check of starter.report.checks.filter(item => item.status === 'failed')) assert.match(check.message, /[а-яё]{3}/i, `${id}/${check.id}: сообщение не объясняет, что исправить: ${check.message}`);
+    const answer = await runExercise(id, { curriculum, solutionPath: join(root, 'author/solutions', id, target.solutionFile), writeReport: false });
+    assert.equal(answer.report.outcome, 'passed', `${id}, эталон: ${answer.detail}\n${answer.report.checks.filter(item => item.status !== 'passed').map(item => `${item.id}: ${item.message}`).join('\n')}`);
+  })));
+});
+
+test('no exercise folder is left without a registered check', async () => {
+  const known = new Set(curriculum.exercises.map(item => item.workspacePath));
+  for (const area of ['practice/foundations', 'practice/ui']) {
+    if (!await exists(join(root, area))) continue;
+    for (const entry of await readdir(join(root, area), { withFileTypes: true })) if (/^w\d+-.*-ex\d$/.test(entry.name)) assert.ok(known.has(`${area}/${entry.name}`), `${area}/${entry.name} не связан с уроком`);
+  }
+});

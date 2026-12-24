@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Заявки · состояния и тема</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <strong>Заявки</strong>
+    <button type="button" class="bell">Уведомления <span class="badge">3</span></button>
+    <button type="button" class="theme">Сменить тему</button>
+  </header>
+
+  <main class="list">
+    <article class="card">
+      <h2>Не приходит письмо</h2>
+      <details class="menu">
+        <summary>Действия</summary>
+        <div class="menu-panel">
+          <button type="button">Взять в работу</button>
+          <button type="button">Передать коллеге</button>
+          <button type="button" disabled>Удалить</button>
+        </div>
+      </details>
+      <p>Уведомление не появляется после регистрации заявки.</p>
+    </article>
+    <article class="card">
+      <h2>Ошибка в отчёте</h2>
+      <details class="menu">
+        <summary>Действия</summary>
+        <div class="menu-panel">
+          <button type="button">Взять в работу</button>
+          <button type="button">Передать коллеге</button>
+          <button type="button" disabled>Удалить</button>
+        </div>
+      </details>
+      <p>Сумма не совпадает с исходными данными.</p>
+    </article>
+    <article class="card"><h2>Медленный поиск</h2><p>Список появляется через восемь секунд.</p></article>
+    <article class="card"><h2>Нет доступа</h2><p>Новый сотрудник не видит раздел.</p></article>
+    <article class="card"><h2>Не открывается файл</h2><p>Вложение скачивается пустым.</p></article>
+    <article class="card"><h2>Лишнее письмо</h2><p>Напоминание приходит дважды.</p></article>
+  </main>
+
+  <script>
+    // Готовый код: переключает атрибут data-theme у html. Как он работает — неделя 3.
+    document.querySelector('.theme').addEventListener('click', () => {
+      const root = document.documentElement;
+      root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    });
+  </script>
+</body>
+</html>

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { checkTargets } from './check-targets.mjs';
 import { bugTargets } from './bug-targets.mjs';
 import { middleTargets } from './middle-targets.mjs';
+import { lessonTargets } from './lesson-targets/index.mjs';
 
 const issues = () => [
   { id: 'A-1', title: 'Исправить поиск', status: 'OPEN' },
@@ -31,7 +32,7 @@ const pilotChecks = {
 };
 
 // Commands are code-owned; catalogue data can only select one registered key.
-export const targets = Object.freeze({ 'foundations-w1-04': Object.freeze({ solutionFile: 'solution.mjs', checks: pilotChecks }), ...checkTargets, ...bugTargets, ...middleTargets });
+export const targets = Object.freeze({ 'foundations-w2-03': Object.freeze({ solutionFile: 'solution.mjs', checks: pilotChecks }), ...lessonTargets, ...checkTargets, ...bugTargets, ...middleTargets });
 
 export async function runTarget(key, solution, context = {}) {
   const target = Object.hasOwn(targets, key) ? targets[key] : undefined;

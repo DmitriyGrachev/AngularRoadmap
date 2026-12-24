@@ -1,77 +1,119 @@
 {
   "schemaVersion": 1,
-  "title": "Angular + Java: от основ frontend к задачам Middle Fullstack",
-  "description": "Два этапа для Java-разработчика под стек PL2: основы frontend и самостоятельные задачи Angular + Java. 12 недель, 180 обязательных часов и до 60 часов резерва.",
-  "totalMinutes": 10800,
+  "title": "Angular + Java: от нуля во frontend к задачам Middle Fullstack",
+  "description": "Три этапа для Java-разработчика без опыта frontend: браузер, JavaScript и TypeScript; Angular; самостоятельная работа со всем стеком. 19 недель, 285 часов.",
+  "totalMinutes": 17100,
   "weeks": [
     {
       "number": 1,
-      "title": "Браузер и JavaScript",
-      "description": "Связать структуру, оформление и поведение страницы со списком заявок.",
-      "focus": "HTML, CSS, DOM, функции и массивы"
+      "title": "Страница: HTML и CSS",
+      "description": "Собрать страницу заявок: смысловая разметка, раскладка и вид на телефоне.",
+      "focus": "HTML, CSS, Flexbox, Grid, адаптивность"
     },
     {
       "number": 2,
-      "title": "Асинхронность и TypeScript",
-      "description": "Обрабатывать ожидание и ошибку, описывать модели и проверять внешний вход.",
-      "focus": "Promise, модули, строгие типы и первые тесты"
+      "title": "JavaScript: язык",
+      "description": "Писать функции, которые разбирают, выбирают и пересчитывают данные.",
+      "focus": "Значения, функции, массивы, объекты, даты и ошибки"
     },
     {
       "number": 3,
-      "title": "Компоненты и устройство Angular",
-      "description": "Собрать локальный трекер из компонентов, сервиса и маршрутов.",
-      "focus": "Шаблоны, inputs/outputs, signals, DI и Router"
+      "title": "JavaScript на странице",
+      "description": "Связать данные, события и DOM в работающий список.",
+      "focus": "DOM, события, замыкания, модули и классы"
     },
     {
       "number": 4,
+      "title": "Асинхронность, HTTP и инструменты",
+      "description": "Загружать данные с сервера, переживать отказы и проверять код тестами.",
+      "focus": "Promise, fetch, несколько запросов, npm и тесты"
+    },
+    {
+      "number": 5,
+      "title": "TypeScript",
+      "description": "Описывать данные и состояния так, чтобы ошибки находил компилятор.",
+      "focus": "Типы, сужение, дженерики, классы и проверка входа"
+    },
+    {
+      "number": 6,
+      "title": "Компоненты Angular",
+      "description": "Собрать экран из компонентов с входами, событиями и signals.",
+      "focus": "Проект, шаблоны, inputs/outputs и signals"
+    },
+    {
+      "number": 7,
+      "title": "Переиспользуемые компоненты",
+      "description": "Сделать компоненты, которым можно передать разметку и поведение.",
+      "focus": "ng-content, ng-template, viewChild, директивы, pipes и OnPush"
+    },
+    {
+      "number": 8,
+      "title": "Сервисы, DI и маршруты",
+      "description": "Вынести данные в сервисы и связать экраны адресами.",
+      "focus": "DI, провайдеры, Router, ленивая загрузка и guards"
+    },
+    {
+      "number": 9,
       "title": "HTTP, RxJS и Java API",
       "description": "Подключить список и детали к API с поиском, страницами и обработкой ошибок.",
       "focus": "HttpClient, Observable, switchMap, Network и URL"
     },
     {
-      "number": 5,
+      "number": 10,
+      "title": "RxJS и HTTP в приложении",
+      "description": "Связывать потоки, обрабатывать вход в систему и файлы в одном месте.",
+      "focus": "Subject, объединение потоков, перехватчики, сессия и файлы"
+    },
+    {
+      "number": 11,
       "title": "Формы и сохранение данных",
       "description": "Создавать и редактировать заявки, сохраняя ввод при серверном отказе.",
       "focus": "Reactive Forms, валидация, POST и PATCH"
     },
     {
-      "number": 6,
-      "title": "Самостоятельные изменения и качество",
-      "description": "Выполнить задачу по требованиям и объяснить проверенное изменение.",
-      "focus": "Диагностика, тесты, фильтры, доступность и самопроверка"
+      "number": 12,
+      "title": "Material, CDK и Bootstrap",
+      "description": "Собрать рабочий экран на готовых компонентах, не сломав доступность.",
+      "focus": "Тема, таблица, диалоги, меню, всплывающие слои и сетка"
     },
     {
-      "number": 7,
+      "number": 13,
+      "title": "Самостоятельные изменения и качество",
+      "description": "Выполнить задачу по требованиям и объяснить проверенное изменение.",
+      "focus": "Чужой код, диагностика, тесты, фильтры и самопроверка"
+    },
+    {
+      "number": 14,
       "title": "Надёжный клиент: JavaScript, типы и браузер",
       "description": "Управлять асинхронной нагрузкой, проверять внешние данные и делать интерфейс доступным.",
       "focus": "Ограничение параллелизма, DTO, CSS, DOM и доступность"
     },
     {
-      "number": 8,
+      "number": 15,
       "title": "Состояние и архитектура Angular feature",
       "description": "Выбирать владельца состояния и связывать Signals, URL, компоненты и DI.",
       "focus": "Инварианты store, roundtrip URL, границы компонентов и области providers"
     },
     {
-      "number": 9,
+      "number": 16,
       "title": "RxJS: конкуренция и время жизни",
       "description": "Управлять кэшем, очередями записи, отменой и ошибками конкурирующих запросов.",
       "focus": "Инвалидация, последовательная запись, события и teardown"
     },
     {
-      "number": 10,
+      "number": 17,
       "title": "Сложные формы и UI-компоненты",
       "description": "Редактировать вложенные данные и сохранять ввод при ошибках.",
       "focus": "Typed forms, stable ID, CVA, доступность и динамический редактор"
     },
     {
-      "number": 11,
+      "number": 18,
       "title": "Полный стек и границы доверия",
       "description": "Провести изменение через Angular и настоящий Java API.",
       "focus": "Problem Details, версии, сессии, CSRF и интеграционные проверки"
     },
     {
-      "number": 12,
+      "number": 19,
       "title": "Самостоятельность и доставка",
       "description": "Подтвердить навык новой функцией, инцидентом и защитой.",
       "focus": "Поведенческие тесты, профилирование, CI, наблюдаемость и перенос"
@@ -96,8 +138,8 @@
       "id": "w1-02",
       "week": 1,
       "order": 2,
-      "title": "CSS: почему карточка выглядит именно так",
-      "summary": "Разберитесь с каскадом, размерами и панелью действий на узком экране.",
+      "title": "HTML: структура, таблицы и поля формы",
+      "summary": "Разметьте страницу заявок так, чтобы её смысл понимали браузер, клавиатура и программа чтения с экрана.",
       "minutes": 120,
       "contentPath": "content/lessons/w1-02.md",
       "prerequisites": [
@@ -112,8 +154,8 @@
       "id": "w1-03",
       "week": 1,
       "order": 3,
-      "title": "JavaScript: данные, функция и событие",
-      "summary": "Измените статус по нажатию и сопоставьте событие с Angular-шаблоном.",
+      "title": "CSS: почему карточка выглядит именно так",
+      "summary": "Разберитесь с каскадом, размерами и панелью действий на узком экране.",
       "minutes": 120,
       "contentPath": "content/lessons/w1-03.md",
       "prerequisites": [
@@ -128,8 +170,8 @@
       "id": "w1-04",
       "week": 1,
       "order": 4,
-      "title": "Массивы и объекты: выбрать данные и сохранить исходник",
-      "summary": "Реализуйте фильтр и подписи без изменения исходных заявок.",
+      "title": "Раскладка: Flexbox, Grid и узкий экран",
+      "summary": "Разложите карточки сеткой и сохраните порядок на телефоне без горизонтальной прокрутки.",
       "minutes": 120,
       "contentPath": "content/lessons/w1-04.md",
       "prerequisites": [
@@ -137,16 +179,15 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w1-04-ex1",
-        "checks-01"
+        "w1-04-ex1"
       ]
     },
     {
       "id": "w1-05",
       "week": 1,
       "order": 5,
-      "title": "Форма фильтра и поиск ошибки в браузере",
-      "summary": "Свяжите поля с фильтром и найдите дефект в DevTools.",
+      "title": "Положение, состояния и переменные CSS",
+      "summary": "Поставьте меню поверх карточки, закрепите шапку и опишите тему переменными.",
       "minutes": 120,
       "contentPath": "content/lessons/w1-05.md",
       "prerequisites": [
@@ -161,8 +202,8 @@
       "id": "w1-workshop",
       "week": 1,
       "order": 6,
-      "title": "Практикум: небольшой список заявок",
-      "summary": "Соедините HTML, CSS и JavaScript в доступную страницу списка.",
+      "title": "Практикум: экран заявок по макету",
+      "summary": "Сверстайте список, фильтр и форму по картинке для компьютера и телефона.",
       "minutes": 300,
       "contentPath": "content/lessons/w1-workshop.md",
       "prerequisites": [
@@ -177,41 +218,36 @@
       "id": "w2-01",
       "week": 2,
       "order": 7,
-      "title": "Функции как значения, замыкания и модули",
-      "summary": "Разделите данные и преобразования и исправьте передачу callback.",
+      "title": "Значения, типы и сравнение",
+      "summary": "Разберитесь, как JavaScript сравнивает, складывает и превращает значения.",
       "minutes": 120,
       "contentPath": "content/lessons/w2-01.md",
       "prerequisites": [
         "w1-workshop"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w2-01-ex1"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w2-02",
       "week": 2,
       "order": 8,
-      "title": "Ожидание данных: Promise и async/await",
-      "summary": "Обработайте успех и сбой загрузки, всегда завершая ожидание.",
+      "title": "Функции, циклы и области видимости",
+      "summary": "Напишите функции с условиями и циклами и объясните, какие имена где видны.",
       "minutes": 120,
       "contentPath": "content/lessons/w2-02.md",
       "prerequisites": [
         "w2-01"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w2-02-ex1",
-        "checks-15"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w2-03",
       "week": 2,
       "order": 9,
-      "title": "TypeScript: договор о форме данных",
-      "summary": "Опишите статусы, заявку и состояния без небезопасного доступа.",
+      "title": "Массивы и объекты: выбрать данные и сохранить исходник",
+      "summary": "Реализуйте фильтр и подписи без изменения исходных заявок.",
       "minutes": 120,
       "contentPath": "content/lessons/w2-03.md",
       "prerequisites": [
@@ -220,65 +256,57 @@
       "readiness": "ready",
       "exerciseIds": [
         "w2-03-ex1",
-        "checks-03"
+        "checks-01"
       ]
     },
     {
       "id": "w2-04",
       "week": 2,
       "order": 10,
-      "title": "Внешние данные: unknown, проверка и Page<T>",
-      "summary": "Проверьте внешнее значение до использования типизированной модели.",
+      "title": "Коллекции: порядок, группы, Map и Set",
+      "summary": "Отсортируйте, сгруппируйте и проиндексируйте заявки, не испортив исходный список.",
       "minutes": 120,
       "contentPath": "content/lessons/w2-04.md",
       "prerequisites": [
         "w2-03"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w2-04-ex1",
-        "checks-02",
-        "checks-04"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w2-05",
       "week": 2,
       "order": 11,
-      "title": "Тесты поведения и команды проекта",
-      "summary": "Исправьте фильтр по неуспешному тесту и добавьте граничные случаи.",
+      "title": "Строки, числа, даты, JSON и ошибки",
+      "summary": "Разберите текст и даты, посчитайте сроки и сообщите об ошибке понятным исключением.",
       "minutes": 120,
       "contentPath": "content/lessons/w2-05.md",
       "prerequisites": [
         "w2-04"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w2-05-ex1"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w2-workshop",
       "week": 2,
       "order": 12,
-      "title": "Практикум: типизированная загрузка и плохой вход",
-      "summary": "Соберите проверяемый слой данных с ошибками и асинхронной загрузкой.",
+      "title": "Практикум: отчёт по заявкам",
+      "summary": "Превратите неровные данные в проверенный отчёт из нескольких модулей.",
       "minutes": 300,
       "contentPath": "content/lessons/w2-workshop.md",
       "prerequisites": [
         "w2-05"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w2-workshop-ex1"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w3-01",
       "week": 3,
       "order": 13,
-      "title": "Компонент: данные, шаблон и событие",
-      "summary": "Перенесите список в standalone-компонент и узнайте привязки в шаблоне PL.",
+      "title": "JavaScript: данные, функция и событие",
+      "summary": "Измените статус по нажатию и сопоставьте событие с Angular-шаблоном.",
       "minutes": 120,
       "contentPath": "content/lessons/w3-01.md",
       "prerequisites": [
@@ -293,8 +321,8 @@
       "id": "w3-02",
       "week": 3,
       "order": 14,
-      "title": "Границы компонентов: inputs, outputs и pipe",
-      "summary": "Разделите карточку и список с явными входами и событиями.",
+      "title": "Форма фильтра и поиск ошибки в браузере",
+      "summary": "Свяжите поля с фильтром и найдите дефект в DevTools.",
       "minutes": 120,
       "contentPath": "content/lessons/w3-02.md",
       "prerequisites": [
@@ -309,26 +337,22 @@
       "id": "w3-03",
       "week": 3,
       "order": 15,
-      "title": "Signals: исходное и вычисляемое состояние",
-      "summary": "Свяжите Signals и computed; проследите состояние вкладки через сервис как в PL.",
+      "title": "Живой список: делегирование, адрес и хранилище",
+      "summary": "Отрисуйте список из данных, обработайте клики одним обработчиком и сохраните фильтр в адресе.",
       "minutes": 120,
       "contentPath": "content/lessons/w3-03.md",
       "prerequisites": [
         "w3-02"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w3-03-ex1",
-        "checks-07",
-        "bug-04"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w3-04",
       "week": 3,
       "order": 16,
-      "title": "Сервис, DI и время жизни компонента",
-      "summary": "Вынесите данные в сервис, разберите область DI и владельца состояния PL.",
+      "title": "Функции как значения, замыкания и модули",
+      "summary": "Разделите данные и преобразования и исправьте передачу callback.",
       "minutes": 120,
       "contentPath": "content/lessons/w3-04.md",
       "prerequisites": [
@@ -336,36 +360,29 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w3-04-ex1",
-        "checks-08",
-        "checks-13",
-        "bug-05"
+        "w3-04-ex1"
       ]
     },
     {
       "id": "w3-05",
       "week": 3,
       "order": 17,
-      "title": "Router: URL как часть состояния",
-      "summary": "Откройте детали по id и проверьте прямой адрес страницы.",
+      "title": "Классы, this и прототипы",
+      "summary": "Соберите хранилище с подписчиками и не потеряйте this при передаче метода.",
       "minutes": 120,
       "contentPath": "content/lessons/w3-05.md",
       "prerequisites": [
         "w3-04"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w3-05-ex1",
-        "bug-02",
-        "bug-07"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w3-workshop",
       "week": 3,
       "order": 18,
-      "title": "Практикум: Angular с локальными данными",
-      "summary": "Соберите локальный трекер и самостоятельно добавьте сортировку.",
+      "title": "Практикум: небольшой список заявок",
+      "summary": "Соедините HTML, CSS и JavaScript в доступную страницу списка.",
       "minutes": 300,
       "contentPath": "content/lessons/w3-workshop.md",
       "prerequisites": [
@@ -380,8 +397,8 @@
       "id": "w4-01",
       "week": 4,
       "order": 19,
-      "title": "HTTP-контракт и вкладка Network",
-      "summary": "Сопоставьте запрос, ответ и серверный контракт заявки.",
+      "title": "Ожидание данных: Promise и async/await",
+      "summary": "Обработайте успех и сбой загрузки, всегда завершая ожидание.",
       "minutes": 120,
       "contentPath": "content/lessons/w4-01.md",
       "prerequisites": [
@@ -389,50 +406,44 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w4-01-ex1"
+        "w4-01-ex1",
+        "checks-15"
       ]
     },
     {
       "id": "w4-02",
       "week": 4,
       "order": 20,
-      "title": "HttpClient и Observable: когда начинается запрос",
-      "summary": "Загрузите заявки через сервис и найдите момент подписки.",
+      "title": "fetch: прочитать, отправить, отменить",
+      "summary": "Напишите клиент API, который различает отказ сети, ответ с ошибкой и отмену.",
       "minutes": 120,
       "contentPath": "content/lessons/w4-02.md",
       "prerequisites": [
         "w4-01"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w4-02-ex1",
-        "bug-03"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w4-03",
       "week": 4,
       "order": 21,
-      "title": "Состояния загрузки и композиция pipe",
-      "summary": "Покажите ожидание, пустые данные, успех и ошибку запроса.",
+      "title": "Несколько запросов: вместе, по очереди, последний важнее",
+      "summary": "Загрузите сводку параллельно, переживите частичный отказ и отбросьте устаревший ответ.",
       "minutes": 120,
       "contentPath": "content/lessons/w4-03.md",
       "prerequisites": [
         "w4-02"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w4-03-ex1",
-        "checks-12",
-        "bug-10"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w4-04",
       "week": 4,
       "order": 22,
-      "title": "Поиск: задержка, повтор и отмена старого чтения",
-      "summary": "Подключите поиск через switchMap и разберите связку RxJS → Signals для PL.",
+      "title": "Тесты поведения и команды проекта",
+      "summary": "Исправьте фильтр по неуспешному тесту и добавьте граничные случаи.",
       "minutes": 120,
       "contentPath": "content/lessons/w4-04.md",
       "prerequisites": [
@@ -440,53 +451,43 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w4-04-ex1",
-        "checks-11",
-        "bug-01",
-        "bug-08"
+        "w4-04-ex1"
       ]
     },
     {
       "id": "w4-05",
       "week": 4,
       "order": 23,
-      "title": "Пагинация, URL и проверка HTTP-зависимости",
-      "summary": "Согласуйте страницы API с адресом и проверьте запрос сервиса.",
+      "title": "Проект изнутри: npm, модули и сборка",
+      "summary": "Почините сломанный проект и объясните путь от исходника до файла в браузере.",
       "minutes": 120,
       "contentPath": "content/lessons/w4-05.md",
       "prerequisites": [
         "w4-04"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w4-05-ex1",
-        "checks-06",
-        "checks-16",
-        "bug-11"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w4-workshop",
       "week": 4,
       "order": 24,
-      "title": "Практикум: список и детали с Java API",
-      "summary": "Проведите список и детали через реальные ответы и отказы API.",
+      "title": "Практикум: список заявок с Java API без фреймворка",
+      "summary": "Соберите поиск, страницы и смену статуса на чистом JavaScript поверх настоящего API.",
       "minutes": 300,
       "contentPath": "content/lessons/w4-workshop.md",
       "prerequisites": [
         "w4-05"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w4-workshop-ex1"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w5-01",
       "week": 5,
       "order": 25,
-      "title": "Typed Reactive Forms: модель формы",
-      "summary": "Соберите типизированную форму создания заявки.",
+      "title": "TypeScript: договор о форме данных",
+      "summary": "Опишите статусы, заявку и состояния без небезопасного доступа.",
       "minutes": 120,
       "contentPath": "content/lessons/w5-01.md",
       "prerequisites": [
@@ -495,67 +496,57 @@
       "readiness": "ready",
       "exerciseIds": [
         "w5-01-ex1",
-        "checks-09"
+        "checks-03"
       ]
     },
     {
       "id": "w5-02",
       "week": 5,
       "order": 26,
-      "title": "Валидация и доступные ошибки",
-      "summary": "Покажите ошибки полей после взаимодействия или попытки отправки.",
+      "title": "Сужение типов и состояния без противоречий",
+      "summary": "Опишите состояния экрана так, чтобы невозможные сочетания не компилировались.",
       "minutes": 120,
       "contentPath": "content/lessons/w5-02.md",
       "prerequisites": [
         "w5-01"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w5-02-ex1"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w5-03",
       "week": 5,
       "order": 27,
-      "title": "Отправка формы: POST и ожидание",
-      "summary": "Создайте заявку и сохраните введённое при ошибке отправки.",
+      "title": "Дженерики и производные типы",
+      "summary": "Выведите новые типы из модели и напишите функции, которые не теряют тип.",
       "minutes": 120,
       "contentPath": "content/lessons/w5-03.md",
       "prerequisites": [
         "w5-02"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w5-03-ex1",
-        "checks-14",
-        "bug-12"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w5-04",
       "week": 5,
       "order": 28,
-      "title": "Серверные ошибки полей и повторная попытка",
-      "summary": "Сопоставьте ошибки сервера с controls и исправьте ввод.",
+      "title": "Классы, модули и настройки TypeScript",
+      "summary": "Прочитайте класс с модификаторами и декоратором и разберите tsconfig.",
       "minutes": 120,
       "contentPath": "content/lessons/w5-04.md",
       "prerequisites": [
         "w5-03"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w5-04-ex1",
-        "checks-10",
-        "bug-06"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w5-05",
       "week": 5,
       "order": 29,
-      "title": "Редактирование: загрузка формы и PATCH",
-      "summary": "Измените название и статус существующей заявки.",
+      "title": "Внешние данные: unknown, проверка и Page<T>",
+      "summary": "Проверьте внешнее значение до использования типизированной модели.",
       "minutes": 120,
       "contentPath": "content/lessons/w5-05.md",
       "prerequisites": [
@@ -564,16 +555,16 @@
       "readiness": "ready",
       "exerciseIds": [
         "w5-05-ex1",
-        "checks-05",
-        "bug-09"
+        "checks-02",
+        "checks-04"
       ]
     },
     {
       "id": "w5-workshop",
       "week": 5,
       "order": 30,
-      "title": "Практикум: создание и редактирование заявки",
-      "summary": "Пройдите полный путь сохранения и самостоятельно добавьте приоритет.",
+      "title": "Практикум: типизированная загрузка и плохой вход",
+      "summary": "Соберите проверяемый слой данных с ошибками и асинхронной загрузкой.",
       "minutes": 300,
       "contentPath": "content/lessons/w5-workshop.md",
       "prerequisites": [
@@ -588,24 +579,22 @@
       "id": "w6-01",
       "week": 6,
       "order": 31,
-      "title": "Чтение незнакомого Angular-кода",
-      "summary": "Прочитайте standalone-страницу PL: Material/CDK, Bootstrap, свои компоненты и отписки.",
+      "title": "Как устроен Angular-проект",
+      "summary": "Пройдите путь от index.html до первого компонента и создайте свой.",
       "minutes": 120,
       "contentPath": "content/lessons/w6-01.md",
       "prerequisites": [
         "w5-workshop"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w6-01-ex1"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w6-02",
       "week": 6,
       "order": 32,
-      "title": "Диагностика воспроизводимого дефекта",
-      "summary": "Найдите причину сбоя загрузки и подтвердите исправление.",
+      "title": "Компонент: данные, шаблон и событие",
+      "summary": "Перенесите список в standalone-компонент и узнайте привязки в шаблоне PL.",
       "minutes": 120,
       "contentPath": "content/lessons/w6-02.md",
       "prerequisites": [
@@ -620,8 +609,8 @@
       "id": "w6-03",
       "week": 6,
       "order": 33,
-      "title": "Тесты функции, сервиса и компонента",
-      "summary": "Дополните проверки пользовательского поведения и HTTP.",
+      "title": "Границы компонентов: inputs, outputs и pipe",
+      "summary": "Разделите карточку и список с явными входами и событиями.",
       "minutes": 120,
       "contentPath": "content/lessons/w6-03.md",
       "prerequisites": [
@@ -636,8 +625,8 @@
       "id": "w6-04",
       "week": 6,
       "order": 34,
-      "title": "Самостоятельная задача: фильтр приоритета",
-      "summary": "Спланируйте изменение фильтра через API и URL по требованиям.",
+      "title": "Signals: исходное и вычисляемое состояние",
+      "summary": "Свяжите Signals и computed; проследите состояние вкладки через сервис как в PL.",
       "minutes": 120,
       "contentPath": "content/lessons/w6-04.md",
       "prerequisites": [
@@ -645,163 +634,212 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w6-04-ex1"
+        "w6-04-ex1",
+        "checks-07",
+        "bug-04"
       ]
     },
     {
       "id": "w6-05",
       "week": 6,
       "order": 35,
-      "title": "Самопроверка изменения и читаемый diff",
-      "summary": "Проверьте прямые ссылки, очистку и сочетание фильтров.",
+      "title": "Язык шаблонов: связывания, ветвления, списки",
+      "summary": "Свяжите классы, атрибуты и события и отрисуйте список со всеми его состояниями.",
       "minutes": 120,
       "contentPath": "content/lessons/w6-05.md",
       "prerequisites": [
         "w6-04"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w6-05-ex1"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w6-workshop",
       "week": 6,
       "order": 36,
-      "title": "Итоговый практикум: сброс фильтров",
-      "summary": "Добавьте сброс состояния, найдите дефект страницы и объясните решение.",
+      "title": "Практикум: доска заявок из компонентов",
+      "summary": "Соберите доску со столбцами, фильтром и переносом заявки между статусами.",
       "minutes": 300,
       "contentPath": "content/lessons/w6-workshop.md",
       "prerequisites": [
         "w6-05"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w6-workshop-ex1"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w7-01",
       "week": 7,
       "order": 37,
-      "title": "Асинхронность и ограничение параллелизма",
-      "summary": "Реализуйте управляемый запуск задач, порядок результатов и остановку после ошибки.",
-      "minutes": 180,
+      "title": "Разметка как параметр: ng-content и ng-template",
+      "summary": "Сделайте карточку и список, которым внешний вид содержимого задаёт родитель.",
+      "minutes": 120,
       "contentPath": "content/lessons/w7-01.md",
       "prerequisites": [
         "w6-workshop"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "middle-01"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w7-02",
       "week": 7,
       "order": 38,
-      "title": "Строгие типы и проверка DTO",
-      "summary": "Проверьте неизвестный ответ, календарные даты и уникальность нормализованных ID.",
-      "minutes": 180,
+      "title": "Жизненный цикл, viewChild и чужая библиотека",
+      "summary": "Оберните стороннюю библиотеку графика в компонент и освободите её при удалении.",
+      "minutes": 120,
       "contentPath": "content/lessons/w7-02.md",
       "prerequisites": [
         "w7-01"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "middle-02"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w7-03",
       "week": 7,
       "order": 39,
-      "title": "Браузер, CSS и доступность",
-      "summary": "Исправьте переполнение и клавиатурное взаимодействие с доказанной причиной.",
-      "minutes": 180,
+      "title": "Собственные директивы",
+      "summary": "Добавьте элементам поведение без нового компонента.",
+      "minutes": 120,
       "contentPath": "content/lessons/w7-03.md",
       "prerequisites": [
         "w7-02"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w7-03-ex1"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
+    },
+    {
+      "id": "w7-04",
+      "week": 7,
+      "order": 40,
+      "title": "Собственные pipes, локаль и стили компонента",
+      "summary": "Покажите даты и числа по-русски и ограничьте стили границами компонента.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w7-04.md",
+      "prerequisites": [
+        "w7-03"
+      ],
+      "readiness": "planned",
+      "exerciseIds": []
+    },
+    {
+      "id": "w7-05",
+      "week": 7,
+      "order": 41,
+      "title": "Обнаружение изменений, OnPush и effect",
+      "summary": "Объясните, почему экран не обновился, и отделите вычисление от побочного действия.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w7-05.md",
+      "prerequisites": [
+        "w7-04"
+      ],
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w7-workshop",
       "week": 7,
-      "order": 40,
-      "title": "Практикум: устойчивый клиентский модуль",
-      "summary": "Соберите сводку с ограничением чтений, частичными ошибками и повтором строки.",
-      "minutes": 360,
+      "order": 42,
+      "title": "Практикум: таблица, вкладки и меню своими руками",
+      "summary": "Соберите три переиспользуемых компонента и примените их на одном экране.",
+      "minutes": 300,
       "contentPath": "content/lessons/w7-workshop.md",
       "prerequisites": [
-        "w7-03"
+        "w7-05"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w7-workshop-ex1"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w8-01",
       "week": 8,
-      "order": 41,
-      "title": "Signals store и инварианты",
-      "summary": "Сохраните согласованный выбор и неизменяемые переходы без дублирования состояния.",
-      "minutes": 180,
+      "order": 43,
+      "title": "Сервис, DI и время жизни компонента",
+      "summary": "Вынесите данные в сервис, разберите область DI и владельца состояния PL.",
+      "minutes": 120,
       "contentPath": "content/lessons/w8-01.md",
       "prerequisites": [
         "w7-workshop"
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "middle-03"
+        "w8-01-ex1",
+        "checks-08",
+        "checks-13",
+        "bug-05"
       ]
     },
     {
       "id": "w8-02",
       "week": 8,
-      "order": 42,
-      "title": "URL как состояние и roundtrip",
-      "summary": "Согласуйте фильтры, канонический URL, сторонние параметры и историю браузера.",
-      "minutes": 180,
+      "order": 44,
+      "title": "Провайдеры, токены и области DI",
+      "summary": "Подмените реализацию, передайте настройку и объясните, чей экземпляр получен.",
+      "minutes": 120,
       "contentPath": "content/lessons/w8-02.md",
       "prerequisites": [
         "w8-01"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "middle-04"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w8-03",
       "week": 8,
-      "order": 43,
-      "title": "Границы компонентов и DI",
-      "summary": "Выделите компонент с ясным контрактом и проверьте независимость экземпляров store.",
-      "minutes": 180,
+      "order": 45,
+      "title": "Router: URL как часть состояния",
+      "summary": "Откройте детали по id и проверьте прямой адрес страницы.",
+      "minutes": 120,
       "contentPath": "content/lessons/w8-03.md",
       "prerequisites": [
         "w8-02"
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w8-03-ex1"
+        "w8-03-ex1",
+        "bug-02",
+        "bug-07"
       ]
+    },
+    {
+      "id": "w8-04",
+      "week": 8,
+      "order": 46,
+      "title": "Вложенные и ленивые маршруты, guards, resolvers",
+      "summary": "Разбейте приложение на разделы, загружайте их по требованию и защитите переходы.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w8-04.md",
+      "prerequisites": [
+        "w8-03"
+      ],
+      "readiness": "planned",
+      "exerciseIds": []
+    },
+    {
+      "id": "w8-05",
+      "week": 8,
+      "order": 47,
+      "title": "Где живёт состояние экрана",
+      "summary": "Выберите место для каждого значения: поле, сервис, адрес или linkedSignal.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w8-05.md",
+      "prerequisites": [
+        "w8-04"
+      ],
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w8-workshop",
       "week": 8,
-      "order": 44,
-      "title": "Практикум: архитектура одной feature",
-      "summary": "Реализуйте временную подборку заявок с явными владельцами состояния и навигации.",
-      "minutes": 360,
+      "order": 48,
+      "title": "Практикум: Angular с локальными данными",
+      "summary": "Соберите локальный трекер и самостоятельно добавьте сортировку.",
+      "minutes": 300,
       "contentPath": "content/lessons/w8-workshop.md",
       "prerequisites": [
-        "w8-03"
+        "w8-05"
       ],
       "readiness": "ready",
       "exerciseIds": [
@@ -811,61 +849,102 @@
     {
       "id": "w9-01",
       "week": 9,
-      "order": 45,
-      "title": "RxJS-кэш и инвалидация",
-      "summary": "Разделите ленивое чтение и защитите новый кэш от cleanup старого запроса.",
-      "minutes": 180,
+      "order": 49,
+      "title": "HTTP-контракт и вкладка Network",
+      "summary": "Сопоставьте запрос, ответ и серверный контракт заявки.",
+      "minutes": 120,
       "contentPath": "content/lessons/w9-01.md",
       "prerequisites": [
         "w8-workshop"
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "middle-05"
+        "w9-01-ex1"
       ]
     },
     {
       "id": "w9-02",
       "week": 9,
-      "order": 46,
-      "title": "Очередь записи и обработка отказов",
-      "summary": "Сохраните порядок команд и продолжите работу после синхронных и асинхронных ошибок.",
-      "minutes": 180,
+      "order": 50,
+      "title": "HttpClient и Observable: когда начинается запрос",
+      "summary": "Загрузите заявки через сервис и найдите момент подписки.",
+      "minutes": 120,
       "contentPath": "content/lessons/w9-02.md",
       "prerequisites": [
         "w9-01"
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "middle-06"
+        "w9-02-ex1",
+        "bug-03"
       ]
     },
     {
       "id": "w9-03",
       "week": 9,
-      "order": 47,
-      "title": "Отмена, ошибки и потоки событий",
-      "summary": "Разделите чтение, повтор и запись, проверив загрузку и завершение подписок.",
-      "minutes": 180,
+      "order": 51,
+      "title": "Состояния загрузки и композиция pipe",
+      "summary": "Покажите ожидание, пустые данные, успех и ошибку запроса.",
+      "minutes": 120,
       "contentPath": "content/lessons/w9-03.md",
       "prerequisites": [
         "w9-02"
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w9-03-ex1"
+        "w9-03-ex1",
+        "checks-12",
+        "bug-10"
+      ]
+    },
+    {
+      "id": "w9-04",
+      "week": 9,
+      "order": 52,
+      "title": "Поиск: задержка, повтор и отмена старого чтения",
+      "summary": "Подключите поиск через switchMap и разберите связку RxJS → Signals для PL.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w9-04.md",
+      "prerequisites": [
+        "w9-03"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w9-04-ex1",
+        "checks-11",
+        "bug-01",
+        "bug-08"
+      ]
+    },
+    {
+      "id": "w9-05",
+      "week": 9,
+      "order": 53,
+      "title": "Пагинация, URL и проверка HTTP-зависимости",
+      "summary": "Согласуйте страницы API с адресом и проверьте запрос сервиса.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w9-05.md",
+      "prerequisites": [
+        "w9-04"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w9-05-ex1",
+        "checks-06",
+        "checks-16",
+        "bug-11"
       ]
     },
     {
       "id": "w9-workshop",
       "week": 9,
-      "order": 48,
-      "title": "Практикум: конкурирующие запросы",
-      "summary": "Защитите экран от устаревших ответов, сохраните очередь записи и свежесть кэша.",
-      "minutes": 360,
+      "order": 54,
+      "title": "Практикум: список и детали с Java API",
+      "summary": "Проведите список и детали через реальные ответы и отказы API.",
+      "minutes": 300,
       "contentPath": "content/lessons/w9-workshop.md",
       "prerequisites": [
-        "w9-03"
+        "w9-05"
       ],
       "readiness": "ready",
       "exerciseIds": [
@@ -875,125 +954,184 @@
     {
       "id": "w10-01",
       "week": 10,
-      "order": 49,
-      "title": "Сложные типизированные формы",
-      "summary": "Постройте вложенную форму, валидаторы группы и массива.",
-      "minutes": 180,
+      "order": 55,
+      "title": "Subject, BehaviorSubject и общий результат",
+      "summary": "Отличите событие от состояния и поделитесь одним запросом между экранами.",
+      "minutes": 120,
       "contentPath": "content/lessons/w10-01.md",
       "prerequisites": [
         "w9-workshop"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "middle-07"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w10-02",
       "week": 10,
-      "order": 50,
-      "title": "Серверные ошибки динамических строк",
-      "summary": "Сопоставьте ошибки со стабильным ID и актуальной редакцией.",
-      "minutes": 180,
+      "order": 56,
+      "title": "Соединить потоки: forkJoin, combineLatest и другие",
+      "summary": "Выберите способ объединения по смыслу и докажите порядок запросов.",
+      "minutes": 120,
       "contentPath": "content/lessons/w10-02.md",
       "prerequisites": [
         "w10-01"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "middle-08"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w10-03",
       "week": 10,
-      "order": 51,
-      "title": "Собственный контрол и доступный диалог",
-      "summary": "Проверьте CVA, disabled, клавиатуру и возврат фокуса.",
-      "minutes": 180,
+      "order": 57,
+      "title": "Перехватчики HTTP",
+      "summary": "Добавьте заголовок, обработку 401 и индикатор загрузки в одном месте.",
+      "minutes": 120,
       "contentPath": "content/lessons/w10-03.md",
       "prerequisites": [
         "w10-02"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w10-03-ex1"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
+    },
+    {
+      "id": "w10-04",
+      "week": 10,
+      "order": 58,
+      "title": "Вход, сессия и права на экране",
+      "summary": "Проведите вход, перезагрузку страницы, истечение сессии и выход.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w10-04.md",
+      "prerequisites": [
+        "w10-03"
+      ],
+      "readiness": "planned",
+      "exerciseIds": []
+    },
+    {
+      "id": "w10-05",
+      "week": 10,
+      "order": 59,
+      "title": "Файлы: отправка, скачивание, прогресс",
+      "summary": "Отправьте файл с прогрессом и отменой и скачайте отчёт с правильным именем.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w10-05.md",
+      "prerequisites": [
+        "w10-04"
+      ],
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w10-workshop",
       "week": 10,
-      "order": 52,
-      "title": "Редактор динамических строк",
-      "summary": "Сохраните ввод и идентичность строк при задержанных ответах.",
-      "minutes": 360,
+      "order": 60,
+      "title": "Практикум: кабинет с входом и файлами",
+      "summary": "Соберите раздел, который переживает истёкшую сессию и частичный отказ.",
+      "minutes": 300,
       "contentPath": "content/lessons/w10-workshop.md",
       "prerequisites": [
-        "w10-03"
+        "w10-05"
       ],
-      "readiness": "ready",
-      "exerciseIds": [
-        "w10-workshop-ex1"
-      ]
+      "readiness": "planned",
+      "exerciseIds": []
     },
     {
       "id": "w11-01",
       "week": 11,
-      "order": 53,
-      "title": "Контракт API и безопасные ошибки",
-      "summary": "Разделите Problem Details, сообщения UI и политику повторов.",
-      "minutes": 180,
+      "order": 61,
+      "title": "Typed Reactive Forms: модель формы",
+      "summary": "Соберите типизированную форму создания заявки.",
+      "minutes": 120,
       "contentPath": "content/lessons/w11-01.md",
       "prerequisites": [
         "w10-workshop"
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "middle-09"
+        "w11-01-ex1",
+        "checks-09"
       ]
     },
     {
       "id": "w11-02",
       "week": 11,
-      "order": 54,
-      "title": "Оптимистичная запись и серверная версия",
-      "summary": "Согласуйте optimistic state, подтверждение и rollback.",
-      "minutes": 180,
+      "order": 62,
+      "title": "Валидация и доступные ошибки",
+      "summary": "Покажите ошибки полей после взаимодействия или попытки отправки.",
+      "minutes": 120,
       "contentPath": "content/lessons/w11-02.md",
       "prerequisites": [
         "w11-01"
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "middle-10"
+        "w11-02-ex1"
       ]
     },
     {
       "id": "w11-03",
       "week": 11,
-      "order": 55,
-      "title": "Сессии, CSRF и границы доступа",
-      "summary": "Отделите удобство frontend от серверных гарантий безопасности.",
-      "minutes": 180,
+      "order": 63,
+      "title": "Отправка формы: POST и ожидание",
+      "summary": "Создайте заявку и сохраните введённое при ошибке отправки.",
+      "minutes": 120,
       "contentPath": "content/lessons/w11-03.md",
       "prerequisites": [
         "w11-02"
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w11-03-ex1"
+        "w11-03-ex1",
+        "checks-14",
+        "bug-12"
+      ]
+    },
+    {
+      "id": "w11-04",
+      "week": 11,
+      "order": 64,
+      "title": "Серверные ошибки полей и повторная попытка",
+      "summary": "Сопоставьте ошибки сервера с controls и исправьте ввод.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w11-04.md",
+      "prerequisites": [
+        "w11-03"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w11-04-ex1",
+        "checks-10",
+        "bug-06"
+      ]
+    },
+    {
+      "id": "w11-05",
+      "week": 11,
+      "order": 65,
+      "title": "Редактирование: загрузка формы и PATCH",
+      "summary": "Измените название и статус существующей заявки.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w11-05.md",
+      "prerequisites": [
+        "w11-04"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w11-05-ex1",
+        "checks-05",
+        "bug-09"
       ]
     },
     {
       "id": "w11-workshop",
       "week": 11,
-      "order": 56,
-      "title": "Изменение через Angular и Java API",
-      "summary": "Проверьте настоящий HTTP, конфликт версии и права записи.",
-      "minutes": 360,
+      "order": 66,
+      "title": "Практикум: создание и редактирование заявки",
+      "summary": "Пройдите полный путь сохранения и самостоятельно добавьте приоритет.",
+      "minutes": 300,
       "contentPath": "content/lessons/w11-workshop.md",
       "prerequisites": [
-        "w11-03"
+        "w11-05"
       ],
       "readiness": "ready",
       "exerciseIds": [
@@ -1003,13 +1141,513 @@
     {
       "id": "w12-01",
       "week": 12,
-      "order": 57,
-      "title": "Тесты, которые находят дефекты",
-      "summary": "Напишите проверки контракта и отвергните ошибочные реализации.",
-      "minutes": 180,
+      "order": 67,
+      "title": "Bootstrap в Angular: сетка, утилиты, ng-bootstrap",
+      "summary": "Разложите экран сеткой Bootstrap и откройте окно через ng-bootstrap.",
+      "minutes": 120,
       "contentPath": "content/lessons/w12-01.md",
       "prerequisites": [
         "w11-workshop"
+      ],
+      "readiness": "planned",
+      "exerciseIds": []
+    },
+    {
+      "id": "w12-02",
+      "week": 12,
+      "order": 68,
+      "title": "Angular Material: тема, кнопки и поля",
+      "summary": "Подключите тему и соберите форму из полей Material.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w12-02.md",
+      "prerequisites": [
+        "w12-01"
+      ],
+      "readiness": "planned",
+      "exerciseIds": []
+    },
+    {
+      "id": "w12-03",
+      "week": 12,
+      "order": 69,
+      "title": "Таблица Material: колонки, сортировка, страницы",
+      "summary": "Опишите колонки, сортировку и страницы и свяжите их с сервером.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w12-03.md",
+      "prerequisites": [
+        "w12-02"
+      ],
+      "readiness": "planned",
+      "exerciseIds": []
+    },
+    {
+      "id": "w12-04",
+      "week": 12,
+      "order": 70,
+      "title": "Диалоги, меню и уведомления",
+      "summary": "Подтвердите опасное действие, верните результат окна и сообщите об итоге.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w12-04.md",
+      "prerequisites": [
+        "w12-03"
+      ],
+      "readiness": "planned",
+      "exerciseIds": []
+    },
+    {
+      "id": "w12-05",
+      "week": 12,
+      "order": 71,
+      "title": "CDK: фокус, всплывающие слои, перетаскивание",
+      "summary": "Соберите своё поведение из готовых механизмов CDK.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w12-05.md",
+      "prerequisites": [
+        "w12-04"
+      ],
+      "readiness": "planned",
+      "exerciseIds": []
+    },
+    {
+      "id": "w12-workshop",
+      "week": 12,
+      "order": 72,
+      "title": "Практикум: рабочий экран на Material",
+      "summary": "Соберите очередь заявок с таблицей, фильтрами, меню и диалогом.",
+      "minutes": 300,
+      "contentPath": "content/lessons/w12-workshop.md",
+      "prerequisites": [
+        "w12-05"
+      ],
+      "readiness": "planned",
+      "exerciseIds": []
+    },
+    {
+      "id": "w13-01",
+      "week": 13,
+      "order": 73,
+      "title": "Чтение незнакомого Angular-кода",
+      "summary": "Прочитайте standalone-страницу PL: Material/CDK, Bootstrap, свои компоненты и отписки.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w13-01.md",
+      "prerequisites": [
+        "w12-workshop"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w13-01-ex1"
+      ]
+    },
+    {
+      "id": "w13-02",
+      "week": 13,
+      "order": 74,
+      "title": "Диагностика воспроизводимого дефекта",
+      "summary": "Найдите причину сбоя загрузки и подтвердите исправление.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w13-02.md",
+      "prerequisites": [
+        "w13-01"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w13-02-ex1"
+      ]
+    },
+    {
+      "id": "w13-03",
+      "week": 13,
+      "order": 75,
+      "title": "Тесты функции, сервиса и компонента",
+      "summary": "Дополните проверки пользовательского поведения и HTTP.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w13-03.md",
+      "prerequisites": [
+        "w13-02"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w13-03-ex1"
+      ]
+    },
+    {
+      "id": "w13-04",
+      "week": 13,
+      "order": 76,
+      "title": "Самостоятельная задача: фильтр приоритета",
+      "summary": "Спланируйте изменение фильтра через API и URL по требованиям.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w13-04.md",
+      "prerequisites": [
+        "w13-03"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w13-04-ex1"
+      ]
+    },
+    {
+      "id": "w13-05",
+      "week": 13,
+      "order": 77,
+      "title": "Самопроверка изменения и читаемый diff",
+      "summary": "Проверьте прямые ссылки, очистку и сочетание фильтров.",
+      "minutes": 120,
+      "contentPath": "content/lessons/w13-05.md",
+      "prerequisites": [
+        "w13-04"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w13-05-ex1"
+      ]
+    },
+    {
+      "id": "w13-workshop",
+      "week": 13,
+      "order": 78,
+      "title": "Итоговый практикум: сброс фильтров",
+      "summary": "Добавьте сброс состояния, найдите дефект страницы и объясните решение.",
+      "minutes": 300,
+      "contentPath": "content/lessons/w13-workshop.md",
+      "prerequisites": [
+        "w13-05"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w13-workshop-ex1"
+      ]
+    },
+    {
+      "id": "w14-01",
+      "week": 14,
+      "order": 79,
+      "title": "Асинхронность и ограничение параллелизма",
+      "summary": "Реализуйте управляемый запуск задач, порядок результатов и остановку после ошибки.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w14-01.md",
+      "prerequisites": [
+        "w13-workshop"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "middle-01"
+      ]
+    },
+    {
+      "id": "w14-02",
+      "week": 14,
+      "order": 80,
+      "title": "Строгие типы и проверка DTO",
+      "summary": "Проверьте неизвестный ответ, календарные даты и уникальность нормализованных ID.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w14-02.md",
+      "prerequisites": [
+        "w14-01"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "middle-02"
+      ]
+    },
+    {
+      "id": "w14-03",
+      "week": 14,
+      "order": 81,
+      "title": "Браузер, CSS и доступность",
+      "summary": "Исправьте переполнение и клавиатурное взаимодействие с доказанной причиной.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w14-03.md",
+      "prerequisites": [
+        "w14-02"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w14-03-ex1"
+      ]
+    },
+    {
+      "id": "w14-workshop",
+      "week": 14,
+      "order": 82,
+      "title": "Практикум: устойчивый клиентский модуль",
+      "summary": "Соберите сводку с ограничением чтений, частичными ошибками и повтором строки.",
+      "minutes": 360,
+      "contentPath": "content/lessons/w14-workshop.md",
+      "prerequisites": [
+        "w14-03"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w14-workshop-ex1"
+      ]
+    },
+    {
+      "id": "w15-01",
+      "week": 15,
+      "order": 83,
+      "title": "Signals store и инварианты",
+      "summary": "Сохраните согласованный выбор и неизменяемые переходы без дублирования состояния.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w15-01.md",
+      "prerequisites": [
+        "w14-workshop"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "middle-03"
+      ]
+    },
+    {
+      "id": "w15-02",
+      "week": 15,
+      "order": 84,
+      "title": "URL как состояние и roundtrip",
+      "summary": "Согласуйте фильтры, канонический URL, сторонние параметры и историю браузера.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w15-02.md",
+      "prerequisites": [
+        "w15-01"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "middle-04"
+      ]
+    },
+    {
+      "id": "w15-03",
+      "week": 15,
+      "order": 85,
+      "title": "Границы компонентов и DI",
+      "summary": "Выделите компонент с ясным контрактом и проверьте независимость экземпляров store.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w15-03.md",
+      "prerequisites": [
+        "w15-02"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w15-03-ex1"
+      ]
+    },
+    {
+      "id": "w15-workshop",
+      "week": 15,
+      "order": 86,
+      "title": "Практикум: архитектура одной feature",
+      "summary": "Реализуйте временную подборку заявок с явными владельцами состояния и навигации.",
+      "minutes": 360,
+      "contentPath": "content/lessons/w15-workshop.md",
+      "prerequisites": [
+        "w15-03"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w15-workshop-ex1"
+      ]
+    },
+    {
+      "id": "w16-01",
+      "week": 16,
+      "order": 87,
+      "title": "RxJS-кэш и инвалидация",
+      "summary": "Разделите ленивое чтение и защитите новый кэш от cleanup старого запроса.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w16-01.md",
+      "prerequisites": [
+        "w15-workshop"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "middle-05"
+      ]
+    },
+    {
+      "id": "w16-02",
+      "week": 16,
+      "order": 88,
+      "title": "Очередь записи и обработка отказов",
+      "summary": "Сохраните порядок команд и продолжите работу после синхронных и асинхронных ошибок.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w16-02.md",
+      "prerequisites": [
+        "w16-01"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "middle-06"
+      ]
+    },
+    {
+      "id": "w16-03",
+      "week": 16,
+      "order": 89,
+      "title": "Отмена, ошибки и потоки событий",
+      "summary": "Разделите чтение, повтор и запись, проверив загрузку и завершение подписок.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w16-03.md",
+      "prerequisites": [
+        "w16-02"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w16-03-ex1"
+      ]
+    },
+    {
+      "id": "w16-workshop",
+      "week": 16,
+      "order": 90,
+      "title": "Практикум: конкурирующие запросы",
+      "summary": "Защитите экран от устаревших ответов, сохраните очередь записи и свежесть кэша.",
+      "minutes": 360,
+      "contentPath": "content/lessons/w16-workshop.md",
+      "prerequisites": [
+        "w16-03"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w16-workshop-ex1"
+      ]
+    },
+    {
+      "id": "w17-01",
+      "week": 17,
+      "order": 91,
+      "title": "Сложные типизированные формы",
+      "summary": "Постройте вложенную форму, валидаторы группы и массива.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w17-01.md",
+      "prerequisites": [
+        "w16-workshop"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "middle-07"
+      ]
+    },
+    {
+      "id": "w17-02",
+      "week": 17,
+      "order": 92,
+      "title": "Серверные ошибки динамических строк",
+      "summary": "Сопоставьте ошибки со стабильным ID и актуальной редакцией.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w17-02.md",
+      "prerequisites": [
+        "w17-01"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "middle-08"
+      ]
+    },
+    {
+      "id": "w17-03",
+      "week": 17,
+      "order": 93,
+      "title": "Собственный контрол и доступный диалог",
+      "summary": "Проверьте CVA, disabled, клавиатуру и возврат фокуса.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w17-03.md",
+      "prerequisites": [
+        "w17-02"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w17-03-ex1"
+      ]
+    },
+    {
+      "id": "w17-workshop",
+      "week": 17,
+      "order": 94,
+      "title": "Редактор динамических строк",
+      "summary": "Сохраните ввод и идентичность строк при задержанных ответах.",
+      "minutes": 360,
+      "contentPath": "content/lessons/w17-workshop.md",
+      "prerequisites": [
+        "w17-03"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w17-workshop-ex1"
+      ]
+    },
+    {
+      "id": "w18-01",
+      "week": 18,
+      "order": 95,
+      "title": "Контракт API и безопасные ошибки",
+      "summary": "Разделите Problem Details, сообщения UI и политику повторов.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w18-01.md",
+      "prerequisites": [
+        "w17-workshop"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "middle-09"
+      ]
+    },
+    {
+      "id": "w18-02",
+      "week": 18,
+      "order": 96,
+      "title": "Оптимистичная запись и серверная версия",
+      "summary": "Согласуйте optimistic state, подтверждение и rollback.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w18-02.md",
+      "prerequisites": [
+        "w18-01"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "middle-10"
+      ]
+    },
+    {
+      "id": "w18-03",
+      "week": 18,
+      "order": 97,
+      "title": "Сессии, CSRF и границы доступа",
+      "summary": "Отделите удобство frontend от серверных гарантий безопасности.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w18-03.md",
+      "prerequisites": [
+        "w18-02"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w18-03-ex1"
+      ]
+    },
+    {
+      "id": "w18-workshop",
+      "week": 18,
+      "order": 98,
+      "title": "Изменение через Angular и Java API",
+      "summary": "Проверьте настоящий HTTP, конфликт версии и права записи.",
+      "minutes": 360,
+      "contentPath": "content/lessons/w18-workshop.md",
+      "prerequisites": [
+        "w18-03"
+      ],
+      "readiness": "ready",
+      "exerciseIds": [
+        "w18-workshop-ex1"
+      ]
+    },
+    {
+      "id": "w19-01",
+      "week": 19,
+      "order": 99,
+      "title": "Тесты, которые находят дефекты",
+      "summary": "Напишите проверки контракта и отвергните ошибочные реализации.",
+      "minutes": 180,
+      "contentPath": "content/lessons/w19-01.md",
+      "prerequisites": [
+        "w18-workshop"
       ],
       "readiness": "ready",
       "exerciseIds": [
@@ -1017,15 +1655,15 @@
       ]
     },
     {
-      "id": "w12-02",
-      "week": 12,
-      "order": 58,
+      "id": "w19-02",
+      "week": 19,
+      "order": 100,
       "title": "Профилирование и большие таблицы",
       "summary": "Измерьте работу экрана и рассчитайте виртуальное окно.",
       "minutes": 180,
-      "contentPath": "content/lessons/w12-02.md",
+      "contentPath": "content/lessons/w19-02.md",
       "prerequisites": [
-        "w12-01"
+        "w19-01"
       ],
       "readiness": "ready",
       "exerciseIds": [
@@ -1033,35 +1671,35 @@
       ]
     },
     {
-      "id": "w12-03",
-      "week": 12,
-      "order": 59,
+      "id": "w19-03",
+      "week": 19,
+      "order": 101,
       "title": "Доставка и расследование инцидента",
       "summary": "Подготовьте проверяемый выпуск, диагностику и восстановление.",
       "minutes": 180,
-      "contentPath": "content/lessons/w12-03.md",
+      "contentPath": "content/lessons/w19-03.md",
       "prerequisites": [
-        "w12-02"
+        "w19-02"
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w12-03-ex1"
+        "w19-03-ex1"
       ]
     },
     {
-      "id": "w12-workshop",
-      "week": 12,
-      "order": 60,
+      "id": "w19-workshop",
+      "week": 19,
+      "order": 102,
       "title": "Самостоятельная функция и защита",
       "summary": "Докажите перенос навыков, корректность записи и самостоятельность.",
       "minutes": 360,
-      "contentPath": "content/lessons/w12-workshop.md",
+      "contentPath": "content/lessons/w19-workshop.md",
       "prerequisites": [
-        "w12-03"
+        "w19-03"
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w12-workshop-ex1"
+        "w19-workshop-ex1"
       ]
     }
   ],
@@ -1082,13 +1720,22 @@
       "id": "w1-02-ex1",
       "lessonId": "w1-02",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/foundations/web-basics/w1-02-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w1-02-ex1",
       "editablePaths": [
-        "styles.css"
+        "index.html"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w1-02.md#criteria"
+      "requiredCheckIds": [
+        "document-info",
+        "landmarks",
+        "headings",
+        "issue-table",
+        "field-types",
+        "labels",
+        "radio-group",
+        "submit"
+      ],
+      "targetKey": "w1-02-ex1"
     },
     {
       "id": "w1-03-ex1",
@@ -1097,7 +1744,7 @@
       "mode": "manual",
       "workspacePath": "practice/foundations/web-basics/w1-03-ex1",
       "editablePaths": [
-        "main.js"
+        "styles.css"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w1-03.md#criteria"
@@ -1106,28 +1753,22 @@
       "id": "w1-04-ex1",
       "lessonId": "w1-04",
       "assessmentRevision": 1,
-      "mode": "automated",
+      "mode": "manual",
       "workspacePath": "practice/foundations/w1-04-ex1",
       "editablePaths": [
-        "solution.mjs"
+        "styles.css"
       ],
-      "requiredCheckIds": [
-        "filter-open",
-        "immutable-input",
-        "empty-list",
-        "labels"
-      ],
-      "targetKey": "foundations-w1-04"
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w1-04.md#criteria"
     },
     {
       "id": "w1-05-ex1",
       "lessonId": "w1-05",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/foundations/web-basics/w1-05-ex1",
+      "workspacePath": "practice/foundations/w1-05-ex1",
       "editablePaths": [
-        "index.html",
-        "main.js"
+        "styles.css"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w1-05.md#criteria"
@@ -1137,106 +1778,55 @@
       "lessonId": "w1-workshop",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/foundations/web-basics/w1-workshop-ex1",
+      "workspacePath": "practice/foundations/w1-workshop-ex1",
       "editablePaths": [
         "index.html",
-        "styles.css",
-        "main.js"
+        "styles.css"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w1-workshop.md#criteria"
     },
     {
-      "id": "w2-01-ex1",
-      "lessonId": "w2-01",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/foundations/async-types/w2-01-ex1",
-      "editablePaths": [
-        "main.mjs",
-        "transforms.mjs"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w2-01.md#criteria"
-    },
-    {
-      "id": "w2-02-ex1",
-      "lessonId": "w2-02",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/foundations/async-types/w2-02-ex1",
-      "editablePaths": [
-        "main.mjs"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w2-02.md#criteria"
-    },
-    {
       "id": "w2-03-ex1",
       "lessonId": "w2-03",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/foundations/async-types/w2-03-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w2-03-ex1",
       "editablePaths": [
-        "main.ts"
+        "solution.mjs"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w2-03.md#criteria"
+      "requiredCheckIds": [
+        "filter-open",
+        "immutable-input",
+        "empty-list",
+        "labels"
+      ],
+      "targetKey": "foundations-w2-03"
     },
     {
-      "id": "w2-04-ex1",
-      "lessonId": "w2-04",
+      "id": "checks-01",
+      "lessonId": "w2-03",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/foundations/async-types/w2-04-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-01",
       "editablePaths": [
-        "main.ts"
+        "solution.mjs"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w2-04.md#criteria"
-    },
-    {
-      "id": "w2-05-ex1",
-      "lessonId": "w2-05",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/foundations/async-types/w2-05-ex1",
-      "editablePaths": [
-        "filter.mjs",
-        "filter.test.mjs"
+      "requiredCheckIds": [
+        "one-record",
+        "structural-sharing",
+        "no-op"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w2-05.md#criteria"
-    },
-    {
-      "id": "w2-workshop-ex1",
-      "lessonId": "w2-workshop",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/foundations/async-types/w2-workshop-ex1",
-      "editablePaths": [
-        "main.ts",
-        "model.ts",
-        "parser.ts",
-        "loader.ts",
-        "checks.mjs"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w2-workshop.md#criteria"
+      "targetKey": "checks-01"
     },
     {
       "id": "w3-01-ex1",
       "lessonId": "w3-01",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/foundations/web-basics/w3-01-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "main.js"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w3-01.md#criteria"
@@ -1246,82 +1836,37 @@
       "lessonId": "w3-02",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/foundations/web-basics/w3-02-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "index.html",
+        "main.js"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w3-02.md#criteria"
-    },
-    {
-      "id": "w3-03-ex1",
-      "lessonId": "w3-03",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
-      "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w3-03.md#criteria"
     },
     {
       "id": "w3-04-ex1",
       "lessonId": "w3-04",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/foundations/async-types/w3-04-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "main.mjs",
+        "transforms.mjs"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w3-04.md#criteria"
-    },
-    {
-      "id": "w3-05-ex1",
-      "lessonId": "w3-05",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
-      "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w3-05.md#criteria"
     },
     {
       "id": "w3-workshop-ex1",
       "lessonId": "w3-workshop",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/foundations/web-basics/w3-workshop-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "index.html",
+        "styles.css",
+        "main.js"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w3-workshop.md#criteria"
@@ -1331,204 +1876,127 @@
       "lessonId": "w4-01",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/foundations/async-types/w4-01-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "main.mjs"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w4-01.md#criteria"
     },
     {
-      "id": "w4-02-ex1",
-      "lessonId": "w4-02",
+      "id": "checks-15",
+      "lessonId": "w4-01",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-15",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "solution.mjs"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w4-02.md#criteria"
-    },
-    {
-      "id": "w4-03-ex1",
-      "lessonId": "w4-03",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
-      "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+      "requiredCheckIds": [
+        "parallel-order",
+        "reject-and-empty"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w4-03.md#criteria"
+      "targetKey": "checks-15"
     },
     {
       "id": "w4-04-ex1",
       "lessonId": "w4-04",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/foundations/async-types/w4-04-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "filter.mjs",
+        "filter.test.mjs"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w4-04.md#criteria"
-    },
-    {
-      "id": "w4-05-ex1",
-      "lessonId": "w4-05",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
-      "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w4-05.md#criteria"
-    },
-    {
-      "id": "w4-workshop-ex1",
-      "lessonId": "w4-workshop",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
-      "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w4-workshop.md#criteria"
     },
     {
       "id": "w5-01-ex1",
       "lessonId": "w5-01",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/foundations/async-types/w5-01-ex1",
       "editablePaths": [
-        "src/app/issue-form.ts",
-        "src/app/issue.service.ts",
-        "src/app/models.ts"
+        "main.ts"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w5-01.md#criteria"
     },
     {
-      "id": "w5-02-ex1",
-      "lessonId": "w5-02",
+      "id": "checks-03",
+      "lessonId": "w5-01",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-03",
       "editablePaths": [
-        "src/app/issue-form.ts",
-        "src/app/issue.service.ts",
-        "src/app/models.ts"
+        "solution.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w5-02.md#criteria"
-    },
-    {
-      "id": "w5-03-ex1",
-      "lessonId": "w5-03",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
-      "editablePaths": [
-        "src/app/issue-form.ts",
-        "src/app/issue.service.ts",
-        "src/app/models.ts"
+      "requiredCheckIds": [
+        "all-variants",
+        "union-types"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w5-03.md#criteria"
-    },
-    {
-      "id": "w5-04-ex1",
-      "lessonId": "w5-04",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
-      "editablePaths": [
-        "src/app/issue-form.ts",
-        "src/app/issue.service.ts",
-        "src/app/models.ts"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w5-04.md#criteria"
+      "targetKey": "checks-03"
     },
     {
       "id": "w5-05-ex1",
       "lessonId": "w5-05",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/foundations/async-types/w5-05-ex1",
       "editablePaths": [
-        "src/app/issue-form.ts",
-        "src/app/issue.service.ts",
-        "src/app/models.ts"
+        "main.ts"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w5-05.md#criteria"
+    },
+    {
+      "id": "checks-02",
+      "lessonId": "w5-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-02",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "valid-page",
+        "bad-json",
+        "runtime-shape"
+      ],
+      "targetKey": "checks-02"
+    },
+    {
+      "id": "checks-04",
+      "lessonId": "w5-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-04",
+      "editablePaths": [
+        "solution.ts"
+      ],
+      "requiredCheckIds": [
+        "mapping",
+        "empty-page",
+        "generic-types"
+      ],
+      "targetKey": "checks-04"
     },
     {
       "id": "w5-workshop-ex1",
       "lessonId": "w5-workshop",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/foundations/async-types/w5-workshop-ex1",
       "editablePaths": [
-        "src/app/issue-form.ts",
-        "src/app/issue.service.ts",
-        "src/app/models.ts"
+        "main.ts",
+        "model.ts",
+        "parser.ts",
+        "loader.ts",
+        "checks.mjs"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w5-workshop.md#criteria"
-    },
-    {
-      "id": "w6-01-ex1",
-      "lessonId": "w6-01",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
-      "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts",
-        "src/app/issue-form.ts"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w6-01.md#criteria"
     },
     {
       "id": "w6-02-ex1",
@@ -1542,8 +2010,7 @@
         "src/app/models.ts",
         "src/app/issue.service.ts",
         "src/app/issues-list.ts",
-        "src/app/issue-detail.ts",
-        "src/app/issue-form.ts"
+        "src/app/issue-detail.ts"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w6-02.md#criteria"
@@ -1560,8 +2027,7 @@
         "src/app/models.ts",
         "src/app/issue.service.ts",
         "src/app/issues-list.ts",
-        "src/app/issue-detail.ts",
-        "src/app/issue-form.ts"
+        "src/app/issue-detail.ts"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w6-03.md#criteria"
@@ -1578,146 +2044,14 @@
         "src/app/models.ts",
         "src/app/issue.service.ts",
         "src/app/issues-list.ts",
-        "src/app/issue-detail.ts",
-        "src/app/issue-form.ts"
+        "src/app/issue-detail.ts"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w6-04.md#criteria"
     },
     {
-      "id": "w6-05-ex1",
-      "lessonId": "w6-05",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
-      "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts",
-        "src/app/issue-form.ts"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w6-05.md#criteria"
-    },
-    {
-      "id": "w6-workshop-ex1",
-      "lessonId": "w6-workshop",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
-      "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts",
-        "src/app/issue-form.ts"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w6-workshop.md#criteria"
-    },
-    {
-      "id": "checks-01",
-      "lessonId": "w1-04",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-01",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "one-record",
-        "structural-sharing",
-        "no-op"
-      ],
-      "targetKey": "checks-01"
-    },
-    {
-      "id": "checks-02",
-      "lessonId": "w2-04",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-02",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "valid-page",
-        "bad-json",
-        "runtime-shape"
-      ],
-      "targetKey": "checks-02"
-    },
-    {
-      "id": "checks-03",
-      "lessonId": "w2-03",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-03",
-      "editablePaths": [
-        "solution.ts"
-      ],
-      "requiredCheckIds": [
-        "all-variants",
-        "union-types"
-      ],
-      "targetKey": "checks-03"
-    },
-    {
-      "id": "checks-04",
-      "lessonId": "w2-04",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-04",
-      "editablePaths": [
-        "solution.ts"
-      ],
-      "requiredCheckIds": [
-        "mapping",
-        "empty-page",
-        "generic-types"
-      ],
-      "targetKey": "checks-04"
-    },
-    {
-      "id": "checks-05",
-      "lessonId": "w5-05",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-05",
-      "editablePaths": [
-        "solution.ts"
-      ],
-      "requiredCheckIds": [
-        "changed-fields",
-        "empty-patch",
-        "patch-types"
-      ],
-      "targetKey": "checks-05"
-    },
-    {
-      "id": "checks-06",
-      "lessonId": "w4-05",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-06",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "parsing",
-        "restoration",
-        "clear-defaults"
-      ],
-      "targetKey": "checks-06"
-    },
-    {
       "id": "checks-07",
-      "lessonId": "w3-03",
+      "lessonId": "w6-04",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/checked/checks-07",
@@ -1732,8 +2066,40 @@
       "targetKey": "checks-07"
     },
     {
+      "id": "bug-04",
+      "lessonId": "w6-04",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/bug-lab/bug-04",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "computed-invalidates",
+        "history-and-input-stay-unchanged"
+      ],
+      "targetKey": "bug-04"
+    },
+    {
+      "id": "w8-01-ex1",
+      "lessonId": "w8-01",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w8-01.md#criteria"
+    },
+    {
       "id": "checks-08",
-      "lessonId": "w3-04",
+      "lessonId": "w8-01",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/checked/checks-08",
@@ -1747,70 +2113,8 @@
       "targetKey": "checks-08"
     },
     {
-      "id": "checks-09",
-      "lessonId": "w5-01",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-09",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "real-form",
-        "validation",
-        "initial-value-reset"
-      ],
-      "targetKey": "checks-09"
-    },
-    {
-      "id": "checks-10",
-      "lessonId": "w5-04",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-10",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "server-errors",
-        "unknown-fields"
-      ],
-      "targetKey": "checks-10"
-    },
-    {
-      "id": "checks-11",
-      "lessonId": "w4-04",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-11",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "latest-wins",
-        "cancel-stale",
-        "trim-debounce-distinct"
-      ],
-      "targetKey": "checks-11"
-    },
-    {
-      "id": "checks-12",
-      "lessonId": "w4-03",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-12",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "error-then-retry",
-        "latest-detail"
-      ],
-      "targetKey": "checks-12"
-    },
-    {
       "id": "checks-13",
-      "lessonId": "w3-04",
+      "lessonId": "w8-01",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/checked/checks-13",
@@ -1824,68 +2128,40 @@
       "targetKey": "checks-13"
     },
     {
-      "id": "checks-14",
-      "lessonId": "w5-03",
+      "id": "bug-05",
+      "lessonId": "w8-01",
       "assessmentRevision": 1,
       "mode": "automated",
-      "workspacePath": "practice/checked/checks-14",
+      "workspacePath": "practice/bug-lab/bug-05",
       "editablePaths": [
         "solution.mjs"
       ],
       "requiredCheckIds": [
-        "ignore-double-save",
-        "failure-allows-retry"
+        "destroy-stops-inner-timer",
+        "restart-keeps-one-timer"
       ],
-      "targetKey": "checks-14"
+      "targetKey": "bug-05"
     },
     {
-      "id": "checks-15",
-      "lessonId": "w2-02",
+      "id": "w8-03-ex1",
+      "lessonId": "w8-03",
       "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-15",
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
       "editablePaths": [
-        "solution.mjs"
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts"
       ],
-      "requiredCheckIds": [
-        "parallel-order",
-        "reject-and-empty"
-      ],
-      "targetKey": "checks-15"
-    },
-    {
-      "id": "checks-16",
-      "lessonId": "w4-05",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-16",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "deduplicate-replace",
-        "new-page-fixtures"
-      ],
-      "targetKey": "checks-16"
-    },
-    {
-      "id": "bug-01",
-      "lessonId": "w4-04",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/bug-lab/bug-01",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "search-after-error",
-        "each-error-is-local"
-      ],
-      "targetKey": "bug-01"
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w8-03.md#criteria"
     },
     {
       "id": "bug-02",
-      "lessonId": "w3-05",
+      "lessonId": "w8-03",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/bug-lab/bug-02",
@@ -1899,8 +2175,74 @@
       "targetKey": "bug-02"
     },
     {
+      "id": "bug-07",
+      "lessonId": "w8-03",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/bug-lab/bug-07",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "reused-route-loads-new-id",
+        "route-change-cancels-old-detail"
+      ],
+      "targetKey": "bug-07"
+    },
+    {
+      "id": "w8-workshop-ex1",
+      "lessonId": "w8-workshop",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w8-workshop.md#criteria"
+    },
+    {
+      "id": "w9-01-ex1",
+      "lessonId": "w9-01",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w9-01.md#criteria"
+    },
+    {
+      "id": "w9-02-ex1",
+      "lessonId": "w9-02",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w9-02.md#criteria"
+    },
+    {
       "id": "bug-03",
-      "lessonId": "w4-02",
+      "lessonId": "w9-02",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/bug-lab/bug-03",
@@ -1915,98 +2257,40 @@
       "targetKey": "bug-03"
     },
     {
-      "id": "bug-04",
-      "lessonId": "w3-03",
+      "id": "w9-03-ex1",
+      "lessonId": "w9-03",
       "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/bug-lab/bug-04",
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
       "editablePaths": [
-        "solution.mjs"
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts"
       ],
-      "requiredCheckIds": [
-        "computed-invalidates",
-        "history-and-input-stay-unchanged"
-      ],
-      "targetKey": "bug-04"
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w9-03.md#criteria"
     },
     {
-      "id": "bug-05",
-      "lessonId": "w3-04",
+      "id": "checks-12",
+      "lessonId": "w9-03",
       "assessmentRevision": 1,
       "mode": "automated",
-      "workspacePath": "practice/bug-lab/bug-05",
+      "workspacePath": "practice/checked/checks-12",
       "editablePaths": [
         "solution.mjs"
       ],
       "requiredCheckIds": [
-        "destroy-stops-inner-timer",
-        "restart-keeps-one-timer"
+        "error-then-retry",
+        "latest-detail"
       ],
-      "targetKey": "bug-05"
-    },
-    {
-      "id": "bug-06",
-      "lessonId": "w5-04",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/bug-lab/bug-06",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "failed-submit-keeps-draft",
-        "retry-sends-preserved-values"
-      ],
-      "targetKey": "bug-06"
-    },
-    {
-      "id": "bug-07",
-      "lessonId": "w3-05",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/bug-lab/bug-07",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "reused-route-loads-new-id",
-        "route-change-cancels-old-detail"
-      ],
-      "targetKey": "bug-07"
-    },
-    {
-      "id": "bug-08",
-      "lessonId": "w4-04",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/bug-lab/bug-08",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "latest-search-wins",
-        "clear-also-replaces-request"
-      ],
-      "targetKey": "bug-08"
-    },
-    {
-      "id": "bug-09",
-      "lessonId": "w5-05",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/bug-lab/bug-09",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "disabled-id-remains-in-dto",
-        "snapshot-payload-does-not-follow-form"
-      ],
-      "targetKey": "bug-09"
+      "targetKey": "checks-12"
     },
     {
       "id": "bug-10",
-      "lessonId": "w4-03",
+      "lessonId": "w9-03",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/bug-lab/bug-10",
@@ -2020,8 +2304,119 @@
       "targetKey": "bug-10"
     },
     {
+      "id": "w9-04-ex1",
+      "lessonId": "w9-04",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w9-04.md#criteria"
+    },
+    {
+      "id": "checks-11",
+      "lessonId": "w9-04",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-11",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "latest-wins",
+        "cancel-stale",
+        "trim-debounce-distinct"
+      ],
+      "targetKey": "checks-11"
+    },
+    {
+      "id": "bug-01",
+      "lessonId": "w9-04",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/bug-lab/bug-01",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "search-after-error",
+        "each-error-is-local"
+      ],
+      "targetKey": "bug-01"
+    },
+    {
+      "id": "bug-08",
+      "lessonId": "w9-04",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/bug-lab/bug-08",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "latest-search-wins",
+        "clear-also-replaces-request"
+      ],
+      "targetKey": "bug-08"
+    },
+    {
+      "id": "w9-05-ex1",
+      "lessonId": "w9-05",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w9-05.md#criteria"
+    },
+    {
+      "id": "checks-06",
+      "lessonId": "w9-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-06",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "parsing",
+        "restoration",
+        "clear-defaults"
+      ],
+      "targetKey": "checks-06"
+    },
+    {
+      "id": "checks-16",
+      "lessonId": "w9-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-16",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "deduplicate-replace",
+        "new-page-fixtures"
+      ],
+      "targetKey": "checks-16"
+    },
+    {
       "id": "bug-11",
-      "lessonId": "w4-05",
+      "lessonId": "w9-05",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/bug-lab/bug-11",
@@ -2035,8 +2430,98 @@
       "targetKey": "bug-11"
     },
     {
+      "id": "w9-workshop-ex1",
+      "lessonId": "w9-workshop",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w9-workshop.md#criteria"
+    },
+    {
+      "id": "w11-01-ex1",
+      "lessonId": "w11-01",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/issue-form.ts",
+        "src/app/issue.service.ts",
+        "src/app/models.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w11-01.md#criteria"
+    },
+    {
+      "id": "checks-09",
+      "lessonId": "w11-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-09",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "real-form",
+        "validation",
+        "initial-value-reset"
+      ],
+      "targetKey": "checks-09"
+    },
+    {
+      "id": "w11-02-ex1",
+      "lessonId": "w11-02",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/issue-form.ts",
+        "src/app/issue.service.ts",
+        "src/app/models.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w11-02.md#criteria"
+    },
+    {
+      "id": "w11-03-ex1",
+      "lessonId": "w11-03",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/issue-form.ts",
+        "src/app/issue.service.ts",
+        "src/app/models.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w11-03.md#criteria"
+    },
+    {
+      "id": "checks-14",
+      "lessonId": "w11-03",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-14",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "ignore-double-save",
+        "failure-allows-retry"
+      ],
+      "targetKey": "checks-14"
+    },
+    {
       "id": "bug-12",
-      "lessonId": "w5-03",
+      "lessonId": "w11-03",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/bug-lab/bug-12",
@@ -2050,152 +2535,219 @@
       "targetKey": "bug-12"
     },
     {
-      "id": "w7-03-ex1",
-      "lessonId": "w7-03",
+      "id": "w11-04-ex1",
+      "lessonId": "w11-04",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/middle/w7-03-ex1",
+      "workspacePath": "practice/issue-tracker",
       "editablePaths": [
-        "notes.md"
+        "src/app/issue-form.ts",
+        "src/app/issue.service.ts",
+        "src/app/models.ts"
       ],
       "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w7-03.md#criteria"
+      "rubricPath": "content/lessons/w11-04.md#criteria"
     },
     {
-      "id": "w7-workshop-ex1",
-      "lessonId": "w7-workshop",
+      "id": "checks-10",
+      "lessonId": "w11-04",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w7-workshop-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-10",
       "editablePaths": [
-        "notes.md"
+        "solution.mjs"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w7-workshop.md#criteria"
+      "requiredCheckIds": [
+        "server-errors",
+        "unknown-fields"
+      ],
+      "targetKey": "checks-10"
     },
     {
-      "id": "w8-03-ex1",
-      "lessonId": "w8-03",
+      "id": "bug-06",
+      "lessonId": "w11-04",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w8-03-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/bug-lab/bug-06",
       "editablePaths": [
-        "notes.md"
+        "solution.mjs"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w8-03.md#criteria"
+      "requiredCheckIds": [
+        "failed-submit-keeps-draft",
+        "retry-sends-preserved-values"
+      ],
+      "targetKey": "bug-06"
     },
     {
-      "id": "w8-workshop-ex1",
-      "lessonId": "w8-workshop",
+      "id": "w11-05-ex1",
+      "lessonId": "w11-05",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/middle/w8-workshop-ex1",
+      "workspacePath": "practice/issue-tracker",
       "editablePaths": [
-        "notes.md"
+        "src/app/issue-form.ts",
+        "src/app/issue.service.ts",
+        "src/app/models.ts"
       ],
       "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w8-workshop.md#criteria"
+      "rubricPath": "content/lessons/w11-05.md#criteria"
     },
     {
-      "id": "w9-03-ex1",
-      "lessonId": "w9-03",
+      "id": "checks-05",
+      "lessonId": "w11-05",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w9-03-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-05",
       "editablePaths": [
-        "notes.md"
+        "solution.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w9-03.md#criteria"
+      "requiredCheckIds": [
+        "changed-fields",
+        "empty-patch",
+        "patch-types"
+      ],
+      "targetKey": "checks-05"
     },
     {
-      "id": "w9-workshop-ex1",
-      "lessonId": "w9-workshop",
+      "id": "bug-09",
+      "lessonId": "w11-05",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w9-workshop-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/bug-lab/bug-09",
       "editablePaths": [
-        "notes.md"
+        "solution.mjs"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w9-workshop.md#criteria"
-    },
-    {
-      "id": "w10-03-ex1",
-      "lessonId": "w10-03",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w10-03-ex1",
-      "editablePaths": [
-        "notes.md"
+      "requiredCheckIds": [
+        "disabled-id-remains-in-dto",
+        "snapshot-payload-does-not-follow-form"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w10-03.md#criteria"
-    },
-    {
-      "id": "w10-workshop-ex1",
-      "lessonId": "w10-workshop",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w10-workshop-ex1",
-      "editablePaths": [
-        "notes.md"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w10-workshop.md#criteria"
-    },
-    {
-      "id": "w11-03-ex1",
-      "lessonId": "w11-03",
-      "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w11-03-ex1",
-      "editablePaths": [
-        "notes.md"
-      ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w11-03.md#criteria"
+      "targetKey": "bug-09"
     },
     {
       "id": "w11-workshop-ex1",
       "lessonId": "w11-workshop",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/middle/w11-workshop-ex1",
+      "workspacePath": "practice/issue-tracker",
       "editablePaths": [
-        "notes.md"
+        "src/app/issue-form.ts",
+        "src/app/issue.service.ts",
+        "src/app/models.ts"
       ],
       "requiredCheckIds": [],
       "rubricPath": "content/lessons/w11-workshop.md#criteria"
     },
     {
-      "id": "w12-03-ex1",
-      "lessonId": "w12-03",
+      "id": "w13-01-ex1",
+      "lessonId": "w13-01",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/middle/w12-03-ex1",
+      "workspacePath": "practice/issue-tracker",
       "editablePaths": [
-        "notes.md"
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts",
+        "src/app/issue-form.ts"
       ],
       "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w12-03.md#criteria"
+      "rubricPath": "content/lessons/w13-01.md#criteria"
     },
     {
-      "id": "w12-workshop-ex1",
-      "lessonId": "w12-workshop",
+      "id": "w13-02-ex1",
+      "lessonId": "w13-02",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/middle/w12-workshop-ex1",
+      "workspacePath": "practice/issue-tracker",
       "editablePaths": [
-        "notes.md"
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts",
+        "src/app/issue-form.ts"
       ],
       "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w12-workshop.md#criteria"
+      "rubricPath": "content/lessons/w13-02.md#criteria"
+    },
+    {
+      "id": "w13-03-ex1",
+      "lessonId": "w13-03",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts",
+        "src/app/issue-form.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w13-03.md#criteria"
+    },
+    {
+      "id": "w13-04-ex1",
+      "lessonId": "w13-04",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts",
+        "src/app/issue-form.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w13-04.md#criteria"
+    },
+    {
+      "id": "w13-05-ex1",
+      "lessonId": "w13-05",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts",
+        "src/app/issue-form.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w13-05.md#criteria"
+    },
+    {
+      "id": "w13-workshop-ex1",
+      "lessonId": "w13-workshop",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/issue-tracker",
+      "editablePaths": [
+        "src/app/app.ts",
+        "src/app/app.html",
+        "src/app/models.ts",
+        "src/app/issue.service.ts",
+        "src/app/issues-list.ts",
+        "src/app/issue-detail.ts",
+        "src/app/issue-form.ts"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w13-workshop.md#criteria"
     },
     {
       "id": "middle-01",
-      "lessonId": "w7-01",
+      "lessonId": "w14-01",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/middle/middle-01",
@@ -2211,7 +2763,7 @@
     },
     {
       "id": "middle-02",
-      "lessonId": "w7-02",
+      "lessonId": "w14-02",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/middle/middle-02",
@@ -2226,8 +2778,32 @@
       "targetKey": "middle-02"
     },
     {
+      "id": "w14-03-ex1",
+      "lessonId": "w14-03",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/middle/w14-03-ex1",
+      "editablePaths": [
+        "notes.md"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w14-03.md#criteria"
+    },
+    {
+      "id": "w14-workshop-ex1",
+      "lessonId": "w14-workshop",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/middle/w14-workshop-ex1",
+      "editablePaths": [
+        "notes.md"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w14-workshop.md#criteria"
+    },
+    {
       "id": "middle-03",
-      "lessonId": "w8-01",
+      "lessonId": "w15-01",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/middle/middle-03",
@@ -2243,7 +2819,7 @@
     },
     {
       "id": "middle-04",
-      "lessonId": "w8-02",
+      "lessonId": "w15-02",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/middle/middle-04",
@@ -2258,8 +2834,32 @@
       "targetKey": "middle-04"
     },
     {
+      "id": "w15-03-ex1",
+      "lessonId": "w15-03",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/middle/w15-03-ex1",
+      "editablePaths": [
+        "notes.md"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w15-03.md#criteria"
+    },
+    {
+      "id": "w15-workshop-ex1",
+      "lessonId": "w15-workshop",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/middle/w15-workshop-ex1",
+      "editablePaths": [
+        "notes.md"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w15-workshop.md#criteria"
+    },
+    {
       "id": "middle-05",
-      "lessonId": "w9-01",
+      "lessonId": "w16-01",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/middle/middle-05",
@@ -2275,7 +2875,7 @@
     },
     {
       "id": "middle-06",
-      "lessonId": "w9-02",
+      "lessonId": "w16-02",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/middle/middle-06",
@@ -2290,8 +2890,32 @@
       "targetKey": "middle-06"
     },
     {
+      "id": "w16-03-ex1",
+      "lessonId": "w16-03",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/middle/w16-03-ex1",
+      "editablePaths": [
+        "notes.md"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w16-03.md#criteria"
+    },
+    {
+      "id": "w16-workshop-ex1",
+      "lessonId": "w16-workshop",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/middle/w16-workshop-ex1",
+      "editablePaths": [
+        "notes.md"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w16-workshop.md#criteria"
+    },
+    {
       "id": "middle-07",
-      "lessonId": "w10-01",
+      "lessonId": "w17-01",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/middle/middle-07",
@@ -2307,7 +2931,7 @@
     },
     {
       "id": "middle-08",
-      "lessonId": "w10-02",
+      "lessonId": "w17-02",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/middle/middle-08",
@@ -2322,8 +2946,32 @@
       "targetKey": "middle-08"
     },
     {
+      "id": "w17-03-ex1",
+      "lessonId": "w17-03",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/middle/w17-03-ex1",
+      "editablePaths": [
+        "notes.md"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w17-03.md#criteria"
+    },
+    {
+      "id": "w17-workshop-ex1",
+      "lessonId": "w17-workshop",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/middle/w17-workshop-ex1",
+      "editablePaths": [
+        "notes.md"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w17-workshop.md#criteria"
+    },
+    {
       "id": "middle-09",
-      "lessonId": "w11-01",
+      "lessonId": "w18-01",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/middle/middle-09",
@@ -2339,7 +2987,7 @@
     },
     {
       "id": "middle-10",
-      "lessonId": "w11-02",
+      "lessonId": "w18-02",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/middle/middle-10",
@@ -2354,8 +3002,32 @@
       "targetKey": "middle-10"
     },
     {
+      "id": "w18-03-ex1",
+      "lessonId": "w18-03",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/middle/w18-03-ex1",
+      "editablePaths": [
+        "notes.md"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w18-03.md#criteria"
+    },
+    {
+      "id": "w18-workshop-ex1",
+      "lessonId": "w18-workshop",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/middle/w18-workshop-ex1",
+      "editablePaths": [
+        "notes.md"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w18-workshop.md#criteria"
+    },
+    {
       "id": "middle-11",
-      "lessonId": "w12-01",
+      "lessonId": "w19-01",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/middle/middle-11",
@@ -2371,7 +3043,7 @@
     },
     {
       "id": "middle-12",
-      "lessonId": "w12-02",
+      "lessonId": "w19-02",
       "assessmentRevision": 1,
       "mode": "automated",
       "workspacePath": "practice/middle/middle-12",
@@ -2384,6 +3056,30 @@
         "validated-input-and-new-sizes"
       ],
       "targetKey": "middle-12"
+    },
+    {
+      "id": "w19-03-ex1",
+      "lessonId": "w19-03",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/middle/w19-03-ex1",
+      "editablePaths": [
+        "notes.md"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w19-03.md#criteria"
+    },
+    {
+      "id": "w19-workshop-ex1",
+      "lessonId": "w19-workshop",
+      "assessmentRevision": 1,
+      "mode": "manual",
+      "workspacePath": "practice/middle/w19-workshop-ex1",
+      "editablePaths": [
+        "notes.md"
+      ],
+      "requiredCheckIds": [],
+      "rubricPath": "content/lessons/w19-workshop.md#criteria"
     }
   ]
 }

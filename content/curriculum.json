@@ -614,15 +614,17 @@
       "prerequisites": [
         "w5-workshop"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w6-01-ex1"
+      ]
     },
     {
       "id": "w6-02",
       "week": 6,
       "order": 32,
       "title": "Компонент: данные, шаблон и событие",
-      "summary": "Перенесите список в standalone-компонент и узнайте привязки в шаблоне PL.",
+      "summary": "Покажите список, выбор и пустое состояние, не трогая DOM руками.",
       "minutes": 120,
       "contentPath": "content/lessons/w6-02.md",
       "prerequisites": [
@@ -654,7 +656,7 @@
       "week": 6,
       "order": 34,
       "title": "Signals: исходное и вычисляемое состояние",
-      "summary": "Свяжите Signals и computed; проследите состояние вкладки через сервис как в PL.",
+      "summary": "Свяжите фильтр, список и счётчики так, чтобы их не приходилось синхронизировать вручную.",
       "minutes": 120,
       "contentPath": "content/lessons/w6-04.md",
       "prerequisites": [
@@ -678,8 +680,10 @@
       "prerequisites": [
         "w6-04"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w6-05-ex1"
+      ]
     },
     {
       "id": "w6-workshop",
@@ -692,8 +696,10 @@
       "prerequisites": [
         "w6-05"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w6-workshop-ex1"
+      ]
     },
     {
       "id": "w7-01",
@@ -2382,55 +2388,81 @@
       "targetKey": "w5-workshop-ex1"
     },
     {
+      "id": "w6-01-ex1",
+      "lessonId": "w6-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w6-01-ex1",
+      "editablePaths": [
+        "app.ts",
+        "app-header.ts",
+        "issue-summary.ts",
+        "issue-summary.html"
+      ],
+      "requiredCheckIds": [
+        "header",
+        "header-fields",
+        "summary",
+        "summary-file",
+        "order"
+      ],
+      "targetKey": "w6-01-ex1"
+    },
+    {
       "id": "w6-02-ex1",
       "lessonId": "w6-02",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w6-02-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "issue-list.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w6-02.md#criteria"
+      "requiredCheckIds": [
+        "list",
+        "select",
+        "clear",
+        "empty",
+        "track"
+      ],
+      "targetKey": "w6-02-ex1"
     },
     {
       "id": "w6-03-ex1",
       "lessonId": "w6-03",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w6-03-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "issue-card.ts",
+        "issue-list.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w6-03.md#criteria"
+      "requiredCheckIds": [
+        "card",
+        "date",
+        "request",
+        "busy",
+        "list",
+        "owner"
+      ],
+      "targetKey": "w6-03-ex1"
     },
     {
       "id": "w6-04-ex1",
       "lessonId": "w6-04",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w6-04-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "issue-panel.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w6-04.md#criteria"
+      "requiredCheckIds": [
+        "derived",
+        "cached",
+        "advance",
+        "screen",
+        "reset"
+      ],
+      "targetKey": "w6-04-ex1"
     },
     {
       "id": "checks-07",
@@ -2462,6 +2494,50 @@
         "history-and-input-stay-unchanged"
       ],
       "targetKey": "bug-04"
+    },
+    {
+      "id": "w6-05-ex1",
+      "lessonId": "w6-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w6-05-ex1",
+      "editablePaths": [
+        "search-box.ts",
+        "issue-table.ts"
+      ],
+      "requiredCheckIds": [
+        "two-way",
+        "keys",
+        "clear",
+        "states",
+        "rows",
+        "marks",
+        "empty"
+      ],
+      "targetKey": "w6-05-ex1"
+    },
+    {
+      "id": "w6-workshop-ex1",
+      "lessonId": "w6-workshop",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w6-workshop-ex1",
+      "editablePaths": [
+        "issue-card.ts",
+        "board-column.ts",
+        "board-toolbar.ts",
+        "issue-board.ts"
+      ],
+      "requiredCheckIds": [
+        "card",
+        "column",
+        "toolbar",
+        "board",
+        "filter",
+        "move",
+        "limit"
+      ],
+      "targetKey": "w6-workshop-ex1"
     },
     {
       "id": "w8-01-ex1",

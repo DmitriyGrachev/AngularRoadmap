@@ -31,6 +31,17 @@ test('compiled output and quoted compiler messages are compared as well', async 
   assert.match((await problems('```ts errors\nconst a: number = 1;\n```\n```text\nстрока 1: TS2322\n```'))[0], /сообщения компилятора/);
 });
 
+test('Angular examples are compiled with their templates and rendered', async () => {
+  const component = (template, fields = '') => ['```ts ng KIND', "import { Component, signal } from '@angular/core';", '@Component({ selector: "x-demo", template: `' + template + '` })', `export class Demo { n = signal(1); ${fields} }`, '```'].join('\n');
+  const problems = async markdown => (await checkLesson('sample', markdown)).problems;
+  assert.deepEqual(await problems(`${component('<b>{{ n() }}</b>').replace(' KIND', '')}\n${component('<b>{{ m }}</b> <!-- ошибка -->').replace(' KIND', '')}`), []);
+  assert.match((await problems(component('<b>{{ m }}</b>').replace(' KIND', '')))[0], /Property 'm' does not exist/);
+  assert.deepEqual(await problems(`${component('<b>{{ m }}</b>').replace('KIND', 'errors')}\n\`\`\`text\nстрока 2: TS2339: Property 'm' does not exist on type 'Demo'.\n\`\`\``), []);
+  const button = component('<button (click)="n.set(n() + 1)">+</button>\n@if (n() > 1) { <b>{{ n() }}</b> }');
+  assert.deepEqual(await problems(`${button.replace('KIND', 'render click=button')}\n\`\`\`html\n<button>+</button>\n<b>2</b>\n\`\`\``), []);
+  assert.match((await problems(`${button.replace('KIND', 'render')}\n\`\`\`html\n<button>+</button><b>2</b>\n\`\`\``))[0], /отрисовано не то[^]*<button>\+<\/button>$/);
+});
+
 test('examples in lessons do what the text says', { concurrency: 3 }, async t => {
   const files = (await readdir(join(root, 'content/lessons'))).filter(file => file.endsWith('.md') && (!process.env.LESSON || file === `${process.env.LESSON}.md` || file.startsWith(`${process.env.LESSON}-`)));
   await Promise.all(files.map(file => t.test(file, async () => {

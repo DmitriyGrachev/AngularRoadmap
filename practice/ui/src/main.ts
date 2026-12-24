@@ -1,8 +1,4 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import type { ApplicationConfig } from '@angular/core';
-import * as current from './current';
+import { config, Preview } from './current'; // страница занятия, которое выбрала команда practice:ui
 
-// Занятие может передать провайдеры: маршруты, HTTP, настройки. Если их нет, хватает пустой конфигурации.
-const config = (current as { config?: ApplicationConfig }).config ?? { providers: [] };
-
-bootstrapApplication(current.Preview, config).catch(error => console.error(error));
+bootstrapApplication(Preview, config).catch(error => console.error(error));

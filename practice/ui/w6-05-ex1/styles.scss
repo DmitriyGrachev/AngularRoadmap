@@ -1,0 +1,9 @@
+.preview table { width: 100%; margin-top: 16px; border-collapse: collapse; }
+.preview th, .preview td { padding: 8px 10px; border-bottom: 1px solid #dce3e6; text-align: left; }
+.preview .overdue { background: #fdf0ed; }
+.preview .priority-high { color: #b3261e; font-weight: 600; }
+.preview .priority-low { color: #526975; }
+.preview .bar { width: 120px; height: 8px; border-radius: 4px; background: #dce3e6; }
+.preview .bar span { display: block; height: 100%; border-radius: 4px; background: #1f7a5a; }
+// У поля поиска в Chrome есть свой крестик: в этом задании кнопку делаете вы.
+.preview input::-webkit-search-cancel-button { display: none; }

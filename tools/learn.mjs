@@ -78,6 +78,12 @@ export async function runExercise(id, options = {}) {
   return { report, reportPath, output: run.output ?? '', detail: run.detail || (!validation.ok ? validation.errors.join('\n') : '') };
 }
 
+/** The learner's folder with other files laid over it: the starter or the author's answer. Ready files come from the exercise itself. */
+export async function assemble(root, exercise, overlay, destination) {
+  await cp(join(root, exercise.workspacePath), destination, { recursive: true, filter: source => !/[\\/](starter|dist|node_modules)$/.test(source) });
+  await cp(overlay, destination, { recursive: true });
+}
+
 export async function verifyAuthor(options = {}) {
   const root = resolve(options.root ?? projectRoot), curriculum = await loadCurriculum(root, options.curriculum);
   // Local ancestry preserves package resolution; whole exercise directories preserve relative imports.
@@ -86,9 +92,9 @@ export async function verifyAuthor(options = {}) {
     reports.push(...await inParallel(curriculum.exercises.filter(item => item.mode === 'automated'), async exercise => {
       const target = targets[exercise.targetKey];
       if (!target) throw new Error(`Неизвестный targetKey ${exercise.targetKey}.`);
-      const source = join(root, 'author/solutions', exercise.id), destination = join(temporary, exercise.id), copy = join(destination, target.solutionFile);
-      await cp(source, destination, { recursive: true, errorOnExist: true, force: false });
-      const result = await runExercise(exercise.id, { root, curriculum, solutionPath: copy, writeReport: false });
+      const destination = join(temporary, exercise.id);
+      await assemble(root, exercise, join(root, 'author/solutions', exercise.id), destination);
+      const result = await runExercise(exercise.id, { root, curriculum, solutionPath: join(destination, target.solutionFile), writeReport: false });
       if (result.report.outcome !== 'passed') throw new Error(`Эталон ${exercise.id} не прошёл: ${JSON.stringify(result.report.checks)} ${result.detail}`);
       return result.report;
     }));

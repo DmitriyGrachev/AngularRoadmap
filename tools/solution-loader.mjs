@@ -40,26 +40,33 @@ export const hints = {
 
 export class SolutionError extends Error {}
 
-/** Compiles one standalone Angular solution the way the CLI does, including template type checking. */
-export async function compileSolution(solutionFile, outDir) {
+/** Runs the Angular compiler with the options of the course and returns errors in a readable form. */
+export async function compileAngular(rootNames, { rootDir, outDir, ...changed }) {
   const [{ performCompilation }, { default: ts }] = await Promise.all([import('@angular/compiler-cli'), import('typescript')]);
-  const rootDir = dirname(solutionFile);
   const options = {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022, moduleResolution: ts.ModuleResolutionKind.Bundler,
     lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'], types: [], strict: true, skipLibCheck: true,
     experimentalDecorators: true, useDefineForClassFields: false, isolatedModules: true, esModuleInterop: true,
-    strictTemplates: true, strictInjectionParameters: true, strictInputAccessModifiers: true, compilationMode: 'full', rootDir, outDir,
+    strictTemplates: true, strictInjectionParameters: true, strictInputAccessModifiers: true, compilationMode: 'full', rootDir, outDir, ...changed,
   };
-  const { diagnostics } = performCompilation({ rootNames: [solutionFile], options });
-  const errors = diagnostics.filter(item => item.category === ts.DiagnosticCategory.Error);
-  if (!errors.length) return join(outDir, basename(solutionFile).replace(/\.ts$/, '.js'));
-  const described = errors.slice(0, 5).map(item => {
-    const code = item.code < 0 ? `NG${String(item.code).replace(/^-99/, '')}` : `TS${item.code}`;
+  const { diagnostics } = performCompilation({ rootNames, options });
+  return diagnostics.filter(item => item.category === ts.DiagnosticCategory.Error).map(item => {
     const position = item.file && item.start !== undefined ? item.file.getLineAndCharacterOfPosition(item.start) : undefined;
-    const place = position ? `${relative(rootDir, item.file.fileName).replaceAll('\\', '/')}:${position.line + 1}:${position.character + 1}` : basename(solutionFile);
-    const hint = hints[code];
-    return `${place} — ${code}: ${ts.flattenDiagnosticMessageText(item.messageText, '\n').split('\n')[0]}${hint ? `\n    ${hint}` : ''}`;
+    return {
+      code: item.code < 0 ? `NG${String(item.code).replace(/^-99/, '')}` : `TS${item.code}`,
+      message: ts.flattenDiagnosticMessageText(item.messageText, '\n').split('\n')[0],
+      ...(position ? { file: relative(rootDir, item.file.fileName).replaceAll('\\', '/'), line: position.line + 1, column: position.character + 1 } : {}),
+    };
   });
+}
+
+/** Compiles one standalone Angular solution the way the CLI does, including template type checking. Returns the compiled files, the main one first. */
+export async function compileSolution(solutionFile, outDir, others = []) {
+  const rootDir = dirname(solutionFile), files = [...new Set([basename(solutionFile), ...others])];
+  const errors = await compileAngular(files.map(file => join(rootDir, file)), { rootDir, outDir });
+  if (!errors.length) return files.map(file => join(outDir, file.replace(/\.ts$/, '.js')));
+  const described = errors.slice(0, 5).map(({ code, message, file, line, column }) =>
+    `${file ? `${file}:${line}:${column}` : basename(solutionFile)} — ${code}: ${message}${hints[code] ? `\n    ${hints[code]}` : ''}`);
   throw new SolutionError(`Решение не компилируется.\n${described.join('\n')}${errors.length > 5 ? `\n…и ещё ошибок: ${errors.length - 5}` : ''}`);
 }
 
@@ -100,21 +107,27 @@ async function pageOpener(solutionFile) {
   };
 }
 
+/** The compiler keeps extensionless relative imports: a bundler resolves them, Node does not. */
+export const resolveCompiled = () => registerHooks({ resolve: (specifier, context, next) => /^\.{1,2}\//.test(specifier) && !/\.(js|json)$/.test(specifier) && context.parentURL?.includes('/.cache/') ? next(`${specifier}.js`, context) : next(specifier, context) });
+
 /** Compiles TypeScript that Node cannot run as is: decorators, parameter properties, Angular templates. */
-async function importCompiled(solutionFile, prepare) {
+async function importCompiled(solutionFile, { editablePaths = [] }, prepare) {
   const outDir = join(projectRoot, '.cache/solutions', randomUUID());
   await mkdir(outDir, { recursive: true });
   try {
-    const compiled = await compileSolution(resolve(solutionFile), outDir);
+    // Every file of the learner is loaded, even one that the main file does not import yet.
+    const compiled = await compileSolution(resolve(solutionFile), outDir, editablePaths.filter(path => path.endsWith('.ts')));
     await writeFile(join(outDir, 'package.json'), '{"type":"module"}');
-    // The compiler keeps extensionless relative imports: a bundler resolves them, Node does not.
-    registerHooks({ resolve: (specifier, context, next) => /^\.{1,2}\//.test(specifier) && !/\.\w+$/.test(specifier) && context.parentURL?.includes('/.cache/solutions/') ? next(`${specifier}.js`, context) : next(specifier, context) });
+    resolveCompiled();
     await prepare?.();
-    return await import(pathToFileURL(compiled).href);
+    const modules = [];
+    for (const file of compiled) modules.push(await import(pathToFileURL(file).href));
+    return Object.assign({}, ...modules.toReversed());
   } finally { await rm(outDir, { recursive: true, force: true }); }
 }
 
-async function prepareAngular() {
+/** jsdom, the template compiler and TestBed: everything a compiled component needs to be rendered in Node. */
+export async function prepareAngular() {
   await installBrowser();
   await import('@angular/compiler');
   await import('@angular/localize/init');
@@ -125,8 +138,8 @@ async function prepareAngular() {
 /** Loads the learner's work in the way its exercise needs. */
 export async function loadSolution(target, solutionFile) {
   switch (target.kind) {
-    case 'component': return importCompiled(solutionFile, prepareAngular);
-    case 'compiled': return importCompiled(solutionFile);
+    case 'component': return importCompiled(solutionFile, target, prepareAngular);
+    case 'compiled': return importCompiled(solutionFile, target);
     case 'html': {
       const { JSDOM } = await import('jsdom');
       const source = await readFile(solutionFile, 'utf8');

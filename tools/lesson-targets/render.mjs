@@ -17,7 +17,7 @@ function wrap(fixture) {
     text: selector => (selector ? find(selector) : element).textContent.replace(/\s+/g, ' ').trim(),
     texts: selector => view.all(selector).map(item => item.textContent.replace(/\s+/g, ' ').trim()),
     stable: () => fixture.whenStable(),
-    async set(inputs) { for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value); await fixture.whenStable(); },
+    async set(inputs) { setInputs(fixture, inputs); await fixture.whenStable(); },
     async click(selector) { (typeof selector === 'string' ? find(selector) : selector).click(); await fixture.whenStable(); },
     async type(selector, value) {
       const field = typeof selector === 'string' ? find(selector) : selector;
@@ -34,13 +34,22 @@ function wrap(fixture) {
   return view;
 }
 
+function setInputs(fixture, inputs) {
+  for (const [name, value] of Object.entries(inputs)) {
+    try { fixture.componentRef.setInput(name, value); } catch (error) {
+      if (!/NG0?303/.test(error.message)) throw error;
+      throw new Error(`У компонента ${fixture.componentInstance.constructor.name} нет входа ${name}. Объявите его через input() или input.required().`);
+    }
+  }
+}
+
 /** Renders the learner's component with inputs, the way a parent would. */
 export async function render(component, { inputs = {}, providers = [], imports = [] } = {}) {
   const { TestBed } = await testing();
   TestBed.resetTestingModule(); document.body.replaceChildren();
   TestBed.configureTestingModule({ providers, imports });
   const fixture = TestBed.createComponent(component);
-  for (const [name, value] of Object.entries(inputs)) fixture.componentRef.setInput(name, value);
+  setInputs(fixture, inputs);
   await fixture.whenStable();
   return wrap(fixture);
 }
@@ -52,5 +61,16 @@ export async function host(template, { imports = [], fields = {}, providers = []
   return render(Host, { providers });
 }
 
-/** Collects everything an output emits. */
-export function emitted(output) { const values = []; output.subscribe(value => values.push(value)); return values; }
+/** Collects everything an output (or a model) of the rendered component emits. */
+export function emitted(view, name) {
+  const output = view.component[name], values = [];
+  if (typeof output?.subscribe !== 'function') throw new Error(`У компонента ${view.component.constructor.name} нет события ${name}. Объявите его через output().`);
+  output.subscribe(value => values.push(value));
+  return values;
+}
+
+/** Members promised by the README: signals, computed values and methods are all callable. */
+export function members(object, ...names) {
+  for (const name of names) if (typeof object[name] !== 'function') throw new Error(`В классе ${object.constructor.name} нет ${name}. Имена перечислены в README.`);
+  return object;
+}

@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { access, readFile, readdir } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { access, readFile, readdir, rm } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { lessonTargets } from './lesson-targets/index.mjs';
-import { runExercise } from './learn.mjs';
+import { assemble, runExercise } from './learn.mjs';
 
 // LESSON=w7 or LESSON=w7-01 narrows the run while a lesson is being written.
 const root = resolve(import.meta.dirname, '..');
@@ -43,15 +44,21 @@ test('ready files are the same in the exercise, its starter and the author solut
 });
 
 test('starters run but fail; author solutions pass', { concurrency: Math.max(1, Math.min(4, availableParallelism() - 1)) }, async t => {
+  const folder = join(root, '.cache/assembled', randomUUID());
+  t.after(() => rm(folder, { recursive: true, force: true }));
   await Promise.all(chosen.map(([id, target]) => t.test(id, async () => {
-    const folder = join(root, curriculum.exercises.find(item => item.id === id).workspacePath);
-    const starter = await runExercise(id, { curriculum, solutionPath: join(folder, 'starter', target.solutionFile), writeReport: false });
+    const exercise = curriculum.exercises.find(item => item.id === id);
+    const run = async (name, overlay) => {
+      await assemble(root, exercise, overlay, join(folder, name, id));
+      return runExercise(id, { curriculum, solutionPath: join(folder, name, id, target.solutionFile), writeReport: false });
+    };
+    const starter = await run('starter', join(root, exercise.workspacePath, 'starter'));
     assert.equal(starter.report.outcome, 'failed', `${id}, заготовка: ${starter.detail} ${JSON.stringify(starter.report.checks, null, 1)}`);
     for (const check of starter.report.checks.filter(item => item.status === 'failed')) {
       assert.match(check.message, /[а-яё]{3}/i, `${id}/${check.id}: сообщение не объясняет, что исправить: ${check.message}`);
       assert.doesNotMatch(check.message, /week-\d\d\.mjs/, `${id}/${check.id}: упала сама проверка, а не код ученика: ${check.message}`);
     }
-    const answer = await runExercise(id, { curriculum, solutionPath: join(root, 'author/solutions', id, target.solutionFile), writeReport: false });
+    const answer = await run('author', join(root, 'author/solutions', id));
     assert.equal(answer.report.outcome, 'passed', `${id}, эталон: ${answer.detail}\n${answer.report.checks.filter(item => item.status !== 'passed').map(item => `${item.id}: ${item.message}`).join('\n')}`);
   })));
 });

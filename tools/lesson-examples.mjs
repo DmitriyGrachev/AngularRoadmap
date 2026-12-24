@@ -1,7 +1,8 @@
 import { execFile } from 'node:child_process';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { promisify } from 'node:util';
+import { compileExamples, plainHtml, renderExamples } from './lesson-angular.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const normal = value => value.replace(/\r/g, '').split('\n').map(line => line.trimEnd()).join('\n').trim();
@@ -53,14 +54,40 @@ async function buildProject(project, folder) {
   ts.createProgram(fileNames, { ...options, outDir: folder }).emit();
 }
 
-/** Lines marked «// ошибка» must be rejected by the compiler, and only they. */
-export async function checkTypeScript(code, folder, index) {
-  const found = await compile(code, folder, index);
-  const expected = new Set(code.split('\n').flatMap((line, position) => line.includes('// ошибка') ? [position + 1] : []));
+/** Lines marked «// ошибка» (or «<!-- ошибка -->» in a template) must be rejected by the compiler, and only they. */
+export async function checkTypeScript(code, folder, index) { return compareErrors(code, await compile(code, folder, index)); }
+
+function compareErrors(code, found) {
+  const expected = new Set(code.split('\n').flatMap((line, position) => /(\/\/|<!--) ошибка/.test(line) ? [position + 1] : []));
   return [
     ...[...found].filter(([line]) => !expected.has(line)).map(([line, { message }]) => `строка примера ${line}: ${message}`),
     ...[...expected].filter(line => !found.has(line)).map(line => `строка примера ${line}: обещана ошибка компиляции, но её нет`),
   ];
+}
+
+/** Checks all Angular examples of one lesson. Returns the number of examples. */
+async function checkAngular(blocks, folder, report) {
+  const examples = blocks.flatMap((block, index) => /^ts ng\b/.test(block.info) ? [{ block, index, code: block.code, next: blocks[index + 1], kind: /^ts ng (errors|render)\b/.exec(block.info)?.[1] ?? 'check', clicks: [...block.info.matchAll(/\bclick=(\S+)/g)].map(match => match[1]) }] : []);
+  const rendered = examples.filter(({ kind }) => kind === 'render'), others = examples.filter(({ kind }) => kind !== 'render');
+  const { found, general } = await compileExamples(others, folder);
+  for (const { message } of general) report(examples[0].block, message);
+  for (const { block, index, code, kind, next } of others) {
+    const errors = found.get(`ng-${index}.ts`);
+    if (kind === 'errors') {
+      const actual = errors.map(({ line, code: id, message }) => `строка ${line}: ${id}: ${message}`).join('\n');
+      if (actual !== normal(next?.code ?? '')) report(block, `сообщения компилятора Angular отличаются.\nНа самом деле:\n${actual}`);
+    } else for (const problem of compareErrors(code, new Map(errors.map(error => [error.line, error])))) report(block, problem);
+  }
+  const broken = (await compileExamples(rendered, folder)).found;
+  const failed = rendered.filter(({ index }) => broken.get(`ng-${index}.ts`).length);
+  for (const { block, index } of failed) for (const { line, message } of broken.get(`ng-${index}.ts`)) report(block, `строка примера ${line}: ${message}`);
+  if (failed.length) return examples.length;
+  const results = await renderExamples(rendered, folder);
+  rendered.forEach(({ block, next }, position) => {
+    if (!/^html\b/.test(next?.info ?? '')) report(block, 'после ts ng render нужен блок html с результатом');
+    else if (results[position] !== plainHtml(next.code)) report(block, `отрисовано не то, что в уроке.\nНа самом деле:\n${results[position]}`);
+  });
+  return examples.length;
 }
 
 /** A quoted fragment must match the real file; a line with «…» skips part of it. */
@@ -79,9 +106,11 @@ export function findExcerpt(code, source) {
 
 export async function checkLesson(id, markdown) {
   const blocks = fences(markdown), problems = [], report = (block, message) => problems.push(`${id}.md:${block.line} — ${message}`);
+  await mkdir(join(root, '.cache'), { recursive: true });
   const folder = await mkdtemp(join(root, '.cache/examples-'));
   let checked = 0;
   try {
+    checked += await checkAngular(blocks, folder, report);
     await Promise.all(blocks.map(async (block, index) => {
       const file = /\bfile=(\S+)/.exec(block.info)?.[1];
       const run = /^(js|ts) run\b/.exec(block.info)?.[1];

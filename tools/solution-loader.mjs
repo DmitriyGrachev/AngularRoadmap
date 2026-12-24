@@ -63,11 +63,11 @@ export async function compileAngular(rootNames, { rootDir, outDir, ...changed })
 }
 
 /** Compiles the files of one solution the way the CLI does, including template type checking. Returns the compiled files in the same order. */
-export async function compileSolution(rootDir, files, outDir) {
+export async function compileSolution(rootDir, files, outDir, { describe = file => file } = {}) {
   const errors = await compileAngular(files.map(file => join(rootDir, file)), { rootDir, outDir });
   if (!errors.length) return files.map(file => join(outDir, file.replace(/\.ts$/, '.js')));
-  const described = errors.slice(0, 5).map(({ code, message, file, line, column }) =>
-    `${file ? `${file}:${line}:${column}` : basename(files[0])} — ${code}: ${message}${hints[code] ? `\n    ${hints[code]}` : ''}`);
+  const described = errors.filter((error, index) => errors.findIndex(other => describe(other.file ?? '') === describe(error.file ?? '') && other.line === error.line && other.code === error.code) === index).slice(0, 5).map(({ code, message, file, line, column }) =>
+    `${file ? `${describe(file)}:${line}:${column}` : basename(files[0])} — ${code}: ${message}${hints[code] ? `\n    ${hints[code]}` : ''}`);
   throw new SolutionError(`Решение не компилируется.\n${described.join('\n')}${errors.length > 5 ? `\n…и ещё ошибок: ${errors.length - 5}` : ''}`);
 }
 

@@ -3060,18 +3060,27 @@
       "id": "w9-05-ex1",
       "lessonId": "w9-05",
       "assessmentRevision": 1,
-      "mode": "manual",
+      "mode": "automated",
       "workspacePath": "practice/ui/w9-05-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "issues-page.ts",
+        "issues-page.spec.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w9-05.md#criteria"
+      "requiredCheckIds": [
+        "address",
+        "pager",
+        "beyond",
+        "choose",
+        "states",
+        "accepts",
+        "catches-page",
+        "catches-status",
+        "catches-unknown",
+        "catches-pages",
+        "catches-reset",
+        "catches-failed"
+      ],
+      "targetKey": "w9-05-ex1"
     },
     {
       "id": "checks-06",

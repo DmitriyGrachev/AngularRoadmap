@@ -1,7 +1,10 @@
 // Exercises where the learner writes tests: the tests must accept the right code and reject broken code.
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { promisify } from 'node:util';
+import { compileSolution } from '../solution-loader.mjs';
 import { ok, runFile } from './define.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
@@ -31,5 +34,59 @@ export function suite({ exercise, test, minimum, promises }) {
     },
     /** One broken promise: replaces a piece of the author's file and waits for a failing test. */
     catches: (promise, file, from, to) => async project => ok((await run(project, { file, from, to })).failed.length > 0, `Ваши тесты не заметили испорченную реализацию. Нарушенное обещание: ${promise}`),
+  };
+}
+
+const VITEST_SETUP = `import '@angular/compiler';
+import '@angular/localize/init';
+import { TestBed } from '@angular/core/testing';
+import { BrowserTestingModule, platformBrowserTesting } from '@angular/platform-browser/testing';
+globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
+TestBed.initTestEnvironment(BrowserTestingModule, platformBrowserTesting(), { errorOnUnknownElements: true, errorOnUnknownProperties: true });
+`;
+
+/**
+ * The same for Angular tests: `spec` is the learner's file. `broken` lists damaged versions of the author's files:
+ * { id: ['the broken promise', 'file.ts', 'from', 'to'] }. All versions are compiled and tested in one go. Returns ready checks.
+ */
+export function specSuite({ exercise, spec, minimum, broken }) {
+  const outcomes = new Map();
+  async function run(folder) {
+    const directory = join(root, '.cache/solutions', randomUUID()), source = join(directory, 'source'), names = ['right', ...Object.keys(broken)];
+    try {
+      for (const name of names) {
+        // Ready files come from the exercise, the solution from the author, the tests from the learner.
+        await cp(join(root, 'practice/ui', exercise), join(source, name), { recursive: true, filter: path => !/[\\/]starter$|\.spec\.ts$|preview\.ts$|example\.ts$/.test(path) });
+        await cp(join(root, 'author/solutions', exercise), join(source, name), { recursive: true });
+        await cp(join(folder, spec), join(source, name, spec));
+        if (name === 'right') continue;
+        const [, file, from, to] = broken[name], path = join(source, name, file), text = await readFile(path, 'utf8');
+        if (!text.includes(from)) throw new Error(`Проверка устарела: в ${file} нет «${from}».`);
+        await writeFile(path, text.replace(from, to));
+      }
+      await compileSolution(source, names.map(name => `${name}/${spec}`), join(directory, 'out'), { describe: file => file.replace(/^\w+\//, '') });
+      await writeFile(join(directory, 'out/package.json'), '{"type":"module"}');
+      await writeFile(join(directory, 'out/setup.js'), VITEST_SETUP);
+      await writeFile(join(directory, 'out/vitest.config.js'), `export default { test: { environment: 'jsdom', globals: true, include: ['*/${spec.replace(/\.ts$/, '.js')}'], setupFiles: ['./setup.js'], testTimeout: 4000 } };`);
+      await promisify(execFile)(process.execPath, [join(root, 'node_modules/vitest/vitest.mjs'), 'run', '--root', join(directory, 'out'), '--reporter=json', '--outputFile', join(directory, 'report.json')], { timeout: 45000, maxBuffer: 1 << 24, env: { ...process.env, NO_COLOR: '1' } }).catch(() => {});
+      const report = JSON.parse(await readFile(join(directory, 'report.json'), 'utf8'));
+      return Object.fromEntries(report.testResults.map(({ name, assertionResults, message }) => [name.replaceAll('\\', '/').split('/').at(-2), { passed: assertionResults.filter(test => test.status === 'passed').length, failed: assertionResults.filter(test => test.status === 'failed').map(test => ({ title: test.title, reason: test.failureMessages[0]?.split('\n')[0] ?? '' })), message }]));
+    } finally { await rm(directory, { recursive: true, force: true }); }
+  }
+  const outcome = async (context, name) => {
+    const folder = dirname(resolve(context.solutionFile));
+    if (!outcomes.has(folder)) outcomes.set(folder, run(folder).catch(error => ({ stopped: error.message })));
+    const result = await outcomes.get(folder);
+    ok(!result.stopped, name === 'right' ? `Тесты не запустились. ${result.stopped}` : 'Тесты не запустились: причина названа в проверке accepts.');
+    return result[name];
+  };
+  return {
+    accepts: async (solution, context) => {
+      const { passed, failed, message } = await outcome(context, 'right');
+      ok(!failed.length, `На правильной реализации ваши тесты падают:\n${failed.map(({ title, reason }) => `    «${title}»: ${reason}`).join('\n')}`);
+      ok(passed > 0 || !message, `Файл тестов не запустился: ${message}`);
+      ok(passed >= minimum, `Сейчас тестов: ${passed}, нужно не меньше ${minimum}.`);
+    },
+    ...Object.fromEntries(Object.entries(broken).map(([name, [promise]]) => [`catches-${name}`, async (solution, context) => ok((await outcome(context, name)).failed.length > 0, `Ваши тесты приняли испорченную реализацию. Нарушенное обещание: ${promise}`)])),
   };
 }

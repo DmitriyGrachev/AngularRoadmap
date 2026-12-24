@@ -258,7 +258,7 @@
     "ui": {
       "projectType": "application",
       "root": "practice/ui",
-      "sourceRoot": "practice/ui/src",
+      "sourceRoot": "practice/ui",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
@@ -297,6 +297,14 @@
             }
           },
           "defaultConfiguration": "development"
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": {
+            "buildTarget": "ui:build:development",
+            "tsConfig": "practice/ui/src/tsconfig.current.json",
+            "runner": "vitest"
+          }
         }
       }
     }

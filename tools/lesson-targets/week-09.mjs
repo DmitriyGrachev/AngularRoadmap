@@ -1,6 +1,7 @@
 import { need, ok, same, tick } from './define.mjs';
-import { component, members, render, service } from './render.mjs';
+import { component, members, render, service, visit } from './render.mjs';
 import { server } from './server.mjs';
+import { specSuite } from './suites.mjs';
 
 /** Subscribes once and waits for the outcome: { value } or { error }. */
 const outcome = request$ => new Promise(done => { let value; request$.subscribe({ next: next => { value = next; }, error: error => done({ error }), complete: () => done({ value }) }); });
@@ -56,6 +57,15 @@ async function typing(solution, script, answers = {}) {
     flush();
   });
   return { asked, cancelled, seen };
+}
+/** The routed page of w9-05 opened at an address; the check answers the requests. */
+async function queue(solution, url) {
+  const http = await server({ hold: true }), view = await visit(solution.routes, url, { providers: http.providers });
+  return Object.assign(view, {
+    http, hrefs: selector => view.all(selector).map(link => decodeURI(link.getAttribute('href'))),
+    shown: async (...selectors) => { await view.stable(); return selectors.filter(selector => view.all(selector).length); },
+    async answer(given) { http.last().answer(given); await view.stable(); }, async fail(status, message) { http.last().fail(status, message); await view.stable(); },
+  });
 }
 const states = http => http.requests.map(({ state }) => state);
 
@@ -234,4 +244,55 @@ export const week09 = {
       same(states(view.http), ['answered', 'cancelled'], 'Уход со страницы отменяет запрос.');
     },
   }, 'search-page.ts', ['search.ts', 'search-page.ts']),
+  'w9-05-ex1': component({
+    address: async solution => {
+      need(solution, 'IssuesPage', 'routes');
+      for (const [url, expected, message] of [
+        ['/issues', '/api/issues?page=0&size=10', 'Пустой адрес — первая страница без фильтра.'],
+        ['/issues?status=DONE&page=1', '/api/issues?page=0&size=10&status=DONE', 'Статус из адреса уходит в запрос.'],
+        ['/issues?page=3', '/api/issues?page=2&size=10', 'В адресе страницы считаются с единицы, на сервере — с нуля.'],
+        ...['0', '-2', '1.5', 'x', ''].map(page => [`/issues?page=${page}`, '/api/issues?page=0&size=10', `page=${page} — не номер страницы: берём первую.`]),
+        ['/issues?status=НЕТ', '/api/issues?page=0&size=10', 'Неизвестный статус серверу не отправляют: он ответит 400.'],
+      ]) { const view = await queue(solution, url); same(view.http.log(), [`GET ${expected}`], message); }
+      const view = await queue(solution, '/issues?status=DONE'); same(view.find('[name=status]').value, 'DONE', 'Поле показывает статус из адреса.');
+    },
+    pager: async solution => {
+      const at = async (url, body) => { const view = await queue(solution, url); await view.answer(body); return [view.texts('.pages'), view.hrefs('.prev'), view.hrefs('.next')]; };
+      same(await at('/issues'), [['Страница 1 из 4'], [], ['/issues?page=2']], '32 заявки по 10 — четыре страницы. На первой нет ссылки назад.');
+      same(await at('/issues?status=OPEN&page=2'), [['Страница 2 из 2'], ['/issues?status=OPEN'], []], 'Статус в ссылках сохраняется, первая страница в адрес не пишется, с последней нет ссылки вперёд.');
+      same(await at('/issues?status=OPEN'), [['Страница 1 из 2'], [], ['/issues?status=OPEN&page=2']], 'Ссылка вперёд тоже сохраняет статус.');
+      same(await at('/issues?page=2', { status: 200, body: { items: [], total: 20, page: 1, size: 10 } }), [['Страница 2 из 2'], ['/issues'], []], '20 заявок — ровно две страницы.');
+      same(await at('/issues', { status: 200, body: { items: [], total: 0, page: 0, size: 10 } }), [['Страница 1 из 1'], [], []], 'Без заявок страница всё равно одна.');
+    },
+    beyond: async solution => {
+      const view = await queue(solution, '/issues?status=OPEN&page=9'); await view.answer();
+      same([view.texts('.pages'), view.hrefs('.last')], [[], ['/issues?status=OPEN&page=2']], 'Номер больше последнего: вместо ссылок .no-page и ссылка .last на последнюю страницу.');
+    },
+    choose: async solution => {
+      const view = await queue(solution, '/issues?page=3&from=mail'); await view.answer();
+      await view.type('[name=status]', 'OPEN');
+      same([view.url(), view.http.log().at(-1)], ['/issues?from=mail&status=OPEN', 'GET /api/issues?page=0&size=10&status=OPEN'], 'Новый статус меняет адрес и возвращает на первую страницу. Чужой параметр остаётся.');
+      await view.type('[name=status]', ''); same(view.url(), '/issues?from=mail', '«Любой» убирает статус из адреса.');
+    },
+    states: async solution => {
+      const view = await queue(solution, '/issues');
+      same(await view.shown('.loading', '.issue', '.pages'), ['.loading'], 'Пока ждём ответа, на странице только .loading.');
+      await view.go('/issues?page=2'); await view.go('/issues?page=3');
+      same(states(view.http), ['cancelled', 'cancelled', 'pending'], 'Новый адрес отменяет прежний запрос.');
+      await view.fail(503, 'Сервер перегружен.'); same([await view.shown('.loading', '.failed', '.issue'), view.text('.failed')], [['.failed'], 'Сервер перегружен.'], 'Отказ показан.');
+      await view.go('/issues?page=4'); await view.answer();
+      same([await view.shown('.failed'), view.all('.issue').length], [[], 2], 'После отказа следующая страница открывается.');
+    },
+    ...specSuite({
+      exercise: 'w9-05-ex1', spec: 'issues-page.spec.ts', minimum: 6,
+      broken: {
+        page: ['номер страницы сервер считает с нуля.', 'issues-page.ts', 'page: this.number() - 1', 'page: this.number()'],
+        status: ['статус из адреса уходит в запрос.', 'issues-page.ts', ', status: STATUSES.find(status => status === this.status()) }', ' }'],
+        unknown: ['непонятный статус серверу не отправляется.', 'issues-page.ts', 'STATUSES.find(status => status === this.status())', 'this.status() as IssueStatus | undefined'],
+        pages: ['число страниц округляется вверх.', 'issues-page.ts', 'Math.ceil(total / 10)', 'Math.round(total / 10)'],
+        reset: ['смена статуса возвращает на первую страницу.', 'issues-page.ts', '{ status: status || null, page: null }', '{ status: status || null }'],
+        failed: ['причина отказа показана человеку.', 'issues-page.ts', '{{ current.message }}', 'Ничего не найдено'],
+      },
+    }),
+  }, 'issues-page.ts', ['issues-page.ts', 'issues-page.spec.ts'], { library: ['routes.ts'], timeoutMs: 60000 }),
 };

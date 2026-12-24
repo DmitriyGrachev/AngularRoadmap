@@ -34,16 +34,19 @@ export async function selectLesson(argument, { author = false, target = join(roo
     ? `export { config } from '${from}/preview';` : `import type { ApplicationConfig } from '@angular/core';\nexport const config: ApplicationConfig = { providers: [] };`;
   await writeFile(join(target, 'current.ts'), `// Создан командой practice:ui, вручную не меняется.\n${config}\nexport { Preview } from '${from}/preview';\n`);
   await writeFile(join(target, 'current.scss'), styles ? `@use '${from}/styles';\n` : '');
+  // Tests of this lesson only: the compiler must know their files in advance.
+  await writeFile(join(target, 'tsconfig.current.json'), JSON.stringify({ extends: '../../../tsconfig.json', compilerOptions: { outDir: '../../../dist/out-tsc/ui-test', types: ['vitest/globals', '@angular/localize'] }, files: ['main.ts'], include: [`${from}/*.spec.ts`] }, null, 2));
   return id;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const options = process.argv.slice(2), author = options.includes('--author'), build = options.includes('--build');
+  const options = process.argv.slice(2), author = options.includes('--author'), build = options.includes('--build'), test = options.includes('--test');
   try {
     const id = await selectLesson(options.find(option => !option.startsWith('--')), { author });
-    console.log(`Занятие ${id}${author ? ', вариант автора' : ''}: ${build ? 'сборка' : 'http://127.0.0.1:4306'}. Остановить — Ctrl+C.`);
+    console.log(`Занятие ${id}${author ? ', вариант автора' : ''}: ${build ? 'сборка' : test ? 'тесты' : 'http://127.0.0.1:4306'}. Остановить — Ctrl+C.`);
     await mkdir(join(root, 'dist'), { recursive: true });
-    const child = spawn(process.execPath, [join(root, 'node_modules/@angular/cli/bin/ng.js'), ...(build ? ['build', 'ui'] : ['serve', 'ui', '--host', '127.0.0.1', '--port', '4306'])], { cwd: root, stdio: 'inherit' });
+    const command = build ? ['build', 'ui'] : test ? ['test', 'ui', `--watch=${options.includes('--watch')}`, '--include', `${author ? 'src/.author/' : ''}${id}-ex1/*.spec.ts`] : ['serve', 'ui', '--host', '127.0.0.1', '--port', '4306'];
+    const child = spawn(process.execPath, [join(root, 'node_modules/@angular/cli/bin/ng.js'), ...command], { cwd: root, stdio: 'inherit' });
     for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill());
     child.on('close', code => { process.exitCode = code ?? 0; });
   } catch (error) { console.error(error.message); process.exitCode = 1; }

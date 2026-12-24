@@ -1,0 +1,8 @@
+issue-form form { display: grid; gap: 4px; max-width: 560px; }
+issue-form input, issue-form textarea, issue-form select, new-account input { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #b9c6cc; border-radius: 6px; background: #fff; }
+issue-form label { margin-top: 10px; }
+issue-form [aria-invalid=true] { border-color: #b23b2e; }
+issue-form .error { min-height: 1.4em; margin: 0; color: #8c2f25; font-size: .92rem; }
+issue-form .checking { margin: 0; color: #5a6b72; font-size: .92rem; }
+new-account form { display: grid; grid-template-columns: 90px 260px 1fr; gap: 10px 14px; align-items: center; }
+.preview .hint { margin: 18px 0 0; color: #5a6b72; font-size: .92rem; }

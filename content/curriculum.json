@@ -3341,15 +3341,22 @@
       "id": "w11-02-ex1",
       "lessonId": "w11-02",
       "assessmentRevision": 1,
-      "mode": "manual",
+      "mode": "automated",
       "workspacePath": "practice/ui/w11-02-ex1",
       "editablePaths": [
-        "src/app/issue-form.ts",
-        "src/app/issue.service.ts",
-        "src/app/models.ts"
+        "rules.ts",
+        "issue-form.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w11-02.md#criteria"
+      "requiredCheckIds": [
+        "rules",
+        "free",
+        "quiet",
+        "stop",
+        "asks",
+        "waits",
+        "unsure"
+      ],
+      "targetKey": "w11-02-ex1"
     },
     {
       "id": "w11-03-ex1",

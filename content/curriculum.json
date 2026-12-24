@@ -1277,8 +1277,10 @@
       "prerequisites": [
         "w12-04"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w12-05-ex1"
+      ]
     },
     {
       "id": "w12-workshop",
@@ -3652,6 +3654,27 @@
         "refused"
       ],
       "targetKey": "w12-04-ex1"
+    },
+    {
+      "id": "w12-05-ex1",
+      "lessonId": "w12-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w12-05-ex1",
+      "editablePaths": [
+        "issue-board.ts",
+        "issue-board.html"
+      ],
+      "requiredCheckIds": [
+        "mouse",
+        "same",
+        "waiting",
+        "refused",
+        "layer",
+        "keyboard",
+        "voice"
+      ],
+      "targetKey": "w12-05-ex1"
     },
     {
       "id": "w13-01-ex1",

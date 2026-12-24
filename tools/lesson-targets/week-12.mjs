@@ -95,6 +95,36 @@ async function queue(solution, options = {}) {
   });
   await view.answer(); return view;
 }
+/** The board. jsdom knows no sizes, so it gets them here: columns side by side, cards one under another. Then real mouse events work. */
+async function kanban(solution) {
+  need(solution, 'IssueBoard');
+  const http = await server({ hold: true }), view = await withMaterial(await render(solution.IssueBoard, { providers: http.providers })), now = async (ms = 20) => { await tick(ms); await view.stable(); };
+  const box = (x, y, width, height) => ({ x, y, left: x, top: y, width, height, right: x + width, bottom: y + height, toJSON() {} }), lists = () => view.all('.cdk-drop-list');
+  const place = element => {
+    const list = element.closest('.cdk-drop-list'), column = lists().indexOf(list), row = list ? [...list.querySelectorAll('.cdk-drag')].indexOf(element.closest('.cdk-drag')) : -1;
+    return column < 0 ? box(0, 0, 0, 0) : row < 0 ? box(column * 300, 100, 280, 600) : box(column * 300 + 10, 110 + row * 60, 260, 50);
+  };
+  Element.prototype.getBoundingClientRect = function () { return place(this); };
+  document.elementFromPoint = (x, y) => lists().find(list => { const { left, right, top, bottom } = place(list); return x >= left && x <= right && y >= top && y <= bottom; }) ?? document.body;
+  const sections = () => view.all('section'), section = label => { const found = sections().find(item => item.querySelector('h2')?.textContent.trim().startsWith(label)); if (!found) throw new Error(`Нет колонки «${label}».`); return found; };
+  const card = id => { const found = view.all('.card').find(item => item.textContent.includes(id)); if (!found) throw new Error(`На доске нет карточки ${id}.`); return found; };
+  Object.assign(view, {
+    http, now, card, column: label => [...section(label).querySelectorAll('.card')].map(item => item.textContent.match(/ISS-\d+/)?.[0]),
+    board: () => sections().map(item => [...item.querySelectorAll('.card')].length), counts: () => sections().map(item => Number(item.querySelector('.count').textContent)),
+    button: id => { const found = card(id).querySelector(`button[aria-label="Переместить ${id}"]`); if (!found) throw new Error(`В карточке нет кнопки с aria-label «Переместить ${id}».`); return found; },
+    writes: () => http.requests.filter(({ method }) => method !== 'GET').map(({ method, path, body }) => `${method} ${path} ${body?.status ?? ''}`.trim()),
+    async answer(act = request => request.answer()) { act(http.last()); await now(); }, popover: () => inBody('.popover'), options: () => [...document.querySelectorAll('.popover button')].map(item => item.textContent.trim()),
+    /** Takes a card with the mouse and lets it go over a column. */
+    async drag(id, label) {
+      const item = card(id).closest('.cdk-drag'), target = section(label).querySelector('.cdk-drop-list'); if (!item) throw new Error('Карточку нельзя взять мышью: нужен cdkDrag.'); if (!target) throw new Error(`В колонку «${label}» нельзя положить: нужен cdkDropList.`);
+      const send = (element, type, { left, top }, shift = 0) => element.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, clientX: left + 20 + shift, clientY: top + 20 + shift, buttons: type === 'mouseup' ? 0 : 1, detail: 1 })), from = place(item), to = place(target);
+      send(item, 'mousedown', from); send(document, 'mousemove', from, 10); send(document, 'mousemove', to); send(document, 'mousemove', to, 5); send(document, 'mouseup', to, 5); await now();
+    },
+    async choose(id, label) { view.button(id).focus(); await view.click(view.button(id)); await now(); const found = [...document.querySelectorAll('.popover button')].find(item => item.textContent.trim() === label); if (!found) throw new Error(`В слое .popover нет кнопки «${label}».`); await view.click(found); await now(); },
+    said: async () => { await tick(130); return inBody('.cdk-live-announcer-element')?.textContent ?? ''; },
+  });
+  await view.answer(); return view;
+}
 const RAW_COLOR = /#[0-9a-f]{3,8}\b|\b(rgb|hsl)a?\(|:\s*(white|black|red|green)\b/i;
 
 export const week12 = {
@@ -275,4 +305,36 @@ export const week12 = {
       await view.choose('ISS-032', 'Закрыть'); await view.answer(request => request.fail(500, 'Сбой.')); same([view.row('ISS-032').querySelector('.status').textContent, view.message()], ['Открыта', ['ISS-032: Сбой.', 'Повторить', 0]], 'Отказ при закрытии заявки показан так же, статус прежний.');
     },
   }, 'issue-queue.ts', ['issue-queue.ts', 'issue-queue.html', 'confirm-delete.ts'], { library: ['icons.ts'] }),
+  'w12-05-ex1': component({
+    mouse: async solution => {
+      const view = await kanban(solution); same([view.counts(), view.column('Открыта')], [[5, 2, 3], ['ISS-032', 'ISS-031', 'ISS-028', 'ISS-026', 'ISS-023']], 'Десять заявок в трёх колонках.');
+      await view.drag('ISS-031', 'В работе'); same([view.column('В работе'), view.counts()], [['ISS-031', 'ISS-029', 'ISS-025'], [4, 3, 3]], 'Карточку положили в «В работе»: она там сразу, новые сверху, счётчики верны.');
+      same([view.writes(), view.card('ISS-031').getAttribute('aria-busy')], [['PATCH /api/issues/ISS-031 IN_PROGRESS'], 'true'], 'Ушёл один PATCH со статусом колонки. До ответа у карточки aria-busy="true".'); await view.answer(); same([view.column('В работе')[0], view.card('ISS-031').getAttribute('aria-busy')], ['ISS-031', 'false'], 'Сервер согласился: карточка осталась, ожидания нет.');
+      await view.drag('ISS-030', 'Открыта'); same([view.column('Открыта'), view.writes().at(-1)], [['ISS-032', 'ISS-030', 'ISS-028', 'ISS-026', 'ISS-023'], 'PATCH /api/issues/ISS-030 OPEN'], 'И в обратную сторону. Место в колонке задаёт порядок заявок, а не точка, где отпустили мышь.');
+    },
+    same: async solution => { const view = await kanban(solution); await view.drag('ISS-026', 'Открыта'); same([view.writes(), view.column('Открыта')], [[], ['ISS-032', 'ISS-031', 'ISS-028', 'ISS-026', 'ISS-023']], 'Положили в ту же колонку: порядок прежний, запроса нет.'); },
+    waiting: async solution => {
+      const view = await kanban(solution); await view.drag('ISS-031', 'Закрыта'); const first = view.http.last(); await view.drag('ISS-031', 'Открыта'); same([view.writes().length, view.column('Закрыта')[0]], [1, 'ISS-031'], 'Сервер ещё не ответил: эту карточку взять нельзя.');
+      same([view.button('ISS-031').getAttribute('aria-disabled'), view.button('ISS-031').disabled], ['true', false], 'Кнопка на это время aria-disabled="true", а не disabled: с выключенной кнопки пропал бы фокус.'); await view.click(view.button('ISS-031')); await view.now(); same(view.popover(), null, 'Слой у такой карточки не открывается.');
+      await view.drag('ISS-032', 'В работе'); same(view.writes().length, 2, 'Соседнюю карточку перенести можно.'); first.fail(503, 'Сервер перегружен.'); await view.now(); view.http.last().answer(); await view.now(); same([view.column('Открыта')[0], view.column('В работе')[0], view.button('ISS-031').getAttribute('aria-disabled')], ['ISS-031', 'ISS-032', 'false'], 'Отказ по одной карточке не возвращает другую.');
+    },
+    refused: async solution => {
+      const view = await kanban(solution); await view.drag('ISS-031', 'В работе'); await view.answer(request => request.fail(503, 'Сервер перегружен.')); same([view.column('Открыта'), view.counts()], [['ISS-032', 'ISS-031', 'ISS-028', 'ISS-026', 'ISS-023'], [5, 2, 3]], 'Отказ: карточка вернулась на своё место.');
+      same([view.text('.failed'), view.find('.failed').getAttribute('role')], ['ISS-031 снова в колонке «Открыта». Сервер перегружен.', 'alert'], 'В .failed сказано, что стало с карточкой и почему.'); await view.drag('ISS-031', 'В работе'); same(view.all('.failed').length, 0, 'Следующее перемещение убирает сообщение.');
+    },
+    layer: async solution => {
+      const view = await kanban(solution), button = view.button('ISS-028'); button.focus(); await view.click(button); await view.now(); const layer = view.popover(); ok(layer, 'Кнопка «Переместить» открывает слой .popover.'); ok(layer.closest('.cdk-overlay-container'), 'Слой рисует CDK поверх страницы: cdkConnectedOverlay.');
+      same([layer.getAttribute('role'), layer.getAttribute('aria-label'), view.options()], ['dialog', 'Куда переместить ISS-028', ['В работе', 'Закрыта']], 'Роль, имя и две другие колонки.'); same(document.activeElement?.textContent.trim(), 'В работе', 'Фокус на первом варианте: cdkTrapFocusAutoCapture.'); ok(layer.parentElement.querySelector('.cdk-focus-trap-anchor'), 'Tab не выходит из слоя: cdkTrapFocus.');
+      await view.key(document.body, 'Escape', { keyCode: 27 }); await view.now(); same([view.popover(), view.writes()], [null, []], 'Escape закрывает слой без запроса.'); ok(document.activeElement === button, 'Фокус вернулся на кнопку.');
+      await view.click(button); await view.now(); ok(view.popover(), 'После Escape слой открывается с первого нажатия. CDK закрыл его сам и сообщил об этом событием detach.'); await view.click(inBody('.cdk-overlay-backdrop') ?? document.body); await view.now(); same([view.popover(), view.writes()], [null, []], 'Нажатие мимо слоя закрывает его.');
+    },
+    keyboard: async solution => {
+      const view = await kanban(solution); await view.choose('ISS-028', 'Закрыта'); same([view.popover(), view.column('Закрыта'), view.writes()], [null, ['ISS-030', 'ISS-028', 'ISS-027', 'ISS-024'], ['PATCH /api/issues/ISS-028 DONE']], 'Без мыши то же самое: слой закрыт, карточка в новой колонке, один PATCH.'); ok(document.activeElement === view.button('ISS-028'), 'Фокус на кнопке той же карточки в новой колонке.');
+      await view.answer(request => request.fail(500, 'Сбой.')); ok(view.column('Открыта').includes('ISS-028') && document.activeElement === view.button('ISS-028'), 'Отказ вернул карточку, и фокус вернулся вместе с ней.');
+      await view.choose('ISS-028', 'В работе'); view.button('ISS-030').focus(); await view.answer(request => request.fail(500, 'Сбой.')); ok(document.activeElement === view.button('ISS-030'), 'Человек уже у другой карточки: фокус у него не отбирают.');
+    },
+    voice: async solution => {
+      const view = await kanban(solution); await view.drag('ISS-031', 'В работе'); same(await view.said(), '', 'Пока сервер не ответил, диктору сказать нечего.'); await view.answer(); same(await view.said(), 'ISS-031 в колонке «В работе»', 'После ответа LiveAnnouncer сообщает, где карточка.');
+    },
+  }, 'issue-board.ts', ['issue-board.ts', 'issue-board.html']),
 };

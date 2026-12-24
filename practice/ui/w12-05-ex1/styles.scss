@@ -1,0 +1,23 @@
+// Готовый файл: вид доски. CDK даёт поведение и расставляет классы, внешность — ваша.
+issue-board .board { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+issue-board section { padding: 14px; background: #eef2f4; border-radius: 10px; }
+issue-board h2 { display: flex; justify-content: space-between; margin: 0 0 10px; font-size: 1rem; }
+issue-board .count { color: #526975; font-weight: 400; }
+// Пустой список без высоты нельзя найти указателем: в него ничего не положишь.
+issue-board ul { min-height: 120px; margin: 0; padding: 0; list-style: none; }
+
+// Копия под указателем получает ширину и высоту карточки. Без border-box к ним прибавились бы отступы.
+.card { box-sizing: border-box; display: grid; gap: 8px; justify-items: start; margin-bottom: 8px; padding: 10px 12px; background: #fff; border: 1px solid #cfd9dd; border-radius: 8px; cursor: grab; }
+.card[aria-busy='true'] { opacity: .55; cursor: progress; }
+.card button, .popover button { padding: 4px 10px; background: #fff; border: 1px solid #7d929c; border-radius: 6px; cursor: pointer; }
+.card button[aria-disabled='true'] { color: #60727b; border-style: dashed; }
+.popover { display: grid; gap: 6px; padding: 10px; background: #fff; border: 1px solid #7d929c; border-radius: 8px; box-shadow: 0 8px 24px rgb(0 0 0 / 18%); }
+.preview .popover button + button, .popover button + button { margin-left: 0; }
+.failed { margin: 0 0 14px; padding: 10px 14px; color: #8c1d18; background: #fdecea; border-radius: 6px; }
+
+// Эти классы ставит CDK: копия под указателем, пустое место в списке, соседи в движении.
+.cdk-drag-preview { box-shadow: 0 10px 28px rgb(0 0 0 / 25%); cursor: grabbing; }
+.cdk-drag-placeholder { opacity: .35; }
+.cdk-drag-animating, .cdk-drop-list-dragging .card:not(.cdk-drag-placeholder) { transition: transform 180ms ease; }
+@media (prefers-reduced-motion: reduce) { .cdk-drag-animating, .cdk-drop-list-dragging .card:not(.cdk-drag-placeholder) { transition: none; } }
+@media (max-width: 700px) { issue-board .board { grid-template-columns: 1fr; } issue-board ul { min-height: 60px; } }

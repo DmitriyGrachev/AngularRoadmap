@@ -1213,8 +1213,10 @@
       "prerequisites": [
         "w11-workshop"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w12-01-ex1"
+      ]
     },
     {
       "id": "w12-02",
@@ -3550,6 +3552,27 @@
         "draft"
       ],
       "targetKey": "w11-workshop-ex1"
+    },
+    {
+      "id": "w12-01-ex1",
+      "lessonId": "w12-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w12-01-ex1",
+      "editablePaths": [
+        "board.ts",
+        "board.html",
+        "status-dialog.ts"
+      ],
+      "requiredCheckIds": [
+        "grid",
+        "classes",
+        "filter",
+        "open",
+        "save",
+        "cancel"
+      ],
+      "targetKey": "w12-01-ex1"
     },
     {
       "id": "w13-01-ex1",

@@ -1,0 +1,21 @@
+<h1>Доска заявок</h1>
+
+<div>
+  <div class="filter">
+    <label for="status">Статус</label>
+    <select id="status" #choice (change)="choose(choice.value)">
+      <option value="">Все</option>
+      @for (item of statuses; track item) { <option [value]="item">{{ labels[item] }}</option> }
+    </select>
+  </div>
+
+  <div class="cards">
+    @for (issue of shown(); track issue.id) {
+      <article class="issue">
+        <h2>{{ issue.title }}</h2>
+        <p class="status">{{ labels[issue.status] }}</p>
+        <button type="button" (click)="ask(issue)">Сменить статус</button>
+      </article>
+    }
+  </div>
+</div>

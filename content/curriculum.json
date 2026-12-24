@@ -3132,18 +3132,30 @@
       "id": "w9-workshop-ex1",
       "lessonId": "w9-workshop",
       "assessmentRevision": 1,
-      "mode": "manual",
+      "mode": "automated",
       "workspacePath": "practice/issue-tracker",
       "editablePaths": [
-        "src/app/app.ts",
         "src/app/app.html",
-        "src/app/models.ts",
         "src/app/issue.service.ts",
+        "src/app/issue-query.ts",
         "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "src/app/issues-list.html",
+        "src/app/issue-detail.ts",
+        "src/app/issue-detail.html",
+        "src/app/models.ts",
+        "src/app/issue-query.spec.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w9-workshop.md#criteria"
+      "requiredCheckIds": [
+        "list",
+        "address",
+        "pages",
+        "search",
+        "failure",
+        "detail",
+        "write",
+        "keep"
+      ],
+      "targetKey": "w9-workshop-ex1"
     },
     {
       "id": "w11-01-ex1",

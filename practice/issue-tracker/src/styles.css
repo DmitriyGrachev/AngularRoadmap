@@ -36,6 +36,12 @@ a.issue-row:hover { background: #f7faf5; }
 .issue-title { font-weight: 600; overflow-wrap: anywhere; }
 .status { width: fit-content; padding: 2px 10px; border-radius: 6px; background: #edf3fa; font-size: .8rem; }
 
+/* Этап 2: ответы сервера и страницы. */
+.issue-list[aria-busy='true'] { opacity: .55; }
+.pager { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; justify-content: center; margin-top: 20px; }
+.problem { margin: 12px 0 0; color: #8c2f25; }
+.loading { color: var(--muted); }
+
 .back { display: inline-block; margin-bottom: 16px; }
 .meta { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0 0 20px; }
 .description { white-space: pre-wrap; overflow-wrap: anywhere; }

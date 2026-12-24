@@ -115,13 +115,14 @@ export const resolveCompiled = () => registerHooks({ resolve: (specifier, contex
 export const compiledDirectory = pid => join(projectRoot, '.cache/solutions', String(pid));
 
 /** Compiles TypeScript that Node cannot run as is: decorators, parameter properties, Angular templates. */
-async function importCompiled(path, { solutionFile = basename(path), editablePaths = [], library = [] }, prepare) {
+async function importCompiled(path, { kind, solutionFile = basename(path), editablePaths = [], library = [] }, prepare) {
   const outDir = compiledDirectory(process.pid);
   await mkdir(outDir, { recursive: true });
   // The exercise folder: the main file may lie deeper, as in an Angular project with src/app.
   const folder = resolve(dirname(path), ...solutionFile.split('/').slice(1).map(() => '..'));
-  // Every file of the learner is loaded, even one that the main file does not import yet.
-  const compiled = await compileSolution(folder, [...new Set([solutionFile, ...editablePaths.filter(file => /(?<!\.spec)\.ts$/.test(file)), ...library])], outDir);
+  // Every component file of the learner is loaded, even one that the main file does not import yet.
+  const files = kind === 'component' ? editablePaths.filter(file => /(?<!\.spec)\.ts$/.test(file)) : [];
+  const compiled = await compileSolution(folder, [...new Set([solutionFile, ...files, ...library])], outDir);
   await writeFile(join(outDir, 'package.json'), '{"type":"module"}');
   resolveCompiled();
   await prepare?.();

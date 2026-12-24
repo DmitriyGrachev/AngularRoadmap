@@ -1,5 +1,5 @@
 import { need, ok, same, tick } from './define.mjs';
-import { component, members, render, service, visit } from './render.mjs';
+import { component, members, openApp, render, service, visit } from './render.mjs';
 import { server } from './server.mjs';
 import { specSuite } from './suites.mjs';
 
@@ -65,6 +65,27 @@ async function queue(solution, url) {
     http, hrefs: selector => view.all(selector).map(link => decodeURI(link.getAttribute('href'))),
     shown: async (...selectors) => { await view.stable(); return selectors.filter(selector => view.all(selector).length); },
     async answer(given) { http.last().answer(given); await view.stable(); }, async fail(status, message) { http.last().fail(status, message); await view.stable(); },
+  });
+}
+/** The learner's whole tracker opened at an address. Several requests run at once, so an answer names its path. */
+async function tracker(solution, url) {
+  const http = await server({ hold: true }), view = await openApp(solution.App, solution.appConfig, url, { providers: http.providers });
+  const pending = path => {
+    const found = http.waiting().findLast(entry => entry.path === path);
+    if (!found) throw new Error(`Нет запроса ${path}, который ждёт ответа. Сейчас ждут: ${http.waiting().map(entry => `${entry.method} ${entry.url}`).join(', ') || 'никакие'}.`);
+    return found;
+  };
+  return Object.assign(view, {
+    http, field: name => view.find(`[name="${name}"]`),
+    ids: () => view.all('.issue-row').map(row => /ISS-\d+/.exec(row.textContent)?.[0]),
+    hrefs: selector => view.all(selector).map(link => decodeURI(link.getAttribute('href'))),
+    parameters: () => Object.fromEntries(new URL(view.url(), 'http://x').searchParams),
+    shown: async (...selectors) => { await view.stable(); return selectors.filter(selector => view.all(selector).length); },
+    async answer(path, given) { pending(path).answer(given); await view.stable(); },
+    async fail(path, status, message) { pending(path).fail(status, message); await view.stable(); },
+    /** Queries of all list requests. The usual order may be sent or left out: the server understands both. */
+    asked: () => http.requests.filter(entry => entry.path === '/api/issues').map(({ query: { sort, ...query } }) => sort && sort !== 'new' ? { ...query, sort } : query),
+    press: label => view.click(view.all('main button').find(button => button.textContent.trim() === label) ?? `button «${label}»`),
   });
 }
 const states = http => http.requests.map(({ state }) => state);
@@ -295,4 +316,105 @@ export const week09 = {
       },
     }),
   }, 'issues-page.ts', ['issues-page.ts', 'issues-page.spec.ts'], { library: ['routes.ts'], timeoutMs: 60000 }),
+  'w9-workshop-ex1': component({
+    list: async solution => {
+      need(solution, 'App', 'appConfig');
+      const view = await tracker(solution, '/issues'), all = ['.loading', '.failed', '.empty', '.issue-row', '.pages'];
+      same([view.asked(), await view.shown(...all), view.text('.open-count')], [[{ page: '0', size: '10' }], ['.loading'], 'Открыто: —'], 'При открытии уходит один запрос списка. Пока ответа нет, на странице .loading, а в рамке «Открыто: —».');
+      await view.answer('/api/issues');
+      same([await view.shown(...all), view.ids().length, view.text('.found'), view.texts('.pages')], [['.issue-row', '.pages'], 10, '32 заявки', ['Страница 1 из 4']], 'Список и числа берутся из ответа: .found показывает total, а не число строк.');
+      await view.answer('/api/summary');
+      same(view.text('.open-count'), 'Открыто: 15', 'Число открытых даёт GET /api/summary: на странице лишь часть заявок.');
+      const poor = await tracker(solution, '/issues'); await poor.fail('/api/summary', 500, 'Сбой.'); await poor.answer('/api/issues');
+      same([poor.text('.open-count'), poor.ids().length], ['Открыто: —', 10], 'Счётчик не ответил, а список работает: их отказы не связаны.');
+    },
+    address: async solution => {
+      for (const [url, expected, message] of [
+        ['/issues?status=OPEN&priority=HIGH&q=письмо&sort=title&page=2', { page: '1', size: '10', status: 'OPEN', priority: 'HIGH', q: 'письмо', sort: 'title' }, 'Отбор, порядок и страница из адреса уходят в запрос. Страницу человек считает с единицы, сервер — с нуля.'],
+        ['/issues?status=НЕТ&priority=1&sort=random&page=0', { page: '0', size: '10' }, 'Непонятные значения серверу не отправляют: на них он отвечает 400.'],
+        ['/issues?q=%20%20&page=1.5', { page: '0', size: '10' }, 'Пробелы — не поиск, а 1.5 — не номер страницы.'],
+      ]) { const view = await tracker(solution, url); same(view.asked(), [expected], message); }
+      const view = await tracker(solution, '/issues?status=DONE&sort=priority');
+      same([view.field('status').value, view.field('sort').value], ['DONE', 'priority'], 'Поля показывают то, что в адресе.');
+    },
+    pages: async solution => {
+      const at = async (url, body) => { const view = await tracker(solution, url); await view.answer('/api/issues', body); return [view.texts('.pages'), view.hrefs('.prev'), view.hrefs('.next')]; };
+      same(await at('/issues?page=2&status=OPEN'), [['Страница 2 из 2'], ['/issues?status=OPEN'], []], 'Назад — ссылка с тем же отбором. Первая страница в адрес не пишется, с последней дальше не уйти.');
+      same(await at('/issues'), [['Страница 1 из 4'], [], ['/issues?page=2']], 'На первой странице есть только ссылка вперёд.');
+      const beyond = await tracker(solution, '/issues?page=9'); await beyond.answer('/api/issues');
+      same([await beyond.shown('.pages', '.empty', '.no-page'), beyond.hrefs('.last')], [['.no-page'], ['/issues?page=4']], 'Страницы 9 нет, но заявки есть: .no-page и ссылка .last на последнюю.');
+      for (const [name, value, expected] of [['status', 'OPEN', { status: 'OPEN' }], ['priority', 'LOW', { priority: 'LOW' }], ['sort', 'title', { sort: 'title' }]]) {
+        const view = await tracker(solution, '/issues?page=3'); await view.answer('/api/issues');
+        await view.type(`[name=${name}]`, value);
+        same([view.parameters(), view.asked().at(-1)], [expected, { page: '0', size: '10', ...expected }], `Новое значение ${name} — другой список, поэтому снова первая страница.`);
+      }
+    },
+    search: async solution => {
+      const view = await tracker(solution, '/issues/ISS-002');
+      await view.go('/issues?page=2'); await view.answer('/api/issues');
+      for (const text of ['ф', 'фо', 'форм ']) { await view.type('[name=q]', text); await tick(40); }
+      same([view.asked().length, view.parameters()], [1, { page: '2' }], 'Человек ещё печатает: ни адрес, ни запрос не меняются.');
+      await tick(330); await view.stable();
+      same([view.asked().slice(1), view.parameters(), view.field('q').value], [[{ page: '0', size: '10', q: 'форм' }], { q: 'форм ' }, 'форм '], 'Через 300 мс после последней буквы уходит один запрос с первой страницы. В поле и в адресе остаётся набранный текст.');
+      await view.back();
+      same(decodeURI(view.url()), '/issues/ISS-002', 'Кнопка «Назад» возвращает на прошлую страницу, а не к прошлому тексту: replaceUrl.');
+      const none = await tracker(solution, '/issues?q=такого нет&status=OPEN'); await none.answer('/api/issues');
+      same(await none.shown('.empty', '.pages', '.no-page', '.failed'), ['.empty'], 'Ничего не найдено — .empty.');
+      await none.click('.empty .reset');
+      same([none.url(), none.asked().at(-1), none.field('q').value], ['/issues', { page: '0', size: '10' }, ''], 'Кнопка .reset снимает весь отбор и очищает поле.');
+      await none.type('[name=q]', 'отчёт'); await none.go('/issues/ISS-006'); await tick(330); await none.stable();
+      same(decodeURI(none.url()), '/issues/ISS-006', 'Заявку открыли раньше, чем прошла пауза поиска. Запоздавший поиск изменил адрес чужой страницы: подписка должна закончиться вместе со списком.');
+    },
+    failure: async solution => {
+      const view = await tracker(solution, '/issues?status=DONE');
+      await view.fail('/api/issues', 503, 'Сервер перегружен.');
+      same([await view.shown('.loading', '.failed', '.empty', '.issue-row', '.pages'), view.text('.failed').includes('Сервер перегружен.')], [['.failed'], true], 'Отказ показан вместе с причиной, и это не «ничего не найдено».');
+      await view.click('.failed .retry');
+      same([await view.shown('.loading', '.failed'), view.asked()], [['.loading'], Array(2).fill({ page: '0', size: '10', status: 'DONE' })], '«Повторить» отправляет тот же запрос ещё раз.');
+      await view.answer('/api/issues'); same([view.all('.issue-row').length, await view.shown('.failed')], [10, []], 'Удачный повтор показывает список.');
+      await view.go('/issues?page=2'); await view.go('/issues?page=3');
+      same(view.http.requests.filter(entry => entry.path === '/api/issues').map(entry => entry.state), ['answered', 'answered', 'cancelled', 'pending'], 'Новый адрес отменяет прежний запрос.');
+    },
+    detail: async solution => {
+      const view = await tracker(solution, '/issues/ISS-004?status=OPEN'), all = ['.loading', '.failed', '.description', '.meta'], path = '/api/issues/ISS-004';
+      same([await view.shown(...all), document.title], [['.loading'], 'Заявка ISS-004'], 'Заявка загружается отдельным запросом.');
+      await view.fail(path, 500, 'Сбой на сервере.');
+      same([await view.shown(...all), view.text('.failed').includes('Сбой на сервере.'), view.text('main').includes('не найдена')], [['.failed'], true, false], 'Отказ сервера не означает, что заявки нет.');
+      await view.click('.failed .retry'); await view.answer(path);
+      same([await view.shown(...all), view.texts('h1'), view.text('main').includes('Отчёт за год открывается около минуты.')], [['.description', '.meta'], ['Долго открывается годовой отчёт'], true], 'После удачного повтора видна заявка.');
+      await view.go('/issues/ISS-404'); await view.answer('/api/issues/ISS-404');
+      same([await view.shown('.failed', '.loading'), view.text('main').includes('ISS-404 не найдена'), view.all('.back').length], [[], true, 1], 'Ответ 404 — это «Заявка ISS-404 не найдена», а не отказ с кнопкой «Повторить».');
+    },
+    write: async solution => {
+      const path = '/api/issues/ISS-004', view = await tracker(solution, '/issues/ISS-004'); await view.answer(path); await view.answer('/api/summary');
+      const disabled = () => view.all('.actions button').map(button => button.disabled);
+      same([view.text('.meta .status'), disabled()], ['В работе', [false, true, false]], 'Текущий статус выбрать нельзя.');
+      await view.press('Закрыта');
+      const request = view.http.last();
+      same([request.method, request.path, request.body], ['PATCH', path, { status: 'DONE' }], 'Статус меняет PATCH: отправляется только он.');
+      same([disabled(), view.text('.meta .status')], [[true, true, true], 'В работе'], 'Пока сервер не ответил, кнопки отключены, а статус прежний.');
+      await view.fail(path, 503, 'Сервер перегружен.');
+      same([view.text('.meta .status'), disabled(), view.text('.problem').includes('Сервер перегружен.')], ['В работе', [false, true, false], true], 'Отказ: статус прежний, кнопки снова доступны, причина в .problem.');
+      await view.press('Открыта');
+      same(await view.shown('.problem'), [], 'Новая попытка убирает прежнюю причину.');
+      await view.answer(path);
+      same([view.text('.meta .status'), disabled()], ['Открыта', [true, false, false]], 'Статус берётся из ответа сервера.');
+      await view.answer('/api/summary');
+      same(view.text('.open-count'), 'Открыто: 16', 'После записи счётчик спрашивают заново.');
+      await view.press('В работе'); await view.click('.back'); await view.answer(path);
+      same(view.http.log().filter(line => line === 'GET /api/summary').length, 3, 'Человек ушёл к списку, не дождавшись ответа. Запись не отменяется, и счётчик о ней узнаёт.');
+    },
+    keep: async solution => {
+      const view = await tracker(solution, '/issues'); await view.answer('/api/issues');
+      const before = view.ids(), busy = () => view.all('.issue-list').map(list => list.getAttribute('aria-busy') === 'true');
+      same(busy(), [false], 'Загрузка закончена: aria-busy="true" на .issue-list нет.');
+      await view.go('/issues?page=2');
+      same([view.ids(), await view.shown('.loading'), busy()], [before, [], [true]], 'Пока грузится следующая страница, прежние строки остаются, а .issue-list получает aria-busy="true".');
+      await view.answer('/api/issues'); ok(view.ids()[0] !== before[0] && !busy()[0], 'Пришёл ответ: строки новые, aria-busy снят.');
+      await view.go('/issues?page=3'); await view.fail('/api/issues', 500, 'Сбой.');
+      same(await view.shown('.failed', '.issue-row'), ['.failed'], 'После отказа старые строки не показывают: они не относятся к этому адресу.');
+    },
+  }, 'src/app/app.config.ts', ['app.html', 'issue.service.ts', 'issue-query.ts', 'issues-list.ts', 'issues-list.html', 'issue-detail.ts', 'issue-detail.html', 'models.ts', 'issue-query.spec.ts'].map(file => `src/app/${file}`), {
+    library: ['src/app/app.ts'], startFrom: 'w8-workshop-ex1', creates: ['explain.ts', 'load-state.ts', 'issues-list.spec.ts'].map(file => `src/app/${file}`),
+  }),
 };

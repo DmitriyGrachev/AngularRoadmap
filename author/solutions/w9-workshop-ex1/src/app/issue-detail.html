@@ -1,0 +1,37 @@
+<a class="back" routerLink="/issues" queryParamsHandling="preserve">← К списку</a>
+
+@let current = state();
+@let shown = issue();
+@if (current.kind === 'loading') {
+  <p class="notice loading" role="status">Загружаем заявку…</p>
+} @else if (current.kind === 'failed') {
+  <section class="notice error failed" role="alert">
+    <h1>Не удалось загрузить заявку</h1>
+    <p>{{ current.message }}</p>
+    <button type="button" class="secondary retry" (click)="attempt.set(attempt() + 1)">Повторить</button>
+  </section>
+} @else if (shown) {
+  <h1>{{ shown.title }}</h1>
+  <p class="meta">
+    <span>{{ shown.id }}</span>
+    <span class="status">{{ statusLabels[shown.status] }}</span>
+    <span>Приоритет: {{ priorityLabels[shown.priority] }}</span>
+    <span>Создана {{ shown.createdAt | date: 'd MMMM y' }}</span>
+  </p>
+
+  <section class="panel">
+    <h2>Описание</h2>
+    <p class="description">{{ shown.description || 'Описания нет.' }}</p>
+    <div class="actions" role="group" aria-label="Изменить статус">
+      @for (status of statuses; track status) {
+        <button type="button" class="secondary" [disabled]="saving() || status === shown.status" (click)="changeStatus(shown, status)">{{ statusLabels[status] }}</button>
+      }
+    </div>
+    @if (problem()) { <p class="problem" role="alert">Статус не изменён. {{ problem() }}</p> }
+  </section>
+} @else {
+  <section class="notice">
+    <h1>Заявка {{ id() }} не найдена</h1>
+    <p>Проверьте номер в адресе или вернитесь к списку.</p>
+  </section>
+}

@@ -31,7 +31,8 @@
       list: () => api.list({ status: 'OPEN', q: 'форму', size: 3 }),
       missing: () => api.get('ISS-999'),
       invalid: () => api.create({ title: ' ', description: '', priority: 'HIGH' }),
-      create: () => api.create({ title: 'Заявка из урока w4-02', description: '', priority: 'LOW' }),
+      // Название не должно повторяться, поэтому в нём время.
+      create: () => api.create({ title: `Заявка из урока, ${new Date().toLocaleTimeString('ru')}`, description: '', priority: 'LOW' }),
       cancel: () => {
         const controller = new AbortController();
         const answer = api.list({}, { signal: controller.signal });

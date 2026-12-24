@@ -14,7 +14,7 @@ list.subscribe(state => {
   }
 });
 
-await list.load({ status: 'OPEN', q: 'форму' });
+await list.load({ status: 'OPEN', q: 'поиск' });
 if (list.state.kind === 'ready' && list.state.issues.length > 0) {
   const { id } = list.state.issues[0];
   console.log('меняем статус', id);

@@ -3,9 +3,10 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspect, isDeepStrictEqual } from 'node:util';
 
-/** Registers one exercise. `kind` tells the loader how to run the learner's file; `library` names ready files whose exports the checks also need. */
-export const target = (checks, { file = 'solution.mjs', kind = 'module', editablePaths = [file], library, timeoutMs } = {}) =>
-  Object.freeze({ solutionFile: file, kind, editablePaths, checks: Object.freeze(checks), ...(library ? { library } : {}), ...(timeoutMs ? { timeoutMs } : {}) });
+/** Registers one exercise. `kind` tells the loader how to run the learner's file; `library` names ready files whose exports the checks also need.
+ * A stage of the tracker continues the author's previous stage (`startFrom`) and may add files (`creates`). */
+export const target = (checks, { file = 'solution.mjs', kind = 'module', editablePaths = [file], library, timeoutMs, startFrom, creates } = {}) =>
+  Object.freeze({ solutionFile: file, kind, editablePaths, checks: Object.freeze(checks), ...(library ? { library } : {}), ...(timeoutMs ? { timeoutMs } : {}), ...(startFrom ? { startFrom } : {}), ...(creates ? { creates } : {}) });
 
 const show = value => inspect(value, { depth: 6, breakLength: 100, maxArrayLength: 12, maxStringLength: 240 });
 

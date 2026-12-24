@@ -12,6 +12,9 @@ const root = resolve(import.meta.dirname, '..');
 const curriculum = JSON.parse(await readFile(join(root, 'content/curriculum.json'), 'utf8'));
 const chosen = Object.entries(lessonTargets).filter(([id]) => !process.env.LESSON || id.startsWith(`${process.env.LESSON}-`));
 const exists = path => access(path).then(() => true, () => false);
+const author = id => join(root, 'author/solutions', id);
+/** Where the learner begins: the starter copy or, for a next stage of the tracker, the finished previous stage. */
+const beginning = (exercise, target) => target.startFrom ? author(target.startFrom) : join(root, exercise.workspacePath, 'starter');
 
 test('every lesson exercise is registered, documented and has a starter copy', async () => {
   for (const [id, target] of chosen) {
@@ -23,19 +26,19 @@ test('every lesson exercise is registered, documented and has a starter copy', a
     assert.ok((await readFile(join(folder, 'README.md'), 'utf8')).includes(`npm.cmd run learn -- check ${id}`), `${id}: README без команды проверки`);
     for (const path of target.editablePaths) {
       assert.ok(await exists(join(folder, path)), `${id}: нет ${path}`);
-      assert.ok(await exists(join(folder, 'starter', path)), `${id}: нет starter/${path}`);
-      assert.ok(await exists(join(root, 'author/solutions', id, path)), `${id}: нет эталона ${path}`);
+      assert.ok(await exists(join(beginning(exercise, target), path)), `${id}: нет исходного ${path}`);
     }
+    for (const path of [...target.editablePaths, ...target.creates ?? []]) assert.ok(await exists(join(author(id), path)), `${id}: нет эталона ${path}`);
   }
 });
 
 test('ready files are the same in the exercise, its starter and the author solution', async () => {
   for (const [id, target] of chosen) {
-    const folder = join(root, curriculum.exercises.find(item => item.id === id).workspacePath);
-    for (const copy of [join(folder, 'starter'), join(root, 'author/solutions', id)]) {
+    const exercise = curriculum.exercises.find(item => item.id === id), folder = target.startFrom ? author(target.startFrom) : join(root, exercise.workspacePath);
+    for (const copy of [target.startFrom ? [] : join(folder, 'starter'), author(id)].flat()) {
       for (const entry of await readdir(copy, { recursive: true, withFileTypes: true })) {
         const path = relative(copy, join(entry.parentPath, entry.name)).replaceAll('\\', '/');
-        if (!entry.isFile() || target.editablePaths.includes(path)) continue;
+        if (!entry.isFile() || target.editablePaths.includes(path) || target.creates?.includes(path)) continue;
         assert.ok(await exists(join(folder, path)), `${id}: лишний файл ${path} в ${relative(root, copy)}`);
         assert.equal(await readFile(join(copy, path), 'utf8'), await readFile(join(folder, path), 'utf8'), `${id}: готовый файл ${path} отличается в ${relative(root, copy)}`);
       }
@@ -52,13 +55,13 @@ test('starters run but fail; author solutions pass', { concurrency: Math.max(1, 
       await assemble(root, exercise, overlay, join(folder, name, id));
       return runExercise(id, { curriculum, solutionPath: join(folder, name, id, target.solutionFile), writeReport: false });
     };
-    const starter = await run('starter', join(root, exercise.workspacePath, 'starter'));
+    const starter = await run('starter', beginning(exercise, target));
     assert.equal(starter.report.outcome, 'failed', `${id}, заготовка: ${starter.detail} ${JSON.stringify(starter.report.checks, null, 1)}`);
     for (const check of starter.report.checks.filter(item => item.status === 'failed')) {
       assert.match(check.message, /[а-яё]{3}/i, `${id}/${check.id}: сообщение не объясняет, что исправить: ${check.message}`);
       assert.doesNotMatch(check.message, /week-\d\d\.mjs/, `${id}/${check.id}: упала сама проверка, а не код ученика: ${check.message}`);
     }
-    const answer = await run('author', join(root, 'author/solutions', id));
+    const answer = await run('author', author(id));
     assert.equal(answer.report.outcome, 'passed', `${id}, эталон: ${answer.detail}\n${answer.report.checks.filter(item => item.status !== 'passed').map(item => `${item.id}: ${item.message}`).join('\n')}`);
   })));
 });

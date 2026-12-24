@@ -18,3 +18,25 @@ function watchTimers() {
   return { running, wait: ms => new Promise(done => once(done, ms)), restore: () => Object.assign(globalThis, { setInterval: start, clearInterval: stop, setTimeout: once, clearTimeout: cancel }) };
 }
 export async function withTimers(action) { const timers = watchTimers(); try { return await action(timers); } finally { timers.restore(); } }
+
+/**
+ * Plays a scenario in virtual time. `request(name, ms, answer)` describes a request, an Error instead of an answer makes it fail; `at([ms, value], …)`
+ * emits values at given moments. Returns what was requested and what the learner's stream emitted, both with the millisecond.
+ */
+export async function play(scenario, limit = 5000) {
+  const [{ TestScheduler }, rx] = await Promise.all([import('rxjs/testing'), import('rxjs')]);
+  const requests = [], seen = [], scheduler = new TestScheduler(() => {});
+  scheduler.run(({ flush }) => {
+    const now = () => scheduler.now();
+    const request = (name, ms, answer = name) => new rx.Observable(observer => {
+      requests.push(`→ ${name} ${now()}`); let open = true;
+      const work = rx.timer(ms).subscribe(() => { open = false; requests.push(`← ${name} ${now()}`); if (answer instanceof Error) observer.error(answer); else { observer.next(answer); observer.complete(); } });
+      return () => { if (open) requests.push(`× ${name} ${now()}`); work.unsubscribe(); };
+    });
+    const at = (...moments) => rx.merge(...moments.map(([ms, value]) => (ms ? rx.timer(ms) : rx.of(0)).pipe(rx.map(() => value))));
+    const subscription = scenario({ request, at, rx }).subscribe({ next: value => seen.push([now(), value]), error: error => seen.push([now(), `ошибка потока: ${error?.message ?? error}`]), complete: () => seen.push([now(), 'конец']) });
+    rx.timer(limit).subscribe(() => subscription.unsubscribe());
+    flush();
+  });
+  return { requests, seen, values: seen.map(([, value]) => value) };
+}

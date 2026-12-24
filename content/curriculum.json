@@ -1030,8 +1030,10 @@
       "prerequisites": [
         "w10-01"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w10-02-ex1"
+      ]
     },
     {
       "id": "w10-03",
@@ -3180,6 +3182,24 @@
         "leave"
       ],
       "targetKey": "w10-01-ex1"
+    },
+    {
+      "id": "w10-02-ex1",
+      "lessonId": "w10-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w10-02-ex1",
+      "editablePaths": [
+        "streams.ts"
+      ],
+      "requiredCheckIds": [
+        "page",
+        "visible",
+        "export",
+        "click",
+        "order"
+      ],
+      "targetKey": "w10-02-ex1"
     },
     {
       "id": "w11-01-ex1",

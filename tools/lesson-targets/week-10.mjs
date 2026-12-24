@@ -1,6 +1,6 @@
-import { need, ok, same, tick } from './define.mjs';
+import { frozen, need, ok, same, tick } from './define.mjs';
 import { component, host, members, service } from './render.mjs';
-import { listen, withTimers } from './rx.mjs';
+import { listen, play, withTimers } from './rx.mjs';
 import { server } from './server.mjs';
 
 /** The learner's service with the teaching server behind HttpClient; the check answers the requests. */
@@ -78,4 +78,41 @@ export const week10 = {
       same([again.values, http.requests.length], [['loading', 'ready'], 2], 'Вернулись — загружаем снова.');
     },
   }, 'summary-store.ts', ['notifications.ts', 'toast-list.ts', 'summary-store.ts']),
+  'w10-02-ex1': component({
+    page: async solution => {
+      need(solution, 'loadIssuePage', 'visibleIssues', 'exportRequests', 'saveOnClick', 'saveInOrder');
+      const issue = { id: '7', title: 'Вход', authorId: 'olga' }, asked = [];
+      const open = answers => play(({ request }) => solution.loadIssuePage('7', {
+        issue: id => { asked.push(id); return request('заявка', 30, answers.issue ?? issue); }, author: id => { asked.push(id); return request('автор', 20, answers.author ?? { id, name: 'Ольга' }); },
+        comments: id => { asked.push(id); return request('комментарии', 40, answers.comments ?? ['Проверяю']); },
+      }));
+      const { requests, seen } = await open({});
+      same(requests.toSorted(), ['→ заявка 0', '→ комментарии 0', '← заявка 30', '→ автор 30', '← комментарии 40', '← автор 50'].toSorted(), 'Заявка и комментарии запрашиваются сразу, автор — когда заявка пришла. Каждый запрос один раз. Число после имени — миллисекунда.');
+      same([asked.toSorted(), seen[0]], [['7', '7', 'olga'], [50, { issue, author: { id: 'olga', name: 'Ольга' }, comments: ['Проверяю'] }]], 'Результат приходит одним значением, когда готово всё. Автора ищут по authorId.');
+      same((await open({ author: new Error('сбой') })).values[0], { issue, author: null, comments: ['Проверяю'] }, 'Автор не загрузился: страница открывается без него.');
+      same((await open({ comments: new Error('сбой') })).values[0], { issue, author: { id: 'olga', name: 'Ольга' }, comments: null }, 'Комментарии не загрузились: страница открывается без них.');
+      const failed = await open({ issue: new Error('нет заявки') });
+      same([failed.values, failed.requests.filter(line => /автор|×/.test(line))], [['ошибка потока: нет заявки'], ['× комментарии 30']], 'Без заявки страницы нет: ошибка выходит наружу, остальные запросы отменяются.');
+    },
+    visible: async solution => {
+      const issues = frozen(['Не приходит письмо', 'Долгий отчёт', 'ПИСЬМО с пустой темой'].map((title, index) => ({ id: String(index + 1), title, authorId: 'ivan' })));
+      const { seen } = await play(({ at }) => solution.visibleIssues(at([10, issues]), at([100, ' письм']), at([200, new Set(['3'])])));
+      same(seen.map(([ms, value]) => [ms, Array.isArray(value) ? value.map(({ id }) => id).join('') : value]).filter(([, value]) => value !== 'конец'), [[10, '123'], [100, '13'], [200, '31']], 'Список появляется вместе с заявками, хотя ни текста, ни отметок ещё нет. Затем меняется с каждым из них.');
+    },
+    export: async solution => {
+      const { seen } = await play(({ at }) => solution.exportRequests(at([50, 'click'], [150, 'click']), at([0, 'все'], [100, 'открытые'])));
+      same(seen.filter(([, value]) => value !== 'конец'), [[50, 'все'], [150, 'открытые']], 'Выгружает только нажатие, и каждый раз с фильтром, который действует сейчас.');
+    },
+    click: async solution => {
+      let calls = 0;
+      const { requests, seen } = await play(({ at, request }) => solution.saveOnClick(at([0, 1], [10, 1], [60, 1], [100, 1]), () => { calls += 1; return request('запись', calls === 1 ? 50 : 30, calls === 1 ? new Error('сбой') : 'готово'); }));
+      same(requests, ['→ запись 0', '← запись 50', '→ запись 60', '← запись 90', '→ запись 100', '← запись 130'], 'Нажатия на 0, 10, 60 и 100 мс, первая запись длится 50. Второе нажатие приходит во время записи и пропускается, прежняя запись не отменяется.');
+      same(seen.filter(([, value]) => value !== 'конец'), [[0, 'saving'], [50, 'failed'], [60, 'saving'], [90, 'saved'], [100, 'saving'], [130, 'saved']], 'Каждая запись сообщает saving, затем saved или failed. После отказа кнопка работает дальше.');
+    },
+    order: async solution => {
+      const { requests, seen } = await play(({ at, request }) => solution.saveInOrder(at([0, 'а'], [10, 'б'], [20, 'в']), change => request(change, 50, change === 'б' ? new Error('сбой') : 'готово')));
+      same(requests, ['→ а 0', '← а 50', '→ б 50', '← б 100', '→ в 100', '← в 150'], 'Следующая правка ждёт окончания предыдущей. Ни одна не потеряна и не отменена.');
+      same(seen.filter(([, value]) => value !== 'конец'), [[50, { change: 'а', saved: true }], [100, { change: 'б', saved: false }], [150, { change: 'в', saved: true }]], 'О каждой правке сообщают исход. Отказ одной не останавливает очередь.');
+    },
+  }, 'streams.ts'),
 };

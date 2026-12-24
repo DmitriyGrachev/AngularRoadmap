@@ -33,7 +33,12 @@ async function creating(solution, { guard = () => true, title = 'Новая за
   const post = () => posts().at(-1) ?? (() => { throw new Error('POST не отправлен.'); })();
   await view.go('/issues/new');
   if (title) { await view.type('#title', title); await tick(320); http.last().answer(); await settle(); }
-  return Object.assign(view, { http, settle, posts, post, submit: () => view.click('button[type=submit]'), async reply(action = request => request.answer()) { action(post()); await settle(); } });
+  return Object.assign(view, {
+    http, settle, posts, post, errors: () => [view.text('#title-error'), view.text('#description-error')], focused: () => document.activeElement?.id ?? '',
+    /** A new title and the answer that it is free. */
+    async retitle(text) { await view.type('#title', text); await tick(320); http.last().answer({ status: 200, body: { taken: false } }); await settle(); },
+    submit: () => view.click('button[type=submit]'), async reply(action = request => request.answer()) { action(post()); await settle(); },
+  });
 }
 const SHORT = 'Не меньше 3 символов.', TAKEN = 'Заявка с таким названием уже есть.', DETAILS = 'Для высокой срочности опишите последствия: не меньше 20 символов.';
 
@@ -164,4 +169,45 @@ export const week11 = {
       await view.reply(); same([view.url(), view.text('.place')], ['/issues', 'список'], 'Ответ пришёл после ухода. Человек уже занят другим, переносить его нельзя.');
     },
   }, 'create-page.ts', ['failure.ts', 'create-page.ts']),
+  'w11-04-ex1': component({
+    parse: async solution => {
+      need(solution, 'fieldErrorsOf'); const { HttpErrorResponse } = await import('@angular/common/http');
+      const of = (error, status = 400) => solution.fieldErrorsOf(new HttpErrorResponse({ status, error }));
+      same(of({ message: 'Проверьте поля.', fieldErrors: { title: ['Занято.', 'Коротко.'], priority: ['Нет такой.'] } }), { title: ['Занято.', 'Коротко.'], priority: ['Нет такой.'] }, 'Обычный отказ по договору.');
+      same(['<html>', null, [], { message: 'нет' }, { fieldErrors: null }, { fieldErrors: 'title' }, { fieldErrors: {} }].map(body => of(body, 500)).concat(solution.fieldErrorsOf(new Error('не HTTP'))), Array(8).fill({}), 'Страница прокси, пустое тело, чужая форма: ошибок полей нет, исключения тоже нет.');
+      same(of({ fieldErrors: { title: 'Занято', description: [5, 'Длинно.'], priority: [], status: null } }), { description: ['Длинно.'] }, 'Берём только строки из массивов. Поле без текстов не нужно.');
+    },
+    field: async solution => {
+      const view = await creating(solution); await view.type('#description', 'Подробности'); await view.submit(); await view.reply(request => request.fail(400, 'Проверьте поля.', { title: [TAKEN] })); await view.settle(30);
+      same([view.errors(), view.find('#title').getAttribute('aria-invalid'), view.all('.failed, .unknown, .saving').length], [[TAKEN, ''], 'true', 0], 'Ошибка стоит у своего поля. Общее сообщение тут лишнее.');
+      same([view.find('#title').value, view.find('#description').value], ['Новая заявка', 'Подробности'], 'Набранное на месте.');
+      same(view.focused(), 'title', 'Фокус на поле с ошибкой. Пока fieldset выключен, фокус поле не примет: дождитесь перерисовки.');
+    },
+    fixes: async solution => {
+      const view = await creating(solution); await view.submit(); await view.reply(request => request.fail(400, 'Проверьте поля.', { title: [TAKEN] }));
+      await view.type('#description', 'Другое поле'); same(view.errors(), [TAKEN, ''], 'Изменили описание. Название по-прежнему занято.');
+      await view.submit(); await view.settle(); same([view.posts().length, view.errors()], [1, [TAKEN, '']], 'Название не исправлено: сервер откажет снова, второй POST не нужен.');
+      await view.type('#title', 'Другое название'); same(view.errors(), ['', ''], 'Название изменили — прежний отказ больше ни о чём не говорит.');
+      await tick(320); view.http.last().answer(); await view.settle(); await view.submit(); await view.reply(); ok(view.url().startsWith('/issues/ISS-'), 'После исправления заявка создаётся.');
+    },
+    both: async solution => {
+      const view = await creating(solution), LONG = 'Не более 2000 символов.'; await view.submit(); await view.reply(request => request.fail(400, 'Проверьте поля.', { description: [LONG], title: [TAKEN] })); await view.settle(30);
+      same([view.errors(), view.focused(), view.all('.failed').length], [[TAKEN, LONG], 'title', 0], 'Две ошибки — каждая у своего поля, фокус на первом сверху.');
+    },
+    homeless: async solution => {
+      const view = await creating(solution), LIMIT = 'Лимит заявок на сегодня исчерпан.', WRONG = 'Выберите LOW, MEDIUM или HIGH.';
+      await view.submit(); await view.reply(request => request.fail(400, 'Проверьте поля.', { title: [TAKEN], quota: [LIMIT] })); same([view.errors(), view.texts('.failed')], [[TAKEN, ''], [LIMIT]], 'Поля quota на форме нет, но человек должен узнать причину.');
+      await view.retitle('Другое название'); await view.submit(); await view.reply(request => request.fail(400, 'Проверьте поля.', { priority: [WRONG] }));
+      ok(view.text('create-page').includes(WRONG), 'Ошибка поля priority поставлена, но на странице её не видно: у срочности нет места для текста.');
+    },
+    general: async solution => {
+      const view = await creating(solution); await view.submit(); await view.reply(request => request.fail(403, 'Недостаточно прав.')); same([view.texts('.failed'), view.errors()], [['Недостаточно прав.'], ['', '']], 'Ошибок полей нет: текст, как на прошлом занятии.');
+      await view.submit(); await view.reply(request => request.answer({ status: 502, body: '<html><h1>502 Bad Gateway</h1></html>' })); same([view.all('.unknown').length, view.all('.failed').length, view.text('create-page').includes('Bad Gateway')], [1, 0, false], 'Вместо JSON пришла страница прокси: итог неизвестен, чужую разметку не показываем.');
+      const other = await creating(solution); await other.submit(); await other.settle(); await other.go('/issues'); await other.reply(request => request.fail(400, 'Проверьте поля.', { title: [TAKEN] })); await other.settle(30); same(other.url(), '/issues', 'Отказ пришёл после ухода со страницы: форме уже нечего показывать.');
+    },
+    again: async solution => {
+      const view = await creating(solution); for (const title of ['Первая попытка', 'Вторая попытка']) { await view.retitle(title); await view.submit(); await view.reply(request => request.fail(400, 'Проверьте поля.', { title: [TAKEN] })); }
+      same([view.posts().map(({ body }) => body.title), view.errors()], [['Первая попытка', 'Вторая попытка'], [TAKEN, '']], 'Сервер отказал второй раз теми же словами: ошибка снова видна.');
+    },
+  }, 'create-page.ts', ['field-errors.ts', 'issue-form.ts', 'create-page.ts']),
 };

@@ -3413,15 +3413,23 @@
       "id": "w11-04-ex1",
       "lessonId": "w11-04",
       "assessmentRevision": 1,
-      "mode": "manual",
+      "mode": "automated",
       "workspacePath": "practice/ui/w11-04-ex1",
       "editablePaths": [
-        "src/app/issue-form.ts",
-        "src/app/issue.service.ts",
-        "src/app/models.ts"
+        "field-errors.ts",
+        "issue-form.ts",
+        "create-page.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w11-04.md#criteria"
+      "requiredCheckIds": [
+        "parse",
+        "field",
+        "fixes",
+        "both",
+        "homeless",
+        "general",
+        "again"
+      ],
+      "targetKey": "w11-04-ex1"
     },
     {
       "id": "checks-10",

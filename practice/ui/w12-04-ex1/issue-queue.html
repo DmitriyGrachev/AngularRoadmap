@@ -1,0 +1,12 @@
+<h1 tabindex="-1">Очередь</h1>
+
+<ul>
+  @for (issue of issues(); track issue.id) {
+    <li>
+      <span class="title">{{ issue.id }} {{ issue.title }}</span>
+      <span class="status">{{ labels[issue.status] }}</span>
+    </li>
+  } @empty {
+    <li>Заявок нет.</li>
+  }
+</ul>

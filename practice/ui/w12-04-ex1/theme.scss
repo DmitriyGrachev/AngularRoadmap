@@ -1,0 +1,13 @@
+// Готовый файл: итог занятия w12-02.
+@use '@angular/material' as mat;
+
+html {
+  // Светлая или тёмная — решает система человека.
+  color-scheme: light dark;
+
+  @include mat.theme((
+    color: mat.$green-palette,
+    typography: system-ui,
+    density: -1,
+  ));
+}

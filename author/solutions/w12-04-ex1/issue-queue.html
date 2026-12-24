@@ -1,0 +1,20 @@
+<h1 tabindex="-1">Очередь</h1>
+
+<ul>
+  @for (issue of issues(); track issue.id) {
+    <li [attr.aria-busy]="busy().has(issue.id)">
+      <span class="title">{{ issue.id }} {{ issue.title }}</span>
+      <span class="status">{{ labels[issue.status] }}</span>
+      <button matIconButton type="button" [id]="'actions-' + issue.id" [attr.aria-label]="'Действия с ' + issue.id" [matMenuTriggerFor]="menu" [matMenuTriggerData]="{ issue }"><mat-icon svgIcon="more" /></button>
+    </li>
+  } @empty {
+    <li>Заявок нет.</li>
+  }
+</ul>
+
+<mat-menu #menu>
+  <ng-template matMenuContent let-issue="issue">
+    <button mat-menu-item [disabled]="issue.status === 'DONE' || busy().has(issue.id)" (click)="close(issue)"><mat-icon svgIcon="done" />Закрыть</button>
+    <button mat-menu-item [disabled]="busy().has(issue.id)" (click)="ask(issue)"><mat-icon svgIcon="delete" />Удалить…</button>
+  </ng-template>
+</mat-menu>

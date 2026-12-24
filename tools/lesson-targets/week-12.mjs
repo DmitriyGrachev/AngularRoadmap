@@ -33,6 +33,8 @@ async function board(solution) {
 
 /** Material on the page: `find(Harness, filter)` looks both inside the component and in the windows over it. */
 async function withMaterial(view) {
+  // jsdom has no layout, and the CDK gives focus only to elements that take up some place.
+  Element.prototype.getClientRects = function () { return this.isConnected ? [{}] : []; };
   const { TestbedHarnessEnvironment } = await import('@angular/cdk/testing/testbed'), loader = TestbedHarnessEnvironment.documentRootLoader(view.fixture);
   return Object.assign(view, { loader, harness: (type, filter = {}) => loader.getHarnessOrNull(type.with(filter)), harnesses: (type, filter = {}) => loader.getAllHarnesses(type.with(filter)) });
 }
@@ -72,6 +74,26 @@ async function table(solution, url, options = {}) {
     /** The address without the values that mean «as usual». */
     address: () => { const { searchParams } = new URL(view.url(), 'http://localhost'), usual = { sort: 'created', dir: 'desc', page: '1', size: '10' }; return Object.fromEntries(Object.keys(usual).map(name => [name, searchParams.get(name) ?? usual[name]])); },
   });
+}
+/** The queue with its menu, window and messages. Animations are off: a window disappears at once. */
+async function queue(solution, options = {}) {
+  need(solution, 'IssueQueue', 'provideIcons');
+  const [{ MATERIAL_ANIMATIONS }, { MatMenuHarness }, { MatDialogHarness }, { MatSnackBar }, http] = await Promise.all([import('@angular/material/core'), import('@angular/material/menu/testing'), import('@angular/material/dialog/testing'), import('@angular/material/snack-bar'), server({ hold: true, ...options })]);
+  const view = await withMaterial(await render(solution.IssueQueue, { providers: [...http.providers, solution.provideIcons(), { provide: MATERIAL_ANIMATIONS, useValue: { animationsDisabled: true } }] }));
+  const { TestBed } = await import('@angular/core/testing'), now = async () => { await tick(20); await view.stable(); };
+  const button = id => { const found = view.all('button').find(item => item.getAttribute('aria-label') === `Действия с ${id}`); if (!found) throw new Error(`Нет кнопки с aria-label «Действия с ${id}».`); return found; };
+  Object.assign(view, {
+    http, now, button, row: id => button(id).closest('li'), ids: () => view.all('li .title').map(item => item.textContent.trim().split(' ')[0]),
+    async answer(act = request => request.answer()) { act(http.last()); await now(); },
+    /** What the message at the bottom says, what its button offers and how long it stays. */
+    message: () => { const container = document.querySelector('mat-snack-bar-container'); return container && [container.querySelector('[matSnackBarLabel]')?.textContent.trim(), container.querySelector('.mat-mdc-snack-bar-action')?.textContent.trim() ?? null, TestBed.inject(MatSnackBar)._openedSnackBarRef?.containerInstance.snackBarConfig.duration ?? 0]; },
+    async menu(id) { button(id).focus(); const menu = await view.harness(MatMenuHarness, { selector: `[aria-label="Действия с ${id}"]` }); if (!menu) throw new Error(`Кнопка «Действия с ${id}» не открывает mat-menu: нужен matMenuTriggerFor.`); await menu.open(); return Promise.all((await menu.getItems()).map(async item => { const text = (await item.getText()).trim(); return { text, disabled: await item.isDisabled(), click: async () => { await item.click(); await now(); } }; })); },
+    async choose(id, label) { const items = await view.menu(id), item = items.find(({ text }) => text === label); if (!item) throw new Error(`В меню нет пункта «${label}». Есть: ${items.map(({ text }) => text).join(', ')}.`); await item.click(); },
+    dialog: () => view.harness(MatDialogHarness),
+    async press(label) { const found = [...document.querySelectorAll('mat-dialog-container button')].find(item => item.textContent.trim() === label); if (!found) throw new Error(`В окне нет кнопки «${label}».`); await view.click(found); await now(); },
+    writes: () => http.requests.filter(({ method }) => method !== 'GET').map(({ method, path }) => `${method} ${path}`),
+  });
+  await view.answer(); return view;
 }
 const RAW_COLOR = /#[0-9a-f]{3,8}\b|\b(rgb|hsl)a?\(|:\s*(white|black|red|green)\b/i;
 
@@ -212,4 +234,45 @@ export const week12 = {
       const view = await table(solution, '/issues?sort=title&dir=asc&page=2'); await view.answer(); await view.click('tbody a'); ok(/^\/issues\/ISS-\d+\?/.test(view.url()), 'Ссылка на заявку сохраняет параметры списка.'); await view.click('a'); same([view.address(), view.asked()], [{ sort: 'title', dir: 'asc', page: '2', size: '10' }, { page: 1, size: 10, sort: 'title', dir: 'asc' }], 'Из заявки человек возвращается к той же странице и тому же порядку.');
     },
   }, 'issues-table.ts', ['issues-table.ts', 'issues-table.html', 'issues-table.scss', 'paginator-ru.ts'], { library: ['routes.ts'] }),
+  'w12-04-ex1': component({
+    menu: async solution => {
+      const view = await queue(solution); same(view.ids().length, 8, 'В очереди восемь первых заявок.'); same((await view.menu('ISS-032')).map(({ text, disabled }) => [text, disabled]), [['Закрыть', false], ['Удалить…', false]], 'Меню открытой заявки.');
+      const other = await queue(solution); same((await other.menu('ISS-030')).map(({ text, disabled }) => [text, disabled]), [['Закрыть', true], ['Удалить…', false]], 'Закрытую заявку закрыть нельзя, удалить можно.');
+    },
+    close: async solution => {
+      const view = await queue(solution); await view.choose('ISS-032', 'Закрыть'); same([view.writes(), view.row('ISS-032').querySelector('.status').textContent, view.row('ISS-032').getAttribute('aria-busy')], [['PATCH /api/issues/ISS-032'], 'Открыта', 'true'], 'Пока сервер не ответил, статус прежний, у строки aria-busy="true".');
+      await view.answer(); same([view.row('ISS-032').querySelector('.status').textContent, view.row('ISS-032').getAttribute('aria-busy'), view.message()], ['Закрыта', 'false', ['ISS-032 закрыта', null, 5000]], 'Сервер подтвердил: новый статус и сообщение на 5 секунд.');
+    },
+    ask: async solution => {
+      const view = await queue(solution); await view.choose('ISS-031', 'Удалить…'); const dialog = await view.dialog(); ok(dialog, 'Окно не открылось. Его открывает MatDialog.'); same(view.writes(), [], 'Пока человек не подтвердил, запроса нет.');
+      ok((await dialog.getTitleText()).includes('ISS-031') && (await dialog.getContentText()).includes('Подсказать номер телефона поддержки'), 'В заголовке окна номер, в тексте — название заявки.'); same(await dialog.getRole(), 'alertdialog', 'Опасный вопрос: role окна — alertdialog.');
+      const title = document.getElementById(await dialog.getAriaLabelledby() ?? ''); ok(title?.textContent.includes('ISS-031'), 'Имя окна — его заголовок (mat-dialog-title).'); same(document.activeElement?.textContent.trim(), 'Отмена', 'Фокус на безопасной кнопке «Отмена»: cdkFocusInitial.');
+    },
+    cancel: async solution => {
+      for (const how of ['Отмена', 'Escape', 'мимо окна']) {
+        const view = await queue(solution); await view.choose('ISS-031', 'Удалить…');
+        if (how === 'Отмена') await view.press(how); else if (how === 'Escape') await view.key(document.querySelector('mat-dialog-container'), 'Escape', { keyCode: 27 }); else await view.click(document.querySelector('.cdk-overlay-backdrop')); await view.now();
+        same([await view.dialog(), view.writes(), view.ids().length], [null, [], 8], `${how}: окно закрыто, ничего не удалено.`); ok(document.activeElement === view.button('ISS-031'), `${how}: фокус вернулся на «Действия с ISS-031». Окно открыл пункт меню, а его уже нет: нужен restoreFocus.`);
+      }
+    },
+    remove: async solution => {
+      const view = await queue(solution); await view.choose('ISS-031', 'Удалить…'); await view.press('Удалить'); same([view.writes(), view.ids().length, view.row('ISS-031').getAttribute('aria-busy')], [['DELETE /api/issues/ISS-031'], 8, 'true'], 'Ушёл один DELETE. Пока ответа нет, строка на месте с aria-busy="true".');
+      same((await view.menu('ISS-031')).map(({ disabled }) => disabled), [true, true], 'Пока заявка удаляется, оба пункта её меню выключены.'); await view.key(document.activeElement, 'Escape', { keyCode: 27 }); await view.now(); view.button('ISS-031').focus();
+      await view.answer(); same([view.ids().slice(0, 2), view.message()], [['ISS-032', 'ISS-030'], ['ISS-031 удалена', null, 5000]], 'Строка исчезла, сообщение на 5 секунд.'); ok(document.activeElement === view.button('ISS-030'), 'Фокус был на удалённой строке и перешёл к следующей, а не пропал.');
+    },
+    edges: async solution => {
+      const view = await queue(solution); await view.choose('ISS-025', 'Удалить…'); await view.press('Удалить'); await view.answer(); ok(document.activeElement === view.button('ISS-026'), 'Удалили последнюю строку: фокус на предыдущей.');
+      const { startingIssues } = await import('./server.mjs'), one = await queue(solution, { issues: startingIssues().slice(0, 1) }); await one.choose('ISS-001', 'Удалить…'); await one.press('Удалить'); await one.answer(); same([one.text('ul'), document.activeElement?.tagName], ['Заявок нет.', 'H1'], 'Строк не осталось: фокус на заголовке.');
+      const busy = await queue(solution); await busy.choose('ISS-031', 'Удалить…'); await busy.press('Удалить'); busy.button('ISS-028').focus(); await busy.answer(); ok(document.activeElement === busy.button('ISS-028'), 'Человек уже перешёл к другой строке: фокус у него не отбирают.');
+    },
+    gone: async solution => {
+      const view = await queue(solution); await view.choose('ISS-031', 'Удалить…'); await view.press('Удалить'); await view.answer(request => request.fail(404, 'Заявка не найдена.')); same([view.ids().includes('ISS-031'), view.message()], [false, ['ISS-031 уже удалена', null, 5000]], 'Ответ 404: заявки и так нет. Это не отказ.');
+    },
+    refused: async solution => {
+      const view = await queue(solution); await view.choose('ISS-031', 'Удалить…'); await view.press('Удалить'); await view.answer(request => request.fail(503, 'Сервер перегружен.'));
+      same([view.ids().length, view.row('ISS-031').getAttribute('aria-busy'), view.message()], [8, 'false', ['ISS-031: Сервер перегружен.', 'Повторить', 0]], 'Отказ: строка на месте, причина и «Повторить». Такое сообщение само не исчезает.');
+      await view.click('.mat-mdc-snack-bar-action'); await view.now(); same([view.writes().length, await view.dialog()], [2, null], '«Повторить» отправляет тот же запрос без нового вопроса.'); await view.answer(); same([view.ids().length, view.message()?.[0]], [7, 'ISS-031 удалена'], 'Повтор удался.');
+      await view.choose('ISS-032', 'Закрыть'); await view.answer(request => request.fail(500, 'Сбой.')); same([view.row('ISS-032').querySelector('.status').textContent, view.message()], ['Открыта', ['ISS-032: Сбой.', 'Повторить', 0]], 'Отказ при закрытии заявки показан так же, статус прежний.');
+    },
+  }, 'issue-queue.ts', ['issue-queue.ts', 'issue-queue.html', 'confirm-delete.ts'], { library: ['icons.ts'] }),
 };

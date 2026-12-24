@@ -1261,8 +1261,10 @@
       "prerequisites": [
         "w12-03"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w12-04-ex1"
+      ]
     },
     {
       "id": "w12-05",
@@ -3627,6 +3629,29 @@
         "back"
       ],
       "targetKey": "w12-03-ex1"
+    },
+    {
+      "id": "w12-04-ex1",
+      "lessonId": "w12-04",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w12-04-ex1",
+      "editablePaths": [
+        "issue-queue.ts",
+        "issue-queue.html",
+        "confirm-delete.ts"
+      ],
+      "requiredCheckIds": [
+        "menu",
+        "close",
+        "ask",
+        "cancel",
+        "remove",
+        "edges",
+        "gone",
+        "refused"
+      ],
+      "targetKey": "w12-04-ex1"
     },
     {
       "id": "w13-01-ex1",

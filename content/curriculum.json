@@ -1415,8 +1415,8 @@
       "id": "w14-02",
       "week": 14,
       "order": 80,
-      "title": "Строгие типы и проверка DTO",
-      "summary": "Проверьте неизвестный ответ, календарные даты и уникальность нормализованных ID.",
+      "title": "Схема данных: тип и проверка из одного описания",
+      "summary": "Опишите ответ сервера один раз и отличите «не отвечает» от «ответил непонятно».",
       "minutes": 180,
       "contentPath": "content/lessons/w14-02.md",
       "prerequisites": [
@@ -1424,6 +1424,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
+        "w14-02-ex1",
         "middle-02"
       ]
     },
@@ -3978,6 +3979,29 @@
         "empty-and-limit"
       ],
       "targetKey": "middle-01"
+    },
+    {
+      "id": "w14-02-ex1",
+      "lessonId": "w14-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w14-02-ex1",
+      "editablePaths": [
+        "schema.ts",
+        "issue.schema.ts",
+        "bad-response.ts",
+        "issue-api.ts"
+      ],
+      "requiredCheckIds": [
+        "types",
+        "source",
+        "values",
+        "shapes",
+        "issue",
+        "response",
+        "api"
+      ],
+      "targetKey": "w14-02-ex1"
     },
     {
       "id": "middle-02",

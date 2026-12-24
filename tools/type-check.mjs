@@ -6,8 +6,8 @@ import { hints } from './solution-loader.mjs';
 const loadCompiler = async () => (await import('typescript')).default;
 
 /** Compiles files where some of them exist only in memory: a contract, or a changed copy of the learner's file. */
-function diagnose(ts, files, virtual, lib) {
-  const options = { strict: true, noEmit: true, skipLibCheck: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, allowImportingTsExtensions: true, experimentalDecorators: true, types: [], ...(lib ? { lib } : {}) };
+function diagnose(ts, files, virtual, lib, changed = {}) {
+  const options = { strict: true, noEmit: true, skipLibCheck: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, allowImportingTsExtensions: true, experimentalDecorators: true, types: [], ...(lib ? { lib } : {}), ...changed };
   const host = ts.createCompilerHost(options), original = host.getSourceFile;
   host.getSourceFile = (file, language, ...rest) => virtual.has(file) ? ts.createSourceFile(file, virtual.get(file), language, true) : original.call(host, file, language, ...rest);
   const own = [], contract = [];
@@ -35,6 +35,17 @@ export async function assertTypes(context, contract, lib, change) {
   const virtual = new Map([[fixture, contract.replaceAll('./solution.ts', `./${basename(context.solutionFile)}`)]]);
   if (change) virtual.set(slashes(context.solutionFile), change(await readFile(context.solutionFile, 'utf8')));
   const errors = diagnose(await loadCompiler(), [context.solutionFile, fixture], virtual, lib);
+  if (errors.length) throw new Error(`Типы не сходятся, ошибок: ${errors.length}.\n${errors.slice(0, 6).join('\n')}${errors.length > 6 ? '\n…остальные появятся после исправления первых.' : ''}`);
+}
+
+/**
+ * The same for an exercise of the preview application, where imports have no extension. `change` is { file, edit }:
+ * a type derived from a value must follow the changed value.
+ */
+export async function assertUiTypes(context, contract, change) {
+  const ts = await loadCompiler(), folder = dirname(context.solutionFile), fixture = slashes(join(folder, '.assessment-types.ts')), virtual = new Map([[fixture, contract]]);
+  if (change) virtual.set(slashes(join(folder, change.file)), change.edit(await readFile(join(folder, change.file), 'utf8')));
+  const errors = diagnose(ts, [fixture], virtual, undefined, { module: ts.ModuleKind.ES2022, moduleResolution: ts.ModuleResolutionKind.Bundler, allowImportingTsExtensions: false });
   if (errors.length) throw new Error(`Типы не сходятся, ошибок: ${errors.length}.\n${errors.slice(0, 6).join('\n')}${errors.length > 6 ? '\n…остальные появятся после исправления первых.' : ''}`);
 }
 

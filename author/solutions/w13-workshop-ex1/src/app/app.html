@@ -1,0 +1,7 @@
+<header class="site-header">
+  <a class="brand" routerLink="/issues">Трекер заявок</a>
+  <a class="saved-link" routerLink="/saved">Избранное: {{ saved.ids().length }}</a>
+  <span class="open-count">Открыто: {{ service.openCount() ?? '—' }}</span>
+</header>
+
+<main><router-outlet /></main>

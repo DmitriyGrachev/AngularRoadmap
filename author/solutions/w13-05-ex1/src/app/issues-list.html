@@ -1,0 +1,80 @@
+<div class="page-head">
+  <h1>Заявки</h1>
+  <a class="button new" routerLink="/issues/new" queryParamsHandling="preserve">Новая заявка</a>
+</div>
+
+<app-status-totals [current]="query().status" />
+
+<section class="panel filters" aria-label="Фильтры">
+  <label class="search">
+    Поиск
+    <input #field type="search" name="q" placeholder="Номер или название" [value]="query().q" (input)="typed$.next(field.value)" />
+  </label>
+  <label>
+    Статус
+    <select #status name="status" (change)="change({ status: status.value || null })">
+      <option value="">Любой</option>
+      @for (item of statuses; track item) {
+        <option [value]="item" [selected]="item === query().status">{{ statusLabels[item] }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Приоритет
+    <select #priority name="priority" (change)="change({ priority: priority.value || null })">
+      <option value="">Любой</option>
+      @for (item of priorities; track item) {
+        <option [value]="item" [selected]="item === query().priority">{{ priorityLabels[item] }}</option>
+      }
+    </select>
+  </label>
+  <label>
+    Порядок
+    <select #sort name="sort" (change)="change({ sort: sort.value === 'new' ? null : sort.value })">
+      @for (item of sorts; track item) {
+        <option [value]="item" [selected]="item === query().sort">{{ sortLabels[item] }}</option>
+      }
+    </select>
+  </label>
+</section>
+
+@let current = state();
+@let list = shown();
+@if (current.kind === 'failed') {
+  <section class="notice error failed" role="alert">
+    <h2>Не удалось загрузить заявки</h2>
+    <p>{{ current.message }}</p>
+    <button type="button" class="secondary retry" (click)="attempt.set(attempt() + 1)">Повторить</button>
+  </section>
+} @else if (!list) {
+  <p class="notice loading" role="status">Загружаем заявки…</p>
+} @else {
+  @let last = pageCount(list.total);
+  <p class="found">{{ list.total | plural: 'заявка' : 'заявки' : 'заявок' }}</p>
+
+  <div class="issue-list" [attr.aria-busy]="current.kind === 'loading'">
+    @for (issue of list.items; track issue.id) {
+      <a class="issue-row" [routerLink]="['/issues', issue.id]" queryParamsHandling="preserve">
+        <span class="issue-id">{{ issue.id }}</span>
+        <span class="issue-title">{{ issue.title }}</span>
+        <span class="status">{{ statusLabels[issue.status] }}</span>
+        <span class="priority">{{ issue.createdAt | date: 'd MMM' }} · {{ priorityLabels[issue.priority] }}</span>
+      </a>
+    }
+  </div>
+
+  @if (!list.total) {
+    <section class="empty">
+      <h2>Ничего не найдено</h2>
+      <button type="button" class="secondary reset" (click)="reset()">Сбросить фильтры</button>
+    </section>
+  } @else if (query().page > last) {
+    <p class="notice no-page">Такой страницы нет. <a class="last" routerLink="." [queryParams]="address(last)" queryParamsHandling="merge">К последней</a></p>
+  } @else {
+    <nav class="pager" aria-label="Страницы">
+      @if (query().page > 1) { <a class="prev" routerLink="." [queryParams]="address(query().page - 1)" queryParamsHandling="merge">← Назад</a> }
+      <span class="pages">Страница {{ query().page }} из {{ last }}</span>
+      @if (query().page < last) { <a class="next" routerLink="." [queryParams]="address(query().page + 1)" queryParamsHandling="merge">Вперёд →</a> }
+    </nav>
+  }
+}

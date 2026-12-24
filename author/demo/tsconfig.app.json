@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "outDir": "../../dist/out-tsc/issue-demo", "types": [] },
+  "files": ["../solutions/w13-workshop-ex1/src/main.ts"]
+}

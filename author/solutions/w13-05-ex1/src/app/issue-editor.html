@@ -1,0 +1,41 @@
+<a class="back" [routerLink]="id() ? ['/issues', id()] : '/issues'" queryParamsHandling="preserve">{{ id() ? '← К заявке' : '← К списку' }}</a>
+
+@let current = state();
+@if (current.kind === 'loading') {
+  <p class="notice loading" role="status">Загружаем заявку…</p>
+} @else if (current.kind === 'failed') {
+  <section class="notice error failed" role="alert">
+    <h1>Не удалось загрузить заявку</h1>
+    <p>{{ current.message }}</p>
+    <button type="button" class="secondary retry" (click)="attempt.set(attempt() + 1)">Повторить</button>
+  </section>
+} @else if (id() && !current.value) {
+  <section class="notice">
+    <h1>Заявка {{ id() }} не найдена</h1>
+    <p>Проверьте номер в адресе или вернитесь к списку.</p>
+  </section>
+} @else {
+  <h1>{{ id() ? 'Правка заявки ' + id() : 'Новая заявка' }}</h1>
+  @if (draft()) {
+    <p class="draft">Восстановлен черновик. <button type="button" class="secondary" (click)="startOver()">Начать заново</button></p>
+  }
+
+  <fieldset class="panel editor" [disabled]="saving()" (input)="unchanged.set(false)">
+    <app-issue-form [issue]="current.value" [draft]="draft()" (changed)="keep($event)" (saved)="save(current.value, $event)" />
+  </fieldset>
+
+  @if (saving()) { <p class="saving" role="status">Сохраняем…</p> }
+  @if (unchanged()) { <p class="unchanged" role="status">Изменений нет, сохранять нечего.</p> }
+  @if (failure(); as failure) {
+    @if (failure.kind === 'refused') {
+      <p class="problem" role="alert">{{ failure.text }}</p>
+    } @else if (id()) {
+      <p class="unknown" role="alert">Не удалось узнать, сохранены ли изменения. Нажмите «Сохранить» ещё раз: повтор безопасен.</p>
+    } @else {
+      <p class="unknown" role="alert">
+        Не удалось узнать, создана ли заявка.
+        <a routerLink="/issues" [queryParams]="{ q: sentTitle() }" target="_blank">Найдите её в списке</a>, прежде чем отправлять ещё раз.
+      </p>
+    }
+  }
+}

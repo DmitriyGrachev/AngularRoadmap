@@ -168,18 +168,18 @@
     },
     "issue-demo": {
       "projectType": "application",
-      "root": "author/solutions/issue-tracker",
-      "sourceRoot": "author/solutions/issue-tracker/src",
+      "root": "author/demo",
+      "sourceRoot": "author/solutions/w13-workshop-ex1/src",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
             "outputPath": "dist/issue-demo",
-            "browser": "author/solutions/issue-tracker/src/main.ts",
-            "index": "author/solutions/issue-tracker/src/index.html",
-            "tsConfig": "author/solutions/issue-tracker/tsconfig.app.json",
+            "browser": "author/solutions/w13-workshop-ex1/src/main.ts",
+            "index": "author/solutions/w13-workshop-ex1/src/index.html",
+            "tsConfig": "author/demo/tsconfig.app.json",
             "styles": [
-              "author/solutions/issue-tracker/src/styles.css"
+              "author/solutions/w13-workshop-ex1/src/styles.css"
             ]
           },
           "configurations": {
@@ -196,7 +196,7 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": {
-            "proxyConfig": "author/solutions/issue-tracker/proxy.conf.json"
+            "proxyConfig": "practice/issue-tracker/proxy.conf.json"
           },
           "configurations": {
             "development": {
@@ -209,7 +209,7 @@
           "builder": "@angular/build:unit-test",
           "options": {
             "buildTarget": "issue-demo:build:development",
-            "tsConfig": "author/solutions/issue-tracker/tsconfig.spec.json",
+            "tsConfig": "author/demo/tsconfig.spec.json",
             "runner": "vitest"
           }
         }

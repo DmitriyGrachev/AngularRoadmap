@@ -57,8 +57,8 @@ async function editing(solution, { load = true } = {}) {
   if (load) { loads().at(-1).answer({ status: 200, body: TARGET }); await settle(); }
   return view;
 }
-/** The tracker at stage 3. `typed` fills the form, `checked` answers the question about the title. */
-async function stage3(solution, url, { clear = true } = {}) {
+/** The tracker from stage 3 on. `typed` fills the form, `checked` answers the question about the title. */
+export async function stage3(solution, url, { clear = true } = {}) {
   need(solution, 'App', 'appConfig'); if (clear) localStorage.clear();
   const view = await tracker(solution, url);
   return Object.assign(view, {

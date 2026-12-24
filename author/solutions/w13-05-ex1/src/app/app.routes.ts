@@ -1,0 +1,16 @@
+import type { Routes } from '@angular/router';
+import { unsavedChanges } from './guards';
+import { IssueDetail } from './issue-detail';
+import { IssueEditor } from './issue-editor';
+import { IssuesList } from './issues-list';
+import { NotFound } from './not-found';
+
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', redirectTo: 'issues' },
+  { path: 'issues', component: IssuesList, title: 'Заявки' },
+  // Раньше :id, иначе new станет номером заявки.
+  { path: 'issues/new', component: IssueEditor, title: 'Новая заявка' },
+  { path: 'issues/:id/edit', component: IssueEditor, canDeactivate: [unsavedChanges], title: route => `Правка заявки ${route.paramMap.get('id')}` },
+  { path: 'issues/:id', component: IssueDetail, title: route => `Заявка ${route.paramMap.get('id')}` },
+  { path: '**', component: NotFound, title: 'Страница не найдена' },
+];

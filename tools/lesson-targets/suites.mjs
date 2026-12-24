@@ -67,6 +67,8 @@ async function runSpecs(directory, folders, specs, { zone = false } = {}) {
   }
   return results;
 }
+/** A missing spec file is a finding, not a broken tool. */
+const present = async (folder, specs) => { for (const spec of specs) await access(join(folder, spec)).catch(() => { throw new Error(`Не найден файл тестов ${spec}.`); }); };
 const listed = failed => failed.map(({ title, reason }) => `    «${title}»: ${reason}`).join('\n');
 
 /** The learner's own spec files on the learner's own code. `depth` as in specSuite(). */
@@ -74,7 +76,7 @@ export const ownSpecs = (specs, { minimum, zone, depth = 0 }) => async (solution
   const directory = join(root, '.cache/solutions', randomUUID()), folder = resolve(dirname(solutionFile), ...Array(depth).fill('..'));
   try {
     await cp(folder, join(directory, 'source/own'), { recursive: true });
-    for (const spec of specs) await access(join(folder, spec)).catch(() => { throw new Error(`Не найден файл тестов ${spec}.`); });
+    await present(folder, specs);
     const { own: { passed, failed } } = await runSpecs(directory, ['own'], specs, { zone });
     ok(!failed.length, `Ваши тесты падают на вашем же коде:\n${listed(failed)}`);
     ok(passed >= minimum, `Сейчас тестов: ${passed}, нужно не меньше ${minimum}.`);
@@ -83,7 +85,7 @@ export const ownSpecs = (specs, { minimum, zone, depth = 0 }) => async (solution
 
 /**
  * The same for Angular tests: `spec` is the learner's file or several files. `broken` lists damaged versions of the author's files:
- * { id: ['the broken promise', 'file.ts', 'from', 'to'] }. All versions are compiled and tested in one go. Returns ready checks.
+ * { id: ['the broken promise', 'file.ts', 'from', 'to', …more triples] }. All versions are compiled and tested in one go. Returns ready checks.
  * `application` names a finished stage of an application instead of a single exercise; the learner's folder is then `depth` levels above the main file.
  */
 export function specSuite({ exercise, application, spec, minimum, broken, zone = false, depth = 0 }) {
@@ -91,15 +93,19 @@ export function specSuite({ exercise, application, spec, minimum, broken, zone =
   async function run(folder) {
     const directory = join(root, '.cache/solutions', randomUUID()), source = join(directory, 'source'), names = ['right', ...Object.keys(broken)];
     try {
+      await present(folder, specs);
       for (const name of names) {
         // Ready files come from the exercise, the solution from the author, the tests from the learner.
         if (exercise) await cp(join(root, 'practice/ui', exercise), join(source, name), { recursive: true, filter: path => !/[\\/]starter$|\.spec\.ts$|preview\.ts$|example\.ts$/.test(path) });
         await cp(join(root, 'author/solutions', exercise ?? application), join(source, name), { recursive: true });
         for (const file of specs) await cp(join(folder, file), join(source, name, file));
         if (name === 'right') continue;
-        const [, file, from, to] = broken[name], path = join(source, name, file), text = await readFile(path, 'utf8');
-        if (!text.includes(from)) throw new Error(`Проверка устарела: в ${file} нет «${from}».`);
-        await writeFile(path, text.replace(from, to));
+        const [, ...edits] = broken[name];
+        for (let at = 0; at < edits.length; at += 3) {
+          const [file, from, to] = edits.slice(at, at + 3), path = join(source, name, file), text = await readFile(path, 'utf8');
+          if (!text.includes(from)) throw new Error(`Проверка устарела: в ${file} нет «${from}».`);
+          await writeFile(path, text.replace(from, to));
+        }
       }
       return await runSpecs(directory, names, specs, { zone });
     } finally { await rm(directory, { recursive: true, force: true }); }

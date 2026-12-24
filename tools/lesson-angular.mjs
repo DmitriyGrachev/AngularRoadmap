@@ -25,21 +25,30 @@ export async function compileExamples(examples, folder) {
 export async function renderExamples(examples, folder) {
   if (!examples.length) return [];
   await writeFile(join(folder, 'package.json'), '{"type":"module"}');
-  const tasks = examples.map(({ index, code, clicks, wait }) => ({ file: join(folder, 'ng-out', `ng-${index}.js`), name: [...code.matchAll(/export class (\w+)/g)].at(-1)?.[1], clicks, wait }));
+  const tasks = examples.map(({ index, code, clicks, wait, url }) => ({ file: join(folder, 'ng-out', `ng-${index}.js`), name: [...code.matchAll(/export class (\w+)/g)].at(-1)?.[1], clicks, wait, url }));
   const { stdout } = await promisify(execFile)(process.execPath, ['--disable-warning=ExperimentalWarning', thisFile, '--render', JSON.stringify(tasks)], { timeout: 60000, maxBuffer: 1 << 24 });
   return JSON.parse(stdout.split('\n').at(-1));
+}
+
+/** An example with `export const routes` is opened at the address from its fence. */
+async function openRoutes(TestBed, routes, url) {
+  const [{ provideRouter, Router, withComponentInputBinding }, { RouterTestingHarness }] = await Promise.all([import('@angular/router'), import('@angular/router/testing')]);
+  TestBed.configureTestingModule({ providers: [provideRouter(routes, withComponentInputBinding())] });
+  const { fixture } = await RouterTestingHarness.create();
+  await TestBed.inject(Router).navigateByUrl(url);
+  return fixture;
 }
 
 if (process.argv[2] === '--render' && resolve(process.argv[1]) === thisFile) {
   resolveCompiled(); await prepareAngular();
   const { TestBed } = await import('@angular/core/testing'), results = [];
-  for (const { file, name, clicks, wait } of JSON.parse(process.argv[3])) {
+  for (const { file, name, clicks, wait, url } of JSON.parse(process.argv[3])) {
     const printed = [];
     console.log = (...values) => { printed.push(format(...values)); };
     try {
-      const component = (await import(pathToFileURL(file).href))[name];
+      const example = await import(pathToFileURL(file).href);
       TestBed.resetTestingModule(); document.body.replaceChildren();
-      const fixture = TestBed.createComponent(component);
+      const fixture = url ? await openRoutes(TestBed, example.routes, url) : TestBed.createComponent(example[name]);
       await fixture.whenStable();
       for (const selector of clicks) { fixture.nativeElement.querySelector(selector).click(); await fixture.whenStable(); }
       if (wait) { await new Promise(resolve => setTimeout(resolve, wait)); await fixture.whenStable(); }

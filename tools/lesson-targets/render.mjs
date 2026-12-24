@@ -74,6 +74,19 @@ export async function host(template, { imports = [], fields = {}, providers = []
   }
 }
 
+/** Opens the learner's routes at an address, the way a browser would. `go` moves on, `url` tells where the page is now. `prepare` runs before the first navigation. */
+export async function visit(routes, url, { providers = [], inherit = 'emptyOnly', prepare = () => {} } = {}) {
+  const { TestBed } = await testing();
+  const [{ provideRouter, Router, withComponentInputBinding, withRouterConfig }, { RouterTestingHarness }] = await Promise.all([import('@angular/router'), import('@angular/router/testing')]);
+  TestBed.resetTestingModule(); document.body.replaceChildren();
+  TestBed.configureTestingModule({ providers: [provideRouter(routes, withComponentInputBinding(), withRouterConfig({ paramsInheritanceStrategy: inherit })), ...providers] });
+  const { fixture } = await RouterTestingHarness.create(), router = TestBed.inject(Router), view = wrap(fixture);
+  Object.assign(view, { router, inject: token => TestBed.inject(token), url: () => router.url, async go(address) { await router.navigateByUrl(address); await fixture.whenStable(); } });
+  await prepare(view);
+  await view.go(url);
+  return view;
+}
+
 /** Collects everything an output (or a model) of the rendered component emits. */
 export function emitted(view, name) {
   const output = view.component[name], values = [];

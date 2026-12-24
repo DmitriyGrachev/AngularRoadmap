@@ -6,7 +6,7 @@ import { availableParallelism } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { validateCurriculum, validateReport } from '../shared/domain.ts';
 import { targets, runTarget } from './targets.mjs';
-import { loadSolution } from './solution-loader.mjs';
+import { compiledDirectory, loadSolution } from './solution-loader.mjs';
 
 const thisFile = fileURLToPath(import.meta.url);
 const projectRoot = resolve(dirname(thisFile), '..');
@@ -33,9 +33,11 @@ export function deriveOutcome(exercise, checks, execution = 'completed') {
 }
 
 async function execute(solutionFile, targetKey, executable, timeoutMs) {
-  return new Promise(resolveResult => {
+  let pid;
+  try { return await new Promise(resolveResult => {
     let payload, stderr = '', output = '', timedOut = false, finished = false;
     const child = fork(thisFile, ['--worker', solutionFile, targetKey], { execPath: executable, execArgv: ['--experimental-strip-types', '--disable-warning=ExperimentalWarning'], stdio: ['ignore', 'pipe', 'pipe', 'ipc'], windowsHide: true });
+    pid = child.pid;
     const timer = setTimeout(() => { timedOut = true; child.kill(); }, timeoutMs);
     const finish = value => { if (!finished) { finished = true; clearTimeout(timer); resolveResult(value); } };
     child.stderr.on('data', data => { stderr = (stderr + data.toString()).slice(-4000); });
@@ -48,7 +50,10 @@ async function execute(solutionFile, targetKey, executable, timeoutMs) {
       else if (code !== 0 || !Array.isArray(payload.checks)) finish({ execution: 'error', checks: [], detail: 'Инструмент проверки вернул некорректный результат.' });
       else finish({ execution: 'completed', checks: payload.checks, detail: '', output });
     });
-  });
+  }); } finally {
+    // Removed here and not by the check itself, which may have been stopped halfway.
+    if (pid) await rm(compiledDirectory(pid), { recursive: true, force: true });
+  }
 }
 
 async function loadCurriculum(root, supplied) {

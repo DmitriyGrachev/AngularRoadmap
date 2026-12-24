@@ -801,8 +801,8 @@
       "id": "w8-01",
       "week": 8,
       "order": 43,
-      "title": "Сервис, DI и время жизни компонента",
-      "summary": "Вынесите данные в сервис, разберите область DI и владельца состояния PL.",
+      "title": "Сервис и DI: общее состояние",
+      "summary": "Сведите три копии данных к одному сервису и объясните, чей экземпляр получил компонент.",
       "minutes": 120,
       "contentPath": "content/lessons/w8-01.md",
       "prerequisites": [
@@ -827,15 +827,17 @@
       "prerequisites": [
         "w8-01"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w8-02-ex1"
+      ]
     },
     {
       "id": "w8-03",
       "week": 8,
       "order": 45,
-      "title": "Router: URL как часть состояния",
-      "summary": "Откройте детали по id и проверьте прямой адрес страницы.",
+      "title": "Router: адрес как часть состояния",
+      "summary": "Откройте заявку по прямой ссылке и сохраните фильтр в адресе.",
       "minutes": 120,
       "contentPath": "content/lessons/w8-03.md",
       "prerequisites": [
@@ -859,8 +861,10 @@
       "prerequisites": [
         "w8-03"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w8-04-ex1"
+      ]
     },
     {
       "id": "w8-05",
@@ -880,8 +884,8 @@
       "id": "w8-workshop",
       "week": 8,
       "order": 48,
-      "title": "Практикум: Angular с локальными данными",
-      "summary": "Соберите локальный трекер и самостоятельно добавьте сортировку.",
+      "title": "Практикум: трекер на локальных данных",
+      "summary": "Соберите приложение из маршрутов, сервиса и компонентов и добавьте сортировку.",
       "minutes": 300,
       "contentPath": "content/lessons/w8-workshop.md",
       "prerequisites": [
@@ -2676,18 +2680,22 @@
       "id": "w8-01-ex1",
       "lessonId": "w8-01",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w8-01-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "issue-store.ts",
+        "issue-list.ts",
+        "issue-details.ts",
+        "open-counter.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w8-01.md#criteria"
+      "requiredCheckIds": [
+        "store",
+        "read-only",
+        "shared",
+        "one-instance",
+        "owners"
+      ],
+      "targetKey": "w8-01-ex1"
     },
     {
       "id": "checks-08",
@@ -2735,21 +2743,46 @@
       "targetKey": "bug-05"
     },
     {
+      "id": "w8-02-ex1",
+      "lessonId": "w8-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w8-02-ex1",
+      "editablePaths": [
+        "tokens.ts",
+        "audit-log.ts",
+        "audit-panel.ts"
+      ],
+      "requiredCheckIds": [
+        "defaults",
+        "options",
+        "time",
+        "sinks",
+        "scope"
+      ],
+      "targetKey": "w8-02-ex1"
+    },
+    {
       "id": "w8-03-ex1",
       "lessonId": "w8-03",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w8-03-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "routes.ts",
+        "issue-list-page.ts",
+        "issue-page.ts",
+        "not-found-page.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w8-03.md#criteria"
+      "requiredCheckIds": [
+        "list",
+        "issue",
+        "next",
+        "filter",
+        "keep-filter",
+        "unknown"
+      ],
+      "targetKey": "w8-03-ex1"
     },
     {
       "id": "bug-02",
@@ -2782,11 +2815,33 @@
       "targetKey": "bug-07"
     },
     {
+      "id": "w8-04-ex1",
+      "lessonId": "w8-04",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w8-04-ex1",
+      "editablePaths": [
+        "routes.ts",
+        "guards.ts",
+        "issue-resolver.ts",
+        "issue-page.ts"
+      ],
+      "requiredCheckIds": [
+        "shell",
+        "signed-in",
+        "tabs",
+        "issue",
+        "admin",
+        "leave"
+      ],
+      "targetKey": "w8-04-ex1"
+    },
+    {
       "id": "w8-workshop-ex1",
       "lessonId": "w8-workshop",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/ui/w8-workshop-ex1",
       "editablePaths": [
         "src/app/app.ts",
         "src/app/app.html",

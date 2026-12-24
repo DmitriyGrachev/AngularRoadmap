@@ -1,0 +1,5 @@
+app-shell header { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding-bottom: 12px; border-bottom: 1px solid #d5dde1; }
+app-shell .active, issue-page .active, admin-section .active { font-weight: 700; }
+app-shell main { padding-top: 16px; }
+app-shell .loading { position: fixed; top: 8px; right: 16px; margin: 0; padding: 4px 12px; border-radius: 6px; background: #1f7a5a; color: #fff; }
+issue-page nav a, admin-section a { margin-right: 16px; }

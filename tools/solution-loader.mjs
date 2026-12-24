@@ -1,6 +1,5 @@
-import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -113,20 +112,21 @@ async function pageOpener(solutionFile) {
 /** The compiler keeps extensionless relative imports: a bundler resolves them, Node does not. */
 export const resolveCompiled = () => registerHooks({ resolve: (specifier, context, next) => /^\.{1,2}\//.test(specifier) && !/\.(js|json)$/.test(specifier) && context.parentURL?.includes('/.cache/') ? next(`${specifier}.js`, context) : next(specifier, context) });
 
+/** Compiled files of one check process. They are needed until its very end: a route may load its part later through import(). */
+export const compiledDirectory = pid => join(projectRoot, '.cache/solutions', String(pid));
+
 /** Compiles TypeScript that Node cannot run as is: decorators, parameter properties, Angular templates. */
 async function importCompiled(solutionFile, { editablePaths = [], library = [] }, prepare) {
-  const outDir = join(projectRoot, '.cache/solutions', randomUUID());
+  const outDir = compiledDirectory(process.pid);
   await mkdir(outDir, { recursive: true });
-  try {
-    // Every file of the learner is loaded, even one that the main file does not import yet.
-    const compiled = await compileSolution(resolve(solutionFile), outDir, [...editablePaths.filter(path => path.endsWith('.ts')), ...library]);
-    await writeFile(join(outDir, 'package.json'), '{"type":"module"}');
-    resolveCompiled();
-    await prepare?.();
-    const modules = [];
-    for (const file of compiled) modules.push(await import(pathToFileURL(file).href));
-    return Object.assign({}, ...modules.toReversed());
-  } finally { await rm(outDir, { recursive: true, force: true }); }
+  // Every file of the learner is loaded, even one that the main file does not import yet.
+  const compiled = await compileSolution(resolve(solutionFile), outDir, [...editablePaths.filter(path => path.endsWith('.ts')), ...library]);
+  await writeFile(join(outDir, 'package.json'), '{"type":"module"}');
+  resolveCompiled();
+  await prepare?.();
+  const modules = [];
+  for (const file of compiled) modules.push(await import(pathToFileURL(file).href));
+  return Object.assign({}, ...modules.toReversed());
 }
 
 /** jsdom, the template compiler and TestBed: everything a compiled component needs to be rendered in Node. */

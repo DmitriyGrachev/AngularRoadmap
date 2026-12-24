@@ -24,11 +24,11 @@ export function createModel(issues = startingIssues()) {
   const taken = (title, except) => issues.some(issue => issue.id !== except && issue.title.toLowerCase() === title.trim().toLowerCase());
 
   function select(query) {
-    const { status = '', priority = '', q = '', sort = 'new' } = query, text = q.trim().toLowerCase();
+    const { status = '', priority = '', q = '', sort = 'new', dir = sort === 'title' ? 'asc' : 'desc' } = query, text = q.trim().toLowerCase();
     const newest = (a, b) => b.createdAt.localeCompare(a.createdAt);
-    const orders = { new: newest, title: (a, b) => a.title.localeCompare(b.title, 'ru') || newest(a, b), priority: (a, b) => PRIORITIES.indexOf(b.priority) - PRIORITIES.indexOf(a.priority) || newest(a, b) };
-    if ((status && !STATUSES.includes(status)) || (priority && !PRIORITIES.includes(priority)) || !Object.hasOwn(orders, sort)) throw invalid();
-    return issues.filter(issue => (!status || issue.status === status) && (!priority || issue.priority === priority) && `${issue.id} ${issue.title}`.toLowerCase().includes(text)).sort(orders[sort]);
+    const created = (a, b) => newest(b, a), ascending = { new: created, created, title: (a, b) => a.title.localeCompare(b.title, 'ru'), priority: (a, b) => PRIORITIES.indexOf(a.priority) - PRIORITIES.indexOf(b.priority) };
+    if ((status && !STATUSES.includes(status)) || (priority && !PRIORITIES.includes(priority)) || !Object.hasOwn(ascending, sort) || !['asc', 'desc'].includes(dir)) throw invalid();
+    return issues.filter(issue => (!status || issue.status === status) && (!priority || issue.priority === priority) && `${issue.id} ${issue.title}`.toLowerCase().includes(text)).sort((a, b) => (dir === 'asc' ? 1 : -1) * ascending[sort](a, b) || newest(a, b));
   }
   function save(request, old) {
     const { body } = request;

@@ -1,7 +1,8 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { need, ok, same, tick } from './define.mjs';
-import { component, emitted, render, sourceOf } from './render.mjs';
+import { component, emitted, render, sourceOf, visit } from './render.mjs';
+import { server } from './server.mjs';
 
 /** The person clicks, waits for a window to open or to go away, and looks again. Windows live outside the component, right in body. */
 const settle = async (view, ms = 30) => { await tick(ms); await view.stable(); };
@@ -52,6 +53,25 @@ async function materialForm(solution) {
 async function css(context, file) {
   const sass = await import('sass'), libraries = join(dirname(fileURLToPath(import.meta.url)), '../../node_modules');
   try { return sass.compile(join(dirname(context.solutionFile), file), { loadPaths: [libraries], logger: sass.Logger.silent }).css; } catch (error) { throw new Error(`${file} не собирается: ${error.sassMessage ?? error.message}`); }
+}
+/** The table page at an address. The check answers the requests itself. */
+async function table(solution, url, options = {}) {
+  need(solution, 'IssuesTable', 'RussianPaginator');
+  const [{ MatPaginatorIntl }, { MatPaginatorHarness }, { MatSortHarness }, { MatTableHarness }, http] = await Promise.all([import('@angular/material/paginator'), import('@angular/material/paginator/testing'), import('@angular/material/sort/testing'), import('@angular/material/table/testing'), server({ hold: true, ...options })]);
+  const view = await withMaterial(await visit(solution.routes, url, { providers: [...http.providers, { provide: MatPaginatorIntl, useClass: solution.RussianPaginator }] }));
+  const one = async (type, what) => { const found = await view.harness(type); if (!found) throw new Error(`На странице нет ${what}. Сейчас отрисовано: ${view.text().slice(0, 200) || '(пусто)'}`); return found; };
+  const header = async name => { const found = (await (await one(MatSortHarness, 'таблицы с matSort')).getSortHeaders({ label: name }))[0]; if (!found) throw new Error(`Колонка «${name}» не сортируется: нужен mat-sort-header.`); return found; };
+  return Object.assign(view, {
+    http, paginator: () => one(MatPaginatorHarness, '<mat-paginator>'),
+    asked: () => { const { page, size, sort, dir } = http.last().query; return { page: Number(page), size: Number(size), sort, dir }; },
+    count: () => http.requests.length,
+    async answer() { http.last().answer(); await tick(5); await view.stable(); },
+    async columns() { const texts = await (await one(MatTableHarness, 'таблицы mat-table')).getCellTextByColumnName(); return Object.fromEntries(Object.entries(texts).map(([name, column]) => [name, { header: column.headerText[0], cells: column.text }])); },
+    async order(name) { await (await header(name)).click(); await view.stable(); },
+    async arrows() { const headers = await (await one(MatSortHarness, 'таблицы с matSort')).getSortHeaders(); return Object.fromEntries((await Promise.all(headers.map(async item => [await item.getLabel(), await item.getSortDirection()]))).filter(([, direction]) => direction)); },
+    /** The address without the values that mean «as usual». */
+    address: () => { const { searchParams } = new URL(view.url(), 'http://localhost'), usual = { sort: 'created', dir: 'desc', page: '1', size: '10' }; return Object.fromEntries(Object.keys(usual).map(name => [name, searchParams.get(name) ?? usual[name]])); },
+  });
 }
 const RAW_COLOR = /#[0-9a-f]{3,8}\b|\b(rgb|hsl)a?\(|:\s*(white|black|red|green)\b/i;
 
@@ -146,4 +166,50 @@ export const week12 = {
       ok(/var\(--mat-sys-[\w-]+\)/.test(form.slice(form.indexOf('.warning'))), 'Цвета .warning — из переменных --mat-sys-….');
     },
   }, 'issue-form.ts', ['issue-form.ts', 'issue-form.html', 'issue-form.scss', 'theme.scss'], { library: ['icons.ts'] }),
+  'w12-03-ex1': component({
+    columns: async solution => {
+      const view = await table(solution, '/issues'); await view.answer(); const columns = await view.columns(), first = view.http.model.issues.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt))[0], date = new Date(first.createdAt);
+      same(Object.fromEntries(Object.entries(columns).map(([name, column]) => [name, column.header])), { title: 'Заявка', status: 'Статус', priority: 'Приоритет', created: 'Создана' }, 'Колонки таблицы: имена matColumnDef и заголовки.');
+      same([columns.status.cells[0], columns.priority.cells[0], columns.created.cells[0], columns.title.cells.length], ['Открыта', 'Высокий', [date.getDate(), date.getMonth() + 1, date.getFullYear()].map(part => String(part).padStart(2, '0')).join('.'), 10], 'Статус и приоритет словами, дата вида 29.10.2026, десять строк.');
+      ok(columns.title.cells[0].includes(first.id) && columns.title.cells[0].includes(first.title), 'В колонке «Заявка» номер и название.'); same(view.find('td a').getAttribute('href'), `/issues/${first.id}`, 'Название — ссылка на заявку.');
+    },
+    address: async solution => {
+      for (const [url, query] of Object.entries({ '/issues': { page: 0, size: 10, sort: 'created', dir: 'desc' }, '/issues?sort=title&dir=asc&page=3&size=5': { page: 2, size: 5, sort: 'title', dir: 'asc' }, '/issues?sort=priority&page=2': { page: 1, size: 10, sort: 'priority', dir: 'desc' }, '/issues?sort=random&dir=up&page=-1&size=7': { page: 0, size: 10, sort: 'created', dir: 'desc' } }))
+        same((await table(solution, url)).asked(), query, `Адрес ${url} должен дать такой запрос.`);
+    },
+    arrows: async solution => {
+      const view = await table(solution, '/issues'); await view.answer(); same(await view.arrows(), { Создана: 'desc' }, 'Стрелка стоит у колонки из адреса, по умолчанию — «Создана», новые сначала.');
+      await view.go('/issues?sort=title&dir=asc'); await view.answer(); same(await view.arrows(), { Заявка: 'asc' }, 'Адрес сменился — стрелка переехала.'); await view.back(); await view.answer(); same(await view.arrows(), { Создана: 'desc' }, '«Назад» возвращает и стрелку.');
+      same(view.all('th[aria-sort]').length, 3, 'Сортируются «Заявка», «Приоритет» и «Создана», а «Статус» — нет.');
+    },
+    order: async solution => {
+      const view = await table(solution, '/issues?page=3&size=5'); await view.answer(); await view.order('Приоритет'); same([view.address(), view.asked()], [{ sort: 'priority', dir: 'desc', page: '1', size: '5' }, { page: 0, size: 5, sort: 'priority', dir: 'desc' }], 'Первое нажатие на «Приоритет»: срочные сначала, снова первая страница, размер прежний.');
+      const dirs = []; for (let press = 0; press < 3; press++) { await view.answer(); await view.order('Заявка'); dirs.push(`${view.asked().sort} ${view.asked().dir}`); }
+      same(dirs, ['title asc', 'title desc', 'title asc'], 'Три нажатия на «Заявка»: по алфавиту, наоборот и снова по алфавиту. Третье не выключает сортировку: matSortDisableClear.'); await view.answer(); same((await view.columns()).title.cells.length, 5, 'Строки пришли с сервера.');
+    },
+    pages: async solution => {
+      const view = await table(solution, '/issues?sort=title&dir=asc'); await view.answer(); same(await (await view.paginator()).getRangeLabel(), '1–10 из 32', 'Листалка знает, сколько найдено всего.');
+      await (await view.paginator()).goToNextPage(); same([view.address(), view.asked().page], [{ sort: 'title', dir: 'asc', page: '2', size: '10' }, 1], 'Следующая страница: адрес с единицы, запрос с нуля, порядок прежний.'); await view.answer(); same(await (await view.paginator()).getRangeLabel(), '11–20 из 32', 'Диапазон второй страницы.');
+      await (await view.paginator()).goToPreviousPage(); same(view.address().page, '1', 'И обратно.'); await view.answer(); await view.go('/issues?page=3'); await view.answer(); await (await view.paginator()).setPageSize(5);
+      same([view.address(), view.asked().page], [{ sort: 'created', dir: 'desc', page: '5', size: '5' }, 4], 'Размер 5 вместо 10: на экране остаётся та же первая заявка, это страница 5. Номер уже посчитан в событии.');
+    },
+    words: async solution => {
+      const words = new solution.RussianPaginator(); same([words.itemsPerPageLabel, words.nextPageLabel, words.previousPageLabel], ['На странице', 'Следующая страница', 'Предыдущая страница'], 'Подписи листалки.');
+      same([[0, 10, 32], [3, 10, 32], [0, 10, 0], [0, 5, 5], [9, 10, 32]].map(args => words.getRangeLabel(...args)), ['1–10 из 32', '31–32 из 32', '0 из 0', '1–5 из 5', '0 из 32'], 'getRangeLabel(страница с нуля, размер, всего): неполная страница, пустой список, страница за краем.');
+    },
+    wait: async solution => {
+      const view = await table(solution, '/issues'), bar = () => view.all('mat-progress-bar').length; same([bar(), view.all('mat-paginator').length], [1, 0], 'Первая загрузка: полоса есть, таблицы и листалки ещё нет.'); await view.answer(); same([bar(), view.find('table').getAttribute('aria-busy')], [0, 'false'], 'Ответ пришёл: полосы нет.');
+      await (await view.paginator()).goToNextPage(); same([bar(), view.find('table').getAttribute('aria-busy'), view.all('tbody a').length], [1, 'true', 10], 'Пока едет вторая страница, прежние строки на месте, сверху полоса, у таблицы aria-busy="true".');
+    },
+    failed: async solution => {
+      const view = await table(solution, '/issues?sort=title&dir=asc'); view.http.last().fail(503, 'Сервер перегружен.'); await view.stable(); ok(view.text('.failed').includes('Сервер перегружен.') && !view.all('table').length, 'Отказ: причина в .failed вместо таблицы.');
+      const before = view.count(); await view.click('.failed .retry'); same([view.count(), view.asked().sort], [before + 1, 'title'], '«Повторить» отправляет тот же запрос.'); await view.answer(); same([view.all('.failed').length, view.all('tbody a').length], [0, 10], 'Повтор удался.');
+    },
+    empty: async solution => {
+      const view = await table(solution, '/issues', { issues: [] }); await view.answer(); same([view.text('tbody'), await (await view.paginator()).getRangeLabel()], ['Заявок нет.', '0 из 0'], 'Пустой список: строка из matNoDataRow, заголовки и листалка на месте.');
+    },
+    back: async solution => {
+      const view = await table(solution, '/issues?sort=title&dir=asc&page=2'); await view.answer(); await view.click('tbody a'); ok(/^\/issues\/ISS-\d+\?/.test(view.url()), 'Ссылка на заявку сохраняет параметры списка.'); await view.click('a'); same([view.address(), view.asked()], [{ sort: 'title', dir: 'asc', page: '2', size: '10' }, { page: 1, size: 10, sort: 'title', dir: 'asc' }], 'Из заявки человек возвращается к той же странице и тому же порядку.');
+    },
+  }, 'issues-table.ts', ['issues-table.ts', 'issues-table.html', 'issues-table.scss', 'paginator-ru.ts'], { library: ['routes.ts'] }),
 };

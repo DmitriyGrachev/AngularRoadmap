@@ -42,7 +42,9 @@ npm.cmd run practice:api
 | `GET /api/titles?title=…&except=ISS-001` | `{ taken }`: занято ли название другой заявкой |
 | `GET /api/summary` | `{ OPEN, IN_PROGRESS, DONE }` |
 
-Параметры списка, все необязательные: `status`, `priority`, `q` (ищет в номере и названии, регистр не важен), `sort` (`new` — сначала новые, `title`, `priority`), `page` с нуля, `size` от 1 до 100, обычно 10. Непонятное значение — `400`.
+Параметры списка, все необязательные: `status`, `priority`, `q` (ищет в номере и названии, регистр не важен), `sort` (`new` или `created` — по времени создания, `title`, `priority`), `dir` (`asc` или `desc`), `page` с нуля, `size` от 1 до 100, обычно 10. Непонятное значение — `400`.
+
+Без `dir` порядок привычный: новые и срочные сначала, названия по алфавиту. С `dir=asc` время идёт от старых к новым, а приоритет — от `LOW` к `HIGH`.
 
 Название: от 3 до 120 символов без пробелов по краям, без повторов. Описание: до 2000 символов.
 
@@ -68,7 +70,7 @@ npm.cmd run practice:api
 | `POST /api/files`, `multipart/form-data`, поле `file` | `201`; пустой файл — `400`, больше 5 МБ — `413` |
 | `GET /api/files/FILE-1` | содержимое, имя — в `Content-Disposition` |
 | `DELETE /api/files/FILE-1` | `204` |
-| `GET /api/reports/issues.csv` | отчёт с теми же `status`, `priority`, `q`, `sort`; только администратор, иначе `403` |
+| `GET /api/reports/issues.csv` | отчёт с теми же `status`, `priority`, `q`, `sort`, `dir`; только администратор, иначе `403` |
 
 ## Один запрос с особым ответом
 

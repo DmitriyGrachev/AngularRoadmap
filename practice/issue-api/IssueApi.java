@@ -157,13 +157,20 @@ public class IssueApi {
     static List<Issue> select(Map<String, String> query) {
         String status = query.getOrDefault("status", ""), priority = query.getOrDefault("priority", ""), text = query.getOrDefault("q", "").trim().toLowerCase(Locale.ROOT);
         if (!status.isEmpty() && !STATUSES.contains(status) || !priority.isEmpty() && !PRIORITIES.contains(priority)) throw new IllegalArgumentException("filter");
-        Comparator<Issue> newest = Comparator.comparing(Issue::createdAt).reversed();
-        Comparator<Issue> order = switch (query.getOrDefault("sort", "new")) {
-            case "new" -> newest;
-            case "title" -> Comparator.comparing(Issue::title, Collator.getInstance(Locale.of("ru"))).thenComparing(newest);
-            case "priority" -> Comparator.<Issue>comparingInt(issue -> -PRIORITIES.indexOf(issue.priority())).thenComparing(newest);
+        String sort = query.getOrDefault("sort", "new"), dir = query.getOrDefault("dir", sort.equals("title") ? "asc" : "desc");
+        Comparator<Issue> ascending = switch (sort) {
+            case "new", "created" -> Comparator.comparing(Issue::createdAt);
+            case "title" -> Comparator.comparing(Issue::title, Collator.getInstance(Locale.of("ru")));
+            case "priority" -> Comparator.comparingInt(issue -> PRIORITIES.indexOf(issue.priority()));
             default -> throw new IllegalArgumentException("sort");
         };
+        Comparator<Issue> direction = switch (dir) {
+            case "asc" -> ascending;
+            case "desc" -> ascending.reversed();
+            default -> throw new IllegalArgumentException("dir");
+        };
+        // Равные всегда идут от новых к старым, иначе страницы могли бы повторять одну заявку.
+        Comparator<Issue> order = direction.thenComparing(Comparator.comparing(Issue::createdAt).reversed());
         return issues.values().stream()
             .filter(issue -> status.isEmpty() || issue.status().equals(status))
             .filter(issue -> priority.isEmpty() || issue.priority().equals(priority))

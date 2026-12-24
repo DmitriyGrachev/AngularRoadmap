@@ -1245,8 +1245,10 @@
       "prerequisites": [
         "w12-02"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w12-03-ex1"
+      ]
     },
     {
       "id": "w12-04",
@@ -3599,6 +3601,32 @@
         "theme"
       ],
       "targetKey": "w12-02-ex1"
+    },
+    {
+      "id": "w12-03-ex1",
+      "lessonId": "w12-03",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w12-03-ex1",
+      "editablePaths": [
+        "issues-table.ts",
+        "issues-table.html",
+        "issues-table.scss",
+        "paginator-ru.ts"
+      ],
+      "requiredCheckIds": [
+        "columns",
+        "address",
+        "arrows",
+        "order",
+        "pages",
+        "words",
+        "wait",
+        "failed",
+        "empty",
+        "back"
+      ],
+      "targetKey": "w12-03-ex1"
     },
     {
       "id": "w13-01-ex1",

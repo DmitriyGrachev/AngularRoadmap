@@ -1,0 +1,15 @@
+<h1>Заявки</h1>
+
+@let current = state();
+@if (current.kind === 'failed') {
+  <section class="failed" role="alert">
+    <p>{{ current.message }}</p>
+    <button type="button" class="retry" (click)="attempt.set(attempt() + 1)">Повторить</button>
+  </section>
+} @else if (shown(); as page) {
+  <ul [attr.aria-busy]="busy()">
+    @for (issue of page.items; track issue.id) {
+      <li><a [routerLink]="['/issues', issue.id]" queryParamsHandling="preserve">{{ issue.title }}</a></li>
+    }
+  </ul>
+}

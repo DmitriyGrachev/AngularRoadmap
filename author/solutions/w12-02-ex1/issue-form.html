@@ -1,9 +1,9 @@
 <form [formGroup]="form" (ngSubmit)="submit()">
   <mat-form-field>
     <mat-label>Название</mat-label>
-    <input matInput #title id="title" formControlName="title" />
+    <input matInput id="title" formControlName="title" />
     @if (value().title) {
-      <button matIconButton matSuffix type="button" aria-label="Очистить название" (click)="form.controls.title.reset(); title.focus()"><mat-icon svgIcon="close" /></button>
+      <button matIconButton matSuffix type="button" aria-label="Очистить название" (click)="form.controls.title.reset()"><mat-icon svgIcon="close" /></button>
     }
     <mat-error>{{ problem('title') }}</mat-error>
   </mat-form-field>

@@ -1,0 +1,10 @@
+// Готовый файл: страница занятия берёт цвета из темы.
+@use './theme';
+
+html { background: var(--mat-sys-surface-container-low); color: var(--mat-sys-on-surface); }
+.preview { background: var(--mat-sys-surface); border-color: var(--mat-sys-outline-variant); }
+.preview button + button { margin-left: 0; }
+a { color: var(--mat-sys-primary); }
+.table-box { overflow-x: auto; }
+.failed { padding: 16px; border-radius: var(--mat-sys-corner-medium); background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
+.empty { padding: 24px; text-align: center; }

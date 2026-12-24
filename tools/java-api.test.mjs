@@ -26,9 +26,9 @@ test('the Java API and the model behind the automated checks give the same answe
   const api = await startJavaApi({ port: 8081, quiet: true }), model = createModel(), state = { java: {}, model: {} };
   const text = 'x'.repeat(2001), file = new File(['привет, файл'], 'отчёт за год.txt', { type: 'text/plain' });
   const steps = [
-    ['GET', '/api/issues'], ['GET', '/api/issues?page=1&size=10'], ['GET', '/api/issues?size=100&sort=title'], ['GET', '/api/issues?size=100&sort=priority'], ['GET', '/api/issues?status=OPEN&priority=HIGH'],
+    ['GET', '/api/issues'], ['GET', '/api/issues?page=1&size=10'], ['GET', '/api/issues?size=100&sort=title'], ['GET', '/api/issues?size=100&sort=priority'], ...['new&dir=asc', 'created', 'created&dir=asc', 'title&dir=desc', 'priority&dir=asc', 'priority&dir=desc'].map(order => ['GET', `/api/issues?size=100&sort=${order}`]), ['GET', '/api/issues?status=OPEN&priority=HIGH'],
     ['GET', `/api/issues?q=${encodeURIComponent(' ФОРМ ')}`], ['GET', '/api/issues?q=iss-007'], ['GET', '/api/issues?q=zz-no-match'], ['GET', '/api/issues?page=99'],
-    ...['page=-1', 'size=0', 'size=101', 'status=UNKNOWN', 'priority=WRONG', 'page=word', 'sort=random', 'scenario=error', 'scenario=empty', 'scenario=unauthorized', 'scenario=forbidden'].map(query => ['GET', `/api/issues?${query}`]),
+    ...['page=-1', 'size=0', 'size=101', 'status=UNKNOWN', 'priority=WRONG', 'page=word', 'sort=random', 'sort=title&dir=up', 'scenario=error', 'scenario=empty', 'scenario=unauthorized', 'scenario=forbidden'].map(query => ['GET', `/api/issues?${query}`]),
     ['GET', '/api/issues/ISS-001'], ['GET', '/api/issues/missing'], ['GET', '/api/issues/a%2Fb%20c%3F+'], ['GET', '/api/nothing'], ['GET', '/api/issues/ISS-001/more'], ['PUT', '/api/issues/ISS-001'], ['DELETE', '/api/issues'], ['GET', '/api/summary'],
     ['POST', '/api/issues', { body: { title: ' x ', description: '', priority: 'HIGH' } }], ['POST', '/api/issues', { body: { title: 'Правильное название', description: text, priority: 'HIGH' } }], ['POST', '/api/issues', { body: null }], ['POST', '/api/issues', { body: { title: 5, priority: 'NO', status: 'NO' } }],
     ['POST', '/api/issues', { body: { title: 'не приходит письмо о смене пароля ', priority: 'LOW' } }], ['POST', '/api/issues?scenario=validation', { body: { title: 'Правильное название', priority: 'LOW' } }],

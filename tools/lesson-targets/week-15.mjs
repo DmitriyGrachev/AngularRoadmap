@@ -1,6 +1,6 @@
 import { assertUiTypes } from '../type-check.mjs';
 import { frozen, need, ok, same, unchanged } from './define.mjs';
-import { component, service, testing, visit } from './render.mjs';
+import { component, render, service, testing, visit } from './render.mjs';
 
 const people = (olga, ivan, anna) => ({ Ольга: olga, Иван: ivan, Анна: anna });
 const who = store => Object.fromEntries(store.tasks().map(({ id, person }) => [id, person]));
@@ -47,6 +47,35 @@ async function catalog(solution, url) {
   return visit([{ path: '', pathMatch: 'full', component: Start }, ...solution.routes], url);
 }
 const address = view => decodeURIComponent(view.url());
+
+const notice = (id, read = false) => ({ id, text: `Уведомление ${id}`, read });
+/** A server of notices that answers when the check says so. `calls` keeps every started request. */
+async function fakeNotices() {
+  const { Observable } = await import('rxjs'), calls = [];
+  const request = kind => ids => new Observable(subscriber => {
+    const call = { kind, ids, state: 'ждёт', answer(value) { call.state = 'отвечен'; subscriber.next(value); subscriber.complete(); }, fail(message = 'Сервер не отвечает.') { call.state = 'отказ'; subscriber.error(new Error(message)); } };
+    calls.push(call); return () => { if (call.state === 'ждёт') call.state = 'отменён'; };
+  });
+  return { calls, list: request('list'), read: request('read'), readAll: request('all') };
+}
+/** The page over a real store. Without effects only the reducer and the selectors work. */
+async function notices(solution, { effects = true, items = [notice('n1'), notice('n2'), notice('n3', true), notice('n4')] } = {}) {
+  need(solution, 'NoticesPage', 'NoticesActions', 'NoticesApi', 'noticesFeature', 'noticesProviders');
+  const { provideState, provideStore, ScannedActionsSubject, Store } = await import('@ngrx/store'), { TestBed } = await testing(), api = await fakeNotices(), log = [];
+  const view = await render(solution.NoticesPage, { providers: [{ provide: solution.NoticesApi, useValue: api }, provideStore(), ...effects ? solution.noticesProviders : [provideState(solution.noticesFeature)]] });
+  const store = TestBed.inject(Store); TestBed.inject(ScannedActionsSubject).subscribe(action => log.push(action));
+  Object.assign(view, {
+    api, log, calls: kind => api.calls.filter(call => call.kind === kind),
+    async dispatch(action) { store.dispatch(action); await view.stable(); },
+    async done(call, value) { call.answer(value); await view.stable(); },
+    async failed(call, message) { call.fail(message); await view.stable(); },
+    arrive: id => view.dispatch(solution.NoticesActions.noticeArrived({ notice: notice(id) })),
+    count: () => Number(view.text('.unread')),
+    fresh: () => view.all('.notices li').filter(line => line.querySelector('.read')).map(line => line.querySelector('span').textContent.replace('Уведомление ', '')),
+  });
+  if (items) { if (effects) await view.done(api.calls[0], items); else await view.dispatch(solution.NoticesActions.listLoaded({ items })); }
+  return view;
+}
 
 export const week15 = {
   'w15-01-ex1': component({
@@ -174,4 +203,67 @@ export const week15 = {
       await view.type(field, 'кадр'); await pause(400); await view.back(); same([address(view), field.value], ['/catalog', ''], '«Назад» ведёт к состоянию до поиска, поле — тоже.');
     },
   }, 'catalog.ts', ['address.ts', 'catalog-address.ts', 'catalog.ts', 'routes.ts'], { library: ['items.ts'] }),
+
+  'w15-03-ex1': component({
+    retry: async solution => {
+      const view = await notices(solution, { items: null });
+      same([view.calls('list').length, view.all('.loading').length], [1, 1], 'Открытие страницы — одно событие и один запрос.');
+      for (const attempt of [1, 2]) {
+        await view.failed(view.calls('list').at(-1)); same(view.text('.message'), 'Сервер не отвечает.', 'Причина отказа видна.');
+        await view.click('.retry'); same(view.calls('list').length, attempt + 1, `Отказ номер ${attempt}: «Повторить» не отправил запрос. Поток эффекта закончился вместе с первой ошибкой: ловите её внутри, у самого запроса.`);
+      }
+      await view.done(view.calls('list').at(-1), [notice('n1')]); same([view.count(), view.fresh(), view.text('.message')], [1, ['n1'], ''], 'Третья попытка удалась: список на месте, сообщения нет.');
+    },
+    quick: async solution => {
+      const view = await notices(solution); for (const line of [0, 0, 0]) await view.click(view.all('.read')[line]);
+      // Together or one after another: both are fine here, so the next answer goes to whoever waits.
+      for (const step of [1, 2, 3]) { const waiting = view.calls('read').find(call => call.state === 'ждёт'); if (waiting) await view.done(waiting); }
+      same(view.calls('read').map(call => [call.ids, call.state]), [['n1', 'отвечен'], ['n2', 'отвечен'], ['n4', 'отвечен']], 'Три отметки подряд — три сохранения, и ни одно не отменяет и не пропускает соседнее.');
+      same([view.count(), view.fresh()], [0, []], 'Все три прочитаны.');
+    },
+    rollback: async solution => {
+      const view = await notices(solution); await view.click('.read'); await view.click('.read'); same([view.count(), view.fresh()], [1, ['n4']], 'Отметка видна сразу, до ответа сервера.');
+      await view.failed(view.calls('read')[0], 'Нет связи.'); same([view.count(), view.fresh(), view.text('.message')], [2, ['n1', 'n4'], 'Нет связи.'], 'Отказ вернул новым только своё уведомление.');
+      await view.done(view.calls('read')[1]); same(view.fresh(), ['n1', 'n4'], 'Удача второго запроса первого не касается.');
+      await view.click('.read'); same(view.text('.message'), '', 'Следующее действие человека убирает прежнее сообщение.');
+    },
+    count: async solution => {
+      const view = await notices(solution); same(view.count(), 3, 'Новых три из четырёх.'); await view.arrive('n5'); same([view.count(), view.fresh()[0]], [4, 'n5'], 'Пришло новое уведомление, а число прежнее.');
+      await view.type('.only-unread', true); same([view.count(), view.all('.notices li').length], [4, 4], 'Число не зависит от фильтра.');
+      const state = solution.noticesFeature.reducer(undefined, { type: 'начало' }), numbers = Object.keys(state).filter(key => typeof state[key] === 'number');
+      same(numbers, [], 'Число новых вычисляется по списку. Пока оно лежит в состоянии рядом со списком, каждое новое событие может забыть его поправить.');
+    },
+    all: async solution => {
+      const view = await notices(solution); await view.click('.read-all');
+      same(view.calls('all').map(call => call.ids), [['n1', 'n2', 'n4']], 'Один запрос с номерами новых. Пришёл пустой список? Эффект видит состояние уже после reducer, где новых нет: номера кладут в само событие.');
+      same([view.count(), view.fresh(), view.find('.read-all').disabled, view.calls('read').length], [0, [], true, 0], 'Экран меняется сразу. Когда новых нет, кнопка недоступна.');
+      await view.arrive('n5'); await view.done(view.calls('all')[0]); same([view.fresh(), view.find('.read-all').disabled], [['n5'], false], 'Уведомление пришло после нажатия: его никто не читал.');
+    },
+    'all-rollback': async solution => {
+      const view = await notices(solution); await view.click('.read'); await view.click('.read-all'); await view.arrive('n5'); await view.done(view.calls('read')[0]);
+      await view.failed(view.calls('all')[0], 'Нет связи.');
+      same([view.fresh(), view.count(), view.text('.message')], [['n5', 'n2', 'n4'], 3, 'Нет связи.'], 'Отказ возвращает только то, что отметила эта кнопка: n1 прочитали отдельно, n3 — ещё раньше.');
+    },
+    'all-twice': async solution => {
+      const view = await notices(solution); await view.click('.read-all'); await view.arrive('n5'); await view.click('.read-all');
+      const [first, second] = view.calls('all'); if (second && first.state === 'ждёт') await view.done(second); // the answers may come in another order
+      await view.failed(first); if (!second && view.calls('all')[1]) await view.done(view.calls('all')[1]);
+      same(view.calls('all').map(call => [call.ids, call.state]), [[['n1', 'n2', 'n4'], 'отказ'], [['n5'], 'отвечен']], 'Второе нажатие уже изменило экран, значит и запрос нужен: switchMap отменил бы первый, exhaustMap промолчал бы о втором.');
+      same(view.fresh(), ['n1', 'n2', 'n4'], 'Каждый ответ отвечает за свои номера.');
+    },
+    events: async solution => {
+      const view = await notices(solution, { effects: false }); view.log.length = 0;
+      await view.click('.read'); await view.click('.read-all'); same([view.api.calls.length, view.fresh(), view.log.length], [0, [], 2], 'Эффекты отключены. Страница по-прежнему меняется: одно нажатие — одно событие, а серверу она сама не пишет.');
+      ok(view.log.every(action => JSON.stringify(JSON.parse(JSON.stringify(action))) === JSON.stringify(action)), 'В событии только данные: никаких функций и Date.');
+    },
+    pure: solution => {
+      const { NoticesActions, noticesFeature: { reducer, selectVisible, name } } = solution, start = reducer(undefined, { type: 'начало' });
+      const loaded = frozen(reducer(frozen(start), NoticesActions.listLoaded({ items: frozen([notice('n1'), notice('n2', true)]) })));
+      ok(reducer(loaded, { type: 'чужое событие' }) === loaded, 'Незнакомое событие возвращает то же самое состояние.');
+      const read = frozen(reducer(loaded, NoticesActions.noticeRead({ id: 'n1' })));
+      same([loaded.items[0].read, read.items[0].read], [false, true], 'Reducer возвращает новое состояние и не меняет прежнее.'); ok(read.items[1] === loaded.items[1], 'Соседние уведомления остались теми же объектами.');
+      const at = state => ({ [name]: state }), unread = frozen(reducer(loaded, NoticesActions.filterChanged({ filter: 'unread' })));
+      ok(selectVisible(at(unread)) === selectVisible(at(frozen({ ...unread, message: 'другое' }))), 'Сменилось только сообщение, а список собран заново. createSelector пересчитывает, когда меняются его входы: берите узкие.');
+    },
+  }, 'notices-page.ts', ['notices.actions.ts', 'notices.feature.ts', 'notices.effects.ts', 'notices-page.ts'], { library: ['notices.api.ts', 'notices.providers.ts'] }),
 };

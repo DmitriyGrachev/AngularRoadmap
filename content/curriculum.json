@@ -1498,8 +1498,8 @@
       "id": "w15-03",
       "week": 15,
       "order": 85,
-      "title": "Границы компонентов и DI",
-      "summary": "Выделите компонент с ясным контрактом и проверьте независимость экземпляров store.",
+      "title": "NgRx Store: прочитать чужую функцию и изменить её",
+      "summary": "Проследите событие от нажатия до экрана, найдите четыре дефекта и добавьте новую команду.",
       "minutes": 180,
       "contentPath": "content/lessons/w15-03.md",
       "prerequisites": [
@@ -4191,13 +4191,26 @@
       "id": "w15-03-ex1",
       "lessonId": "w15-03",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w15-03-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w15-03-ex1",
       "editablePaths": [
-        "notes.md"
+        "notices.actions.ts",
+        "notices.feature.ts",
+        "notices.effects.ts",
+        "notices-page.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w15-03.md#criteria"
+      "requiredCheckIds": [
+        "retry",
+        "quick",
+        "rollback",
+        "count",
+        "all",
+        "all-rollback",
+        "all-twice",
+        "events",
+        "pure"
+      ],
+      "targetKey": "w15-03-ex1"
     },
     {
       "id": "w15-workshop-ex1",

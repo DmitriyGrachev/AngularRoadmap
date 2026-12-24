@@ -1062,8 +1062,10 @@
       "prerequisites": [
         "w10-03"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w10-04-ex1"
+      ]
     },
     {
       "id": "w10-05",
@@ -3224,6 +3226,29 @@
         "order"
       ],
       "targetKey": "w10-03-ex1"
+    },
+    {
+      "id": "w10-04-ex1",
+      "lessonId": "w10-04",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w10-04-ex1",
+      "editablePaths": [
+        "session.ts",
+        "guards.ts",
+        "session-expired.ts",
+        "login-page.ts"
+      ],
+      "requiredCheckIds": [
+        "restore",
+        "nobody",
+        "account",
+        "guard",
+        "expired",
+        "others",
+        "login"
+      ],
+      "targetKey": "w10-04-ex1"
     },
     {
       "id": "w11-01-ex1",

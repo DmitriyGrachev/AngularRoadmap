@@ -1,12 +1,13 @@
 import { frozen, need, ok, same, tick } from './define.mjs';
-import { component, host, members, service } from './render.mjs';
+import { component, host, members, service, visit } from './render.mjs';
 import { listen, outcome, play, withTimers } from './rx.mjs';
 import { server } from './server.mjs';
 
 /** The learner's service with the teaching server behind HttpClient; the check answers the requests. */
 async function client(token, options = { hold: true }) {
-  const http = await server(options);
-  return { http, api: await service(token, ...http.providers) };
+  // Without provideHttpClient() Angular 21 has HttpClient, but not the CSRF header.
+  const http = await server(options), { provideHttpClient } = await import('@angular/common/http');
+  return { http, api: await service(token, provideHttpClient(), ...http.providers) };
 }
 /** One or more message lists on a page: `<toast-list [time]="…" />`. */
 async function toasts(solution, template, fields = {}) {
@@ -21,6 +22,31 @@ async function chain(solution, options = { hold: true }) {
   const { HttpClient, provideHttpClient, withInterceptors } = await import('@angular/common/http'), { TestBed } = await import('@angular/core/testing'), http = await server(options);
   const client = await service(HttpClient, provideHttpClient(withInterceptors([...solution.interceptors])), { provide: solution.RETRY_DELAY, useValue: 20 }, ...http.providers);
   return { http, client, busy: TestBed.inject(solution.Busy), ids: () => http.requests.map(({ headers }) => headers['x-request-id']) };
+}
+
+/** The learner's session, or the ready pages at an address with the learner's guard, interceptor and login page. The check answers the requests. */
+async function sessionOnly(solution, options = {}) {
+  need(solution, 'Session');
+  const { http, api } = await client(solution.Session, { hold: true, ...options }); members(api, 'user', 'isAdmin', 'restore', 'signIn', 'signOut', 'expire');
+  return { http, session: api, sent: () => http.log().filter(line => line.includes('/api/session')) };
+}
+async function withLogin(solution, url, options = {}) {
+  need(solution, 'Session', 'signedIn', 'sessionExpired', 'LoginPage');
+  const { provideHttpClient, withInterceptors } = await import('@angular/common/http'), http = await server({ hold: true, ...options });
+  const view = await visit(solution.routes, url, { wait: false, providers: [provideHttpClient(withInterceptors([solution.sessionExpired])), ...http.providers] });
+  const session = view.inject(solution.Session), waiting = (method, path) => http.requests.find(entry => entry.state === 'pending' && entry.method === method && entry.path === path);
+  const settle = async () => { await tick(5); await view.stable(); };
+  return Object.assign(view, {
+    http, session, settle, address: () => decodeURIComponent(view.url()),
+    /** Answers the oldest waiting request of this kind; `given` is the refusal, if any. */
+    async reply(method, path, ...given) {
+      const entry = waiting(method, path);
+      if (!entry) throw new Error(`Ожидался запрос ${method} ${path}. Отправлено: ${http.log().join(', ') || 'ничего'}.`);
+      if (given.length) entry.fail(...given); else entry.answer();
+      await settle();
+    },
+    async enter(login, password) { await view.type('[name=login]', login); await view.type('[name=password]', password); await view.click('form button'); },
+  });
 }
 
 export const week10 = {
@@ -171,4 +197,76 @@ export const week10 = {
       same(new Set(ids()).size, 1, 'Три попытки одного запроса — один номер в журнале.');
     },
   }, 'interceptors.ts', ['busy.ts', 'request-id.ts', 'retry-reads.ts', 'interceptors.ts']),
+  'w10-04-ex1': component({
+    restore: async solution => {
+      const { http, session, sent } = await sessionOnly(solution, { login: 'olga' }), first = outcome(session.restore()), second = outcome(session.restore());
+      same(sent(), ['GET /api/session'], 'Ответа ждут двое, а запрос один.');
+      http.last().answer();
+      same([(await first).value?.name, (await second).value?.name, session.user()?.name], ['Ольга Климова', 'Ольга Климова', 'Ольга Климова'], 'Сервер узнал Ольгу: оба получили ответ, и user() его помнит.');
+      same([(await outcome(session.restore())).value?.name, sent().length], ['Ольга Климова', 1], 'Ответ уже есть: спрашивать снова незачем.');
+    },
+    nobody: async solution => {
+      const { http, session, sent } = await sessionOnly(solution), first = outcome(session.restore()); same(sent(), ['GET /api/session'], 'Кто вошёл, знает только сервер: спросите его.'); http.last().answer();
+      same([await first, session.user()], [{ value: null }, null], 'Ответ 401 — не поломка: никто не вошёл. restore() отдаёт null.');
+      await outcome(session.restore()); same(sent().length, 1, '«Никто не вошёл» — тоже ответ, запоминаем и его.');
+      const broken = await sessionOnly(solution, { login: 'olga' }), failed = outcome(broken.session.restore()); broken.http.last()?.fail(500);
+      same(await failed, { value: null }, 'При сбое сервера guard тоже должен получить ответ, а не ошибку: считаем, что никто не вошёл.');
+      const again = outcome(broken.session.restore()); same(broken.sent().length, 2, 'Сбой — не ответ. В следующий раз нужно спросить снова.');
+      broken.http.last().answer(); same((await again).value?.login, 'olga', 'Второй вопрос удался.');
+    },
+    account: async solution => {
+      const { http, session } = await sessionOnly(solution), wrong = outcome(session.signIn('olga', 'ошибка')); http.last().answer();
+      same([(await wrong).error?.status, session.user()], [401, null], 'Неверный пароль: отказ достаётся форме, никто не вошёл.');
+      const admin = outcome(session.signIn('olga', 'olga123')); same(http.last().body, { login: 'olga', password: 'olga123' }, 'Логин и пароль уходят в теле запроса.');
+      http.last().answer(); await admin; same([session.user()?.login, session.isAdmin()], ['olga', true], 'Ольга вошла, её роль — ADMIN.');
+      const refused = outcome(session.signOut()); http.last().fail(500);
+      same([(await refused).error?.status, session.user()?.login], [500, 'olga'], 'Сервер не завершил сессию: человек всё ещё вошёл, и сказать об этом нужно честно.');
+      const out = outcome(session.signOut()); http.last().answer(); same(['error' in await out, session.user(), session.isAdmin()], [false, null, false], 'Сервер завершил сессию — забываем человека и здесь.');
+      const user = outcome(session.signIn('ivan', 'ivan123')); http.last().answer(); await user; same([session.user()?.login, session.isAdmin()], ['ivan', false], 'Иван — сотрудник, не администратор.');
+      http.expire(); const late = outcome(session.signOut()); http.last().answer();
+      same(['error' in await late, session.user()], [false, null], 'Выход ответил 401: сессии уже нет, этого человек и хотел. Ошибки здесь нет.');
+    },
+    guard: async solution => {
+      const view = await withLogin(solution, '/files', { login: 'ivan' });
+      ok(!view.element.querySelector('login-page') && !view.element.querySelector('files-page'), 'Пока сервер не ответил, неизвестно, кто перед нами. Рано показывать и файлы, и вход.');
+      await view.reply('GET', '/api/session'); same([view.address(), view.text('.who')], ['/files', 'Иван Серов'], 'После F5 вошедший остаётся на своей странице.');
+      same(view.http.log().filter(line => line === 'GET /api/session').length, 1, 'Шапка и guard спрашивают одно и то же. Запрос нужен один.');
+      const guest = await withLogin(solution, '/files?page=2'); await guest.reply('GET', '/api/session');
+      same(guest.address(), '/login?returnUrl=/files?page=2', 'Незнакомца ведём на вход и запоминаем, куда он шёл.');
+      await guest.enter('ivan', 'ivan123'); await guest.reply('POST', '/api/session');
+      same([guest.address(), guest.text('.who')], ['/files?page=2', 'Иван Серов'], 'После входа guard пускает: решает текущий user(), а не ответ, полученный до входа.');
+      await guest.go('/'); guest.session.expire(); const back = guest.go('/files'); await guest.settle(); await back;
+      same(guest.address(), '/login?returnUrl=/files', 'Вход закончился, и guard снова просит войти.');
+    },
+    expired: async solution => {
+      const view = await withLogin(solution, '/files', { login: 'olga' }); await view.reply('GET', '/api/session');
+      const { TestBed } = await import('@angular/core/testing'), { HttpClient } = await import('@angular/common/http'), other = outcome(TestBed.inject(HttpClient).get('/api/files/FILE-1'));
+      const [, ...both] = view.http.requests, moves = []; const { NavigationStart } = await import('@angular/router'); view.router.events.subscribe(event => { if (event instanceof NavigationStart) moves.push(decodeURIComponent(event.url)); });
+      view.http.expire(); both.forEach(entry => entry.answer()); await view.settle();
+      same([view.session.user(), moves], [null, ['/login?returnUrl=/files&expired=true']], 'Два запроса получили 401 одновременно. Человек забыт, переход на вход один и помнит страницу.');
+      same((await other).error?.status, 401, 'Перехватчик не прячет ошибку: тот, кто спрашивал, узнаёт об отказе.');
+      ok(view.element.querySelector('.expired'), 'Страница входа объясняет, что случилось: параметр expired.');
+      await view.enter('olga', 'olga123'); await view.reply('POST', '/api/session'); same(view.address(), '/files', 'После нового входа человек там же, где был.');
+    },
+    others: async solution => {
+      const view = await withLogin(solution, '/files', { login: 'olga' }); await view.reply('GET', '/api/session'); await view.reply('GET', '/api/files', 403, 'Недостаточно прав.');
+      same([view.address(), view.session.user()?.login], ['/files', 'olga'], '403 — «я знаю, кто вы, но нельзя». Входить снова бесполезно.');
+      same(view.text('.failed'), 'Недостаточно прав.', 'Об отказе рассказывает сама страница.');
+      const guest = await withLogin(solution, '/login?returnUrl=/files'); await guest.reply('GET', '/api/session');
+      same(guest.address(), '/login?returnUrl=/files', 'GET /api/session отвечает 401, если никто не вошёл. Это не «вход истёк».');
+      await guest.enter('olga', 'ошибка'); await guest.reply('POST', '/api/session'); same(guest.address(), '/login?returnUrl=/files', 'Неверный пароль — тоже 401, и страницу он не меняет.');
+      const member = await withLogin(solution, '/login', { login: 'ivan' }); await member.reply('GET', '/api/session');
+      await member.enter('olga', 'ошибка'); await member.reply('POST', '/api/session');
+      same(member.text('.who'), 'Иван Серов', 'Иван вошёл и ошибся в пароле другой учётной записи. Его собственный вход от этого не закончился.');
+    },
+    login: async solution => {
+      const view = await withLogin(solution, '/login'); await view.reply('GET', '/api/session');
+      await view.enter('olga', 'ошибка'); same([view.find('form button').disabled, view.text('form button')], [true, 'Входим…'], 'Пока сервер отвечает, кнопка выключена.');
+      await view.reply('POST', '/api/session');
+      same([view.text('.problem'), view.find('form button').disabled, view.find('[name=login]').value], ['Неверный логин или пароль.', false, 'olga'], 'Причина отказа видна, кнопка снова работает, набранное не потеряно.');
+      await view.enter('olga', 'olga123'); same(view.all('form .problem').length, 0, 'Новая попытка началась: прежняя ошибка уже неправда.');
+      await view.reply('POST', '/api/session'); same([view.address(), view.text('.who')], ['/', 'Ольга Климова'], 'Адреса для возврата нет — ведём на начальную страницу.');
+      same(view.all('a.report').length, 1, 'Ольга — администратор и видит отчёт.');
+    },
+  }, 'session.ts', ['session.ts', 'guards.ts', 'session-expired.ts', 'login-page.ts'], { library: ['routes.ts'] }),
 };

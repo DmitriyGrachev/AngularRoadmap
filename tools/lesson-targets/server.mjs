@@ -163,12 +163,13 @@ export async function server({ hold = false, delay = 0, issues, login, log } = {
       entry.answer = (given = model.respond({ ...entry, path: url.pathname, session })) => {
         if (!finish('answered', given.status)) return;
         keep(given);
-        if (given.status >= 400) { observer.error(failure(given.status, given.body)); return; }
         let body = given.body ?? null;
+        // The kind of body follows the request, for a refusal too: whoever asked for a Blob gets the JSON of the error in a Blob.
         if (request.responseType === 'blob' && body !== null) body = body instanceof Blob ? body : new Blob([typeof body === 'string' ? body : JSON.stringify(body)], { type: given.type ?? 'application/json' });
         if (request.responseType === 'text' && body !== null && typeof body !== 'string') body = JSON.stringify(body);
         // Every answer is a new object, the way parsed JSON is.
         if (request.responseType === 'json' && body !== null) body = structuredClone(body);
+        if (given.status >= 400) { observer.error(failure(given.status, body)); return; }
         observer.next(new http.HttpResponse({ status: given.status, body, url: request.urlWithParams, headers: new http.HttpHeaders(given.headers ?? {}) })); observer.complete();
       };
       entry.fail = (status = 500, message = 'Ошибка сервера.', fieldErrors = {}) => entry.answer({ status, body: { message, fieldErrors } });

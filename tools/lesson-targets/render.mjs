@@ -74,8 +74,9 @@ export async function host(template, { imports = [], fields = {}, providers = []
   }
 }
 
-/** Opens the learner's routes at an address, the way a browser would. `go` moves on, `url` tells where the page is now. `prepare` runs before the first navigation. */
-export async function visit(routes, url, { providers = [], inherit = 'emptyOnly', prepare = () => {} } = {}) {
+/** Opens the learner's routes at an address, the way a browser would. `go` moves on, `url` tells where the page is now. `prepare` runs before the first navigation.
+ * With `wait: false` the page is returned while it is still opening: a guard may be waiting for an answer that the check is going to give. */
+export async function visit(routes, url, { providers = [], inherit = 'emptyOnly', prepare = () => {}, wait = true } = {}) {
   const { TestBed } = await testing();
   const [{ provideRouter, Router, withComponentInputBinding, withRouterConfig }, { RouterTestingHarness }] = await Promise.all([import('@angular/router'), import('@angular/router/testing')]);
   TestBed.resetTestingModule(); document.body.replaceChildren();
@@ -83,8 +84,9 @@ export async function visit(routes, url, { providers = [], inherit = 'emptyOnly'
   const { fixture } = await RouterTestingHarness.create(), router = TestBed.inject(Router), view = wrap(fixture);
   Object.assign(view, { router, inject: token => TestBed.inject(token), url: () => router.url, async go(address) { await router.navigateByUrl(address); await fixture.whenStable(); } });
   await prepare(view);
-  await view.go(url);
-  return view;
+  const opened = view.go(url);
+  if (wait) await opened; else await new Promise(done => setTimeout(done, 20));
+  return Object.assign(view, { opened: () => opened });
 }
 
 /** Starts the learner's whole application at an address: its frame, its routes and its own providers. `back` is the browser button. */

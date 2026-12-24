@@ -1464,8 +1464,8 @@
       "id": "w15-01",
       "week": 15,
       "order": 83,
-      "title": "Signals store и инварианты",
-      "summary": "Сохраните согласованный выбор и неизменяемые переходы без дублирования состояния.",
+      "title": "Store: правила, которые нельзя обойти",
+      "summary": "Соберите состояние за командами: сначала своим классом, затем на signalStore, с отменой шагов.",
       "minutes": 180,
       "contentPath": "content/lessons/w15-01.md",
       "prerequisites": [
@@ -1473,6 +1473,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
+        "w15-01-ex1",
         "middle-03"
       ]
     },
@@ -4102,6 +4103,32 @@
         "catches-clean"
       ],
       "targetKey": "w14-workshop-ex1"
+    },
+    {
+      "id": "w15-01-ex1",
+      "lessonId": "w15-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w15-01-ex1",
+      "editablePaths": [
+        "rules.ts",
+        "history.ts",
+        "plan.ts",
+        "plan.store.ts"
+      ],
+      "requiredCheckIds": [
+        "rules",
+        "history",
+        "own-commands",
+        "own-limit",
+        "own-history",
+        "store-commands",
+        "store-limit",
+        "store-history",
+        "closed",
+        "single"
+      ],
+      "targetKey": "w15-01-ex1"
     },
     {
       "id": "middle-03",

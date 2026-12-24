@@ -40,6 +40,9 @@ test('Angular examples are compiled with their templates and rendered', async ()
   const button = component('<button (click)="n.set(n() + 1)">+</button>\n@if (n() > 1) { <b>{{ n() }}</b> }');
   assert.deepEqual(await problems(`${button.replace('KIND', 'render click=button')}\n\`\`\`html\n<button>+</button>\n<b>2</b>\n\`\`\``), []);
   assert.match((await problems(`${button.replace('KIND', 'render')}\n\`\`\`html\n<button>+</button><b>2</b>\n\`\`\``))[0], /отрисовано не то[^]*<button>\+<\/button>$/);
+  const printing = component('<button (click)="n.set(2)">+</button>', "constructor() { console.log('создан', this.n()); }").replace('KIND', 'render');
+  assert.deepEqual(await problems(`${printing}\n\`\`\`text\nсоздан 1\n\`\`\``), []);
+  assert.match((await problems(`${printing}\n\`\`\`text\nсоздан 2\n\`\`\``))[0], /вывод отличается[^]*создан 1$/);
 });
 
 test('examples in lessons do what the text says', { concurrency: 3 }, async t => {

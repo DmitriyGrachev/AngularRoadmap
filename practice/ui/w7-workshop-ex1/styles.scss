@@ -1,0 +1,23 @@
+// Готовые стили: роли и классы перечислены в README.md.
+[role=tablist] { display: flex; gap: 4px; border-bottom: 1px solid #b9c4ca; }
+[role=tab] {
+  padding: 8px 16px; border: 1px solid transparent; border-bottom: 0; border-radius: 8px 8px 0 0; background: none; cursor: pointer;
+  &[aria-selected=true] { margin-bottom: -1px; border-color: #b9c4ca; background: #fff; font-weight: 600; }
+}
+[role=tabpanel] { padding: 16px; border: 1px solid #b9c4ca; border-top: 0; background: #fff; }
+data-table {
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 8px 10px; border-bottom: 1px solid #dce3e6; text-align: left; }
+  th button { padding: 0; border: 0; background: none; font-weight: 600; cursor: pointer; }
+  th[aria-sort=ascending] button::after { content: ' ↑'; }
+  th[aria-sort=descending] button::after { content: ' ↓'; }
+  .empty { color: #526975; }
+}
+.menu-box { position: relative; display: inline-block; }
+[role=menu] {
+  position: absolute; right: 0; z-index: 1; display: grid; min-width: 180px; padding: 6px; border: 1px solid #b9c4ca; border-radius: 8px;
+  background: #fff; box-shadow: 0 6px 18px rgb(25 42 53 / 18%);
+  button { padding: 7px 12px; border: 0; background: none; text-align: left; cursor: pointer; }
+  button:hover:enabled, button:focus { background: #e8edef; }
+}
+.message { min-height: 1.6em; margin: 14px 0 0; }

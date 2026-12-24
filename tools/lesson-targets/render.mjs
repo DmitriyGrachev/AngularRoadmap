@@ -1,4 +1,13 @@
 // Helpers for component exercises. The loader has already prepared jsdom and TestBed.
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { target } from './define.mjs';
+
+/** Registers an exercise whose files are Angular components, directives, pipes or services. */
+export const component = (checks, file, editablePaths = [file], options = {}) => target(checks, { kind: 'component', file, editablePaths, ...options });
+/** Text of the learner's file without comments. */
+export const sourceOf = async (context, file) => (await readFile(join(dirname(context.solutionFile), file), 'utf8')).replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|^\s*\/\/.*$/gm, '');
+
 export async function testing() {
   const [{ TestBed }, core] = await Promise.all([import('@angular/core/testing'), import('@angular/core')]);
   return { TestBed, core };
@@ -58,7 +67,11 @@ export async function render(component, { inputs = {}, providers = [], imports =
 export async function host(template, { imports = [], fields = {}, providers = [] } = {}) {
   const { core } = await testing();
   const Host = core.Component({ selector: 'test-host', template, imports })(class { constructor() { Object.assign(this, fields); } });
-  return render(Host, { providers });
+  try { return await render(Host, { providers }); } catch (error) {
+    const [, property, tag] = /Can't bind to '([^']+)' since it isn't a known property of '([^']+)'/.exec(error.message) ?? [];
+    if (!property) throw error;
+    throw new Error(`У <${tag}> нет входа ${property}. Объявите его через input() или model() и проверьте selector.`);
+  }
 }
 
 /** Collects everything an output (or a model) of the rendered component emits. */

@@ -1,11 +1,5 @@
-import { readFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import { frozen, need, ok, same, target } from './define.mjs';
-import { emitted, members, render } from './render.mjs';
-
-const component = (checks, file, editablePaths = [file]) => target(checks, { kind: 'component', file, editablePaths });
-/** Text of the learner's file without comments. */
-export const sourceOf = async (context, file) => (await readFile(join(dirname(context.solutionFile), file), 'utf8')).replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|^\s*\/\/.*$/gm, '');
+import { frozen, need, ok, same } from './define.mjs';
+import { component, emitted, members, render, sourceOf } from './render.mjs';
 
 const row = (id, change = {}) => ({ id, title: `Заявка ${id}`, priority: 'MEDIUM', progress: 0, overdue: false, assignee: null, ...change });
 const ready = (...issues) => ({ inputs: { state: frozen({ kind: 'ready', issues }) } });

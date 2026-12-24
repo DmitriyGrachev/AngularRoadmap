@@ -3,9 +3,9 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { inspect, isDeepStrictEqual } from 'node:util';
 
-/** Registers one exercise. `kind` tells the loader how to run the learner's file. */
-export const target = (checks, { file = 'solution.mjs', kind = 'module', editablePaths = [file], timeoutMs } = {}) =>
-  Object.freeze({ solutionFile: file, kind, editablePaths, checks: Object.freeze(checks), ...(timeoutMs ? { timeoutMs } : {}) });
+/** Registers one exercise. `kind` tells the loader how to run the learner's file; `library` names ready files whose exports the checks also need. */
+export const target = (checks, { file = 'solution.mjs', kind = 'module', editablePaths = [file], library, timeoutMs } = {}) =>
+  Object.freeze({ solutionFile: file, kind, editablePaths, checks: Object.freeze(checks), ...(library ? { library } : {}), ...(timeoutMs ? { timeoutMs } : {}) });
 
 const show = value => inspect(value, { depth: 6, breakLength: 100, maxArrayLength: 12, maxStringLength: 240 });
 

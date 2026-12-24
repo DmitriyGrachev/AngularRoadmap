@@ -67,7 +67,7 @@ function compareErrors(code, found) {
 
 /** Checks all Angular examples of one lesson. Returns the number of examples. */
 async function checkAngular(blocks, folder, report) {
-  const examples = blocks.flatMap((block, index) => /^ts ng\b/.test(block.info) ? [{ block, index, code: block.code, next: blocks[index + 1], kind: /^ts ng (errors|render)\b/.exec(block.info)?.[1] ?? 'check', clicks: [...block.info.matchAll(/\bclick=(\S+)/g)].map(match => match[1]) }] : []);
+  const examples = blocks.flatMap((block, index) => /^ts ng\b/.test(block.info) ? [{ block, index, code: block.code, next: blocks[index + 1], kind: /^ts ng (errors|render)\b/.exec(block.info)?.[1] ?? 'check', clicks: [...block.info.matchAll(/\bclick=(\S+)/g)].map(match => match[1]), wait: Number(/\bwait=(\d+)/.exec(block.info)?.[1] ?? 0) }] : []);
   const rendered = examples.filter(({ kind }) => kind === 'render'), others = examples.filter(({ kind }) => kind !== 'render');
   const { found, general } = await compileExamples(others, folder);
   for (const { message } of general) report(examples[0].block, message);
@@ -84,8 +84,10 @@ async function checkAngular(blocks, folder, report) {
   if (failed.length) return examples.length;
   const results = await renderExamples(rendered, folder);
   rendered.forEach(({ block, next }, position) => {
-    if (!/^html\b/.test(next?.info ?? '')) report(block, 'после ts ng render нужен блок html с результатом');
-    else if (results[position] !== plainHtml(next.code)) report(block, `отрисовано не то, что в уроке.\nНа самом деле:\n${results[position]}`);
+    const { html, printed } = results[position];
+    if (/^text\b/.test(next?.info ?? '')) { if (normal(printed) !== normal(next.code)) report(block, `вывод отличается.\nНа самом деле:\n${normal(printed)}`); }
+    else if (!/^html\b/.test(next?.info ?? '')) report(block, 'после ts ng render нужен блок html с результатом или text с выводом консоли');
+    else if (html !== plainHtml(next.code)) report(block, `отрисовано не то, что в уроке.\nНа самом деле:\n${html}`);
   });
   return examples.length;
 }

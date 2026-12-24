@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { registerHooks } from 'node:module';
 import { basename, dirname, join, relative, resolve } from 'node:path';
@@ -42,14 +43,16 @@ export class SolutionError extends Error {}
 
 /** Runs the Angular compiler with the options of the course and returns errors in a readable form. */
 export async function compileAngular(rootNames, { rootDir, outDir, ...changed }) {
-  const [{ performCompilation }, { default: ts }] = await Promise.all([import('@angular/compiler-cli'), import('typescript')]);
+  const [{ createCompilerHost, performCompilation }, { default: ts }, sass] = await Promise.all([import('@angular/compiler-cli'), import('typescript'), import('sass')]);
   const options = {
     target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ES2022, moduleResolution: ts.ModuleResolutionKind.Bundler,
     lib: ['lib.es2022.d.ts', 'lib.dom.d.ts', 'lib.dom.iterable.d.ts'], types: [], strict: true, skipLibCheck: true,
     experimentalDecorators: true, useDefineForClassFields: false, isolatedModules: true, esModuleInterop: true,
     strictTemplates: true, strictInjectionParameters: true, strictInputAccessModifiers: true, compilationMode: 'full', rootDir, outDir, ...changed,
   };
-  const { diagnostics } = performCompilation({ rootNames, options });
+  const host = createCompilerHost({ options });
+  host.readResource = path => path.endsWith('.scss') ? sass.compile(path).css : readFileSync(path, 'utf8');
+  const { diagnostics } = performCompilation({ rootNames, options, host });
   return diagnostics.filter(item => item.category === ts.DiagnosticCategory.Error).map(item => {
     const position = item.file && item.start !== undefined ? item.file.getLineAndCharacterOfPosition(item.start) : undefined;
     return {
@@ -111,12 +114,12 @@ async function pageOpener(solutionFile) {
 export const resolveCompiled = () => registerHooks({ resolve: (specifier, context, next) => /^\.{1,2}\//.test(specifier) && !/\.(js|json)$/.test(specifier) && context.parentURL?.includes('/.cache/') ? next(`${specifier}.js`, context) : next(specifier, context) });
 
 /** Compiles TypeScript that Node cannot run as is: decorators, parameter properties, Angular templates. */
-async function importCompiled(solutionFile, { editablePaths = [] }, prepare) {
+async function importCompiled(solutionFile, { editablePaths = [], library = [] }, prepare) {
   const outDir = join(projectRoot, '.cache/solutions', randomUUID());
   await mkdir(outDir, { recursive: true });
   try {
     // Every file of the learner is loaded, even one that the main file does not import yet.
-    const compiled = await compileSolution(resolve(solutionFile), outDir, editablePaths.filter(path => path.endsWith('.ts')));
+    const compiled = await compileSolution(resolve(solutionFile), outDir, [...editablePaths.filter(path => path.endsWith('.ts')), ...library]);
     await writeFile(join(outDir, 'package.json'), '{"type":"module"}');
     resolveCompiled();
     await prepare?.();
@@ -129,6 +132,8 @@ async function importCompiled(solutionFile, { editablePaths = [] }, prepare) {
 /** jsdom, the template compiler and TestBed: everything a compiled component needs to be rendered in Node. */
 export async function prepareAngular() {
   await installBrowser();
+  // jsdom has no layout, so nothing ever changes its size; a check may install its own observer.
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
   await import('@angular/compiler');
   await import('@angular/localize/init');
   const [{ TestBed }, { BrowserTestingModule, platformBrowserTesting }] = await Promise.all([import('@angular/core/testing'), import('@angular/platform-browser/testing')]);

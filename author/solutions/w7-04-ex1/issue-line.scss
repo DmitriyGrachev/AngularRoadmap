@@ -1,0 +1,15 @@
+:host {
+  display: block;
+  padding: 10px 14px;
+  border-left: 4px solid transparent;
+}
+
+:host(.urgent) { border-left-color: var(--line-accent, #1f7a5a); }
+
+h3 {
+  margin: 0;
+  font-size: 1.05rem;
+  color: var(--line-accent, #1f7a5a);
+}
+
+p { margin: 4px 0 0; font-size: .9rem; }

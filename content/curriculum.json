@@ -712,8 +712,10 @@
       "prerequisites": [
         "w6-workshop"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w7-01-ex1"
+      ]
     },
     {
       "id": "w7-02",
@@ -726,8 +728,10 @@
       "prerequisites": [
         "w7-01"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w7-02-ex1"
+      ]
     },
     {
       "id": "w7-03",
@@ -740,8 +744,10 @@
       "prerequisites": [
         "w7-02"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w7-03-ex1"
+      ]
     },
     {
       "id": "w7-04",
@@ -754,8 +760,10 @@
       "prerequisites": [
         "w7-03"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w7-04-ex1"
+      ]
     },
     {
       "id": "w7-05",
@@ -768,8 +776,10 @@
       "prerequisites": [
         "w7-04"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w7-05-ex1"
+      ]
     },
     {
       "id": "w7-workshop",
@@ -782,8 +792,10 @@
       "prerequisites": [
         "w7-05"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w7-workshop-ex1"
+      ]
     },
     {
       "id": "w8-01",
@@ -2538,6 +2550,127 @@
         "limit"
       ],
       "targetKey": "w6-workshop-ex1"
+    },
+    {
+      "id": "w7-01-ex1",
+      "lessonId": "w7-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w7-01-ex1",
+      "editablePaths": [
+        "app-panel.ts",
+        "data-list.ts"
+      ],
+      "requiredCheckIds": [
+        "slots",
+        "fallback",
+        "collapse",
+        "row",
+        "any-type",
+        "empty"
+      ],
+      "targetKey": "w7-01-ex1"
+    },
+    {
+      "id": "w7-02-ex1",
+      "lessonId": "w7-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w7-02-ex1",
+      "editablePaths": [
+        "chart-view.ts"
+      ],
+      "requiredCheckIds": [
+        "create",
+        "update",
+        "picked",
+        "resize",
+        "dispose"
+      ],
+      "targetKey": "w7-02-ex1"
+    },
+    {
+      "id": "w7-03-ex1",
+      "lessonId": "w7-03",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w7-03-ex1",
+      "editablePaths": [
+        "confirm-click.ts",
+        "click-outside.ts",
+        "has-role.ts"
+      ],
+      "requiredCheckIds": [
+        "confirm",
+        "default-question",
+        "outside",
+        "role",
+        "otherwise"
+      ],
+      "targetKey": "w7-03-ex1"
+    },
+    {
+      "id": "w7-04-ex1",
+      "lessonId": "w7-04",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w7-04-ex1",
+      "editablePaths": [
+        "plural-pipe.ts",
+        "time-ago-pipe.ts",
+        "issue-line.ts",
+        "issue-line.scss"
+      ],
+      "requiredCheckIds": [
+        "plural",
+        "ago",
+        "line",
+        "clock",
+        "boundaries",
+        "host"
+      ],
+      "targetKey": "w7-04-ex1"
+    },
+    {
+      "id": "w7-05-ex1",
+      "lessonId": "w7-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w7-05-ex1",
+      "editablePaths": [
+        "notes-page.ts"
+      ],
+      "requiredCheckIds": [
+        "status",
+        "left",
+        "draft",
+        "title",
+        "rules"
+      ],
+      "targetKey": "w7-05-ex1"
+    },
+    {
+      "id": "w7-workshop-ex1",
+      "lessonId": "w7-workshop",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w7-workshop-ex1",
+      "editablePaths": [
+        "data-table.ts",
+        "tab-group.ts",
+        "menu-button.ts",
+        "issue-screen.ts"
+      ],
+      "requiredCheckIds": [
+        "table-cells",
+        "table-sort",
+        "tabs",
+        "tabs-keys",
+        "menu",
+        "menu-close",
+        "screen"
+      ],
+      "targetKey": "w7-workshop-ex1"
     },
     {
       "id": "w8-01-ex1",

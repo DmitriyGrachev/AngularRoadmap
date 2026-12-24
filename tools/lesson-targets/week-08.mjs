@@ -1,13 +1,6 @@
 import { need, ok, same, unchanged } from './define.mjs';
-import { component, host, members, openApp, sourceOf, testing, visit } from './render.mjs';
+import { component, host, members, openApp, service, sourceOf, testing, visit } from './render.mjs';
 
-/** A fresh application: services provided in root are created anew. */
-async function service(token, ...providers) {
-  const { TestBed } = await testing();
-  TestBed.resetTestingModule();
-  TestBed.configureTestingModule({ providers });
-  return TestBed.inject(token);
-}
 const readonly = (object, ...names) => {
   members(object, ...names);
   const open = names.filter(name => typeof object[name]?.set === 'function');

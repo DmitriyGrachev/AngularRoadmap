@@ -1,0 +1,237 @@
+import { need, ok, same, tick } from './define.mjs';
+import { component, members, render, service } from './render.mjs';
+import { server } from './server.mjs';
+
+/** Subscribes once and waits for the outcome: { value } or { error }. */
+const outcome = request$ => new Promise(done => { let value; request$.subscribe({ next: next => { value = next; }, error: error => done({ error }), complete: () => done({ value }) }); });
+/** The learner's service with the teaching server behind HttpClient. */
+async function client(token, options) {
+  const http = await server(options);
+  return { http, api: await service(token, ...http.providers) };
+}
+const text = error => (error?.status === undefined ? String(error?.message ?? error) : `HTTP ${error.status}`);
+
+/** Counts timers that are still running, started from now on. Nobody but the learner's code may use timers meanwhile. */
+function watchTimers() {
+  const { setInterval: start, clearInterval: stop, setTimeout: once, clearTimeout: cancel } = globalThis, running = new Set();
+  globalThis.setInterval = (action, ms, ...rest) => { const timer = start(action, ms, ...rest); running.add(timer); return timer; };
+  globalThis.clearInterval = timer => { running.delete(timer); stop(timer); };
+  globalThis.setTimeout = (action, ms, ...rest) => { const timer = once((...given) => { running.delete(timer); action(...given); }, ms, ...rest); running.add(timer); return timer; };
+  globalThis.clearTimeout = timer => { running.delete(timer); cancel(timer); };
+  return { running, wait: ms => new Promise(done => once(done, ms)), restore: () => Object.assign(globalThis, { setInterval: start, clearInterval: stop, setTimeout: once, clearTimeout: cancel }) };
+}
+async function withTimers(action) { const timers = watchTimers(); try { return await action(timers); } finally { timers.restore(); } }
+/** The duty panel with the teaching server behind it. */
+async function panel(solution, inputs = {}) {
+  const http = await server(), view = await render(solution.DutyPanel, { inputs: { step: 15, ...inputs }, providers: http.providers });
+  await view.stable();
+  return Object.assign(view, { http, left: async () => { await view.stable(); return view.text('.left'); } });
+}
+
+/** A page component with the teaching server behind it. By default the check answers every request itself. */
+async function page(Component, options = { hold: true }, inputs = {}) {
+  const http = await server(options), view = await render(Component, { inputs, providers: http.providers });
+  return Object.assign(view, {
+    http,
+    /** Which of the listed elements are on the page now. */
+    shown: async (...selectors) => { await view.stable(); return selectors.filter(selector => view.all(selector).length); },
+    async answer(given) { http.last().answer(given); await view.stable(); },
+    async fail(status, message) { http.last().fail(status, message); await view.stable(); },
+  });
+}
+/** Types a script of texts in virtual time and records requests and states: { asked: ['ab at 300'], seen: ['300 loading'] }. */
+async function typing(solution, script, answers = {}) {
+  const { TestScheduler } = await import('rxjs/testing'), { Observable, timer, throwError, switchMap, of } = await import('rxjs');
+  const asked = [], cancelled = [], seen = [], scheduler = new TestScheduler(() => {});
+  scheduler.run(({ flush }) => {
+    const text$ = new Observable(observer => { const parts = script.map(([at, text]) => timer(at).subscribe(() => observer.next(text))); return () => parts.forEach(part => part.unsubscribe()); });
+    const find = q => new Observable(observer => {
+      asked.push(`${q} на ${scheduler.now()} мс`); let done = false;
+      const { after = 50, fail = false } = answers[q] ?? {};
+      const work = timer(after).pipe(switchMap(() => fail ? throwError(() => new Error('сбой')) : of({ items: [{ id: q, title: q }], total: 1, page: 0, size: 10 }))).subscribe({ next: value => observer.next(value), error: error => { done = true; observer.error(error); }, complete: () => { done = true; observer.complete(); } });
+      return () => { if (!done) cancelled.push(q); work.unsubscribe(); };
+    });
+    const subscription = solution.searchStates(text$, find).subscribe({ next: state => seen.push(state.kind === 'ready' ? `ready ${state.value.items[0].id}` : state.kind), error: error => seen.push(`поток упал: ${error.message}`) });
+    timer(5000).subscribe(() => subscription.unsubscribe());
+    flush();
+  });
+  return { asked, cancelled, seen };
+}
+const states = http => http.requests.map(({ state }) => state);
+
+export const week09 = {
+  'w9-01-ex1': component({
+    list: async solution => {
+      need(solution, 'IssueApi', 'explain');
+      const { http, api } = await client(solution.IssueApi); members(api, 'list', 'get', 'create', 'changeStatus');
+      const ask = async (query, expected, message) => {
+        const { value, error } = await outcome(api.list(query));
+        ok(!error, `list(${JSON.stringify(query)}) закончился ошибкой: ${text(error)}`);
+        same([http.last().path, http.last().query], ['/api/issues', expected], message);
+        return value;
+      };
+      const first = await ask({ page: 0 }, { page: '0', size: '10' }, 'list({ page: 0 }) просит первую страницу по 10 заявок. Незаданные фильтры в адрес не попадают.');
+      same([first?.items?.length, first?.total], [10, 32], 'Метод возвращает тело ответа целиком: { items, total, page, size }.');
+      await ask({ page: 2, status: 'DONE', priority: 'LOW', q: 'справке' }, { page: '2', size: '10', status: 'DONE', priority: 'LOW', q: 'справке' }, 'Заданные фильтры уходят параметрами запроса.');
+      await ask({ page: 0, status: null, priority: null, q: '   ' }, { page: '0', size: '10' }, 'null и текст из одних пробелов — это «не задано».');
+      await ask({ page: 0, q: ' 100% & ё ' }, { page: '0', size: '10', q: '100% & ё' }, 'Крайние пробелы не отправляются, остальные знаки доходят без искажений. Кодирование — работа HttpClient.');
+    },
+    one: async solution => {
+      const { http, api } = await client(solution.IssueApi);
+      const { value } = await outcome(api.get('ISS-004'));
+      same([http.last().method, http.last().url, value?.title], ['GET', '/api/issues/ISS-004', 'Долго открывается годовой отчёт'], 'get(id) читает одну заявку.');
+      await outcome(api.get('a/b c?'));
+      same(http.last().request.url, '/api/issues/a%2Fb%20c%3F', 'Косая черта и вопросительный знак в номере не должны менять адрес: encodeURIComponent(id).');
+    },
+    write: async solution => {
+      const { http, api } = await client(solution.IssueApi), draft = { title: 'Починить звонок', description: '', priority: 'LOW' };
+      const created = await outcome(api.create(draft));
+      same([http.last().method, http.last().url, http.last().body, created.value?.id], ['POST', '/api/issues', draft, 'ISS-033'], 'create отправляет заявку методом POST и возвращает созданную сервером.');
+      const changed = await outcome(api.changeStatus('ISS-033', 'DONE'));
+      same([http.last().method, http.last().url, http.last().body, changed.value?.status], ['PATCH', '/api/issues/ISS-033', { status: 'DONE' }, 'DONE'], 'changeStatus отправляет методом PATCH только статус.');
+    },
+    lazy: async solution => {
+      const { http, api } = await client(solution.IssueApi);
+      const requests = [api.list({ page: 0 }), api.get('ISS-001'), api.create({ title: 'Черновик', description: '', priority: 'LOW' }), api.changeStatus('ISS-001', 'DONE')];
+      same(http.log(), [], 'Методы только описывают запрос. Если он уже ушёл, внутри сервиса есть subscribe.');
+      for (const request$ of requests) { ok(typeof request$?.subscribe === 'function', 'Каждый метод возвращает Observable, полученный от HttpClient.'); await outcome(request$); }
+      same(http.requests.length, 4, 'Одна подписка — один запрос.');
+    },
+    explain: async solution => {
+      const { HttpErrorResponse } = await import('@angular/common/http'), { http, api } = await client(solution.IssueApi, { hold: true });
+      const failed = async answer => { const result = outcome(api.get('ISS-001')); answer(http.last()); return solution.explain((await result).error); };
+      same(await failed(request => request.offline()), 'Нет связи с сервером.', 'Статус 0: ответа не было.');
+      same(await failed(request => request.fail(404, 'Заявка не найдена.')), 'Заявка не найдена.', 'Сервер объяснил причину в поле message.');
+      same(await failed(request => request.answer({ status: 502, body: null })), 'Сервер ответил ошибкой 502.', 'Тела может не быть.');
+      same([new HttpErrorResponse({ status: 500, error: '<html>' }), new HttpErrorResponse({ status: 500, error: { message: 5 } })].map(solution.explain), Array(2).fill('Сервер ответил ошибкой 500.'), 'message берут, только если это строка: в теле может оказаться что угодно.');
+      same([new Error('x'), 'текст', undefined].map(solution.explain), Array(3).fill('Непредвиденная ошибка. Обновите страницу.'), 'Не всякая ошибка пришла от HttpClient.');
+    },
+  }, 'issue-api.ts', ['issue-api.ts', 'explain.ts']),
+  'w9-02-ex1': component({
+    countdown: async solution => {
+      need(solution, 'countdown', 'DutyPanel');
+      const { value, seen } = await new Promise((done, fail) => { const seen = []; solution.countdown(3, 5).subscribe({ next: left => seen.push(left), error: fail, complete: () => done({ value: 'complete', seen }) }); setTimeout(() => done({ value: 'не завершился', seen }), 300); });
+      same([seen, value], [[3, 2, 1, 0], 'complete'], 'countdown(3) отдаёт 3, 2, 1, 0 и завершается.');
+      const first = []; solution.countdown(2, 5).subscribe(left => first.push(left)).unsubscribe();
+      same(first, [2], 'Первое число приходит сразу при подписке, а не через шаг.');
+      const last = []; solution.countdown(0, 5).subscribe({ next: left => last.push(left), complete: () => last.push('complete') });
+      await tick(20); same(last, [0, 'complete'], 'countdown(0) отдаёт 0 и сразу завершается.');
+    },
+    cold: solution => withTimers(async ({ running, wait }) => {
+      const left$ = solution.countdown(5, 10); await wait(30);
+      same(running.size, 0, 'Подписчиков нет, а таймер уже идёт. Создавайте его внутри функции, переданной new Observable.');
+      const first = [], second = [], a = left$.subscribe(left => first.push(left)); await wait(25);
+      const b = left$.subscribe(left => second.push(left));
+      same([first.length > 1, second], [true, [5]], 'Второй подписчик начинает с начала: у каждого свой отсчёт.');
+      a.unsubscribe(); b.unsubscribe();
+      same(running.size, 0, 'После отписки таймер продолжает работать. Функция внутри new Observable должна вернуть уборку: clearInterval.');
+      await Promise.race([new Promise(done => solution.countdown(1, 5).subscribe({ complete: done })), wait(200)]); await wait(5);
+      same(running.size, 0, 'После завершения таймеров не остаётся.');
+    }),
+    'one-request': async solution => {
+      const view = await panel(solution);
+      same([view.text('h2'), view.text('.open')], ['Дежурство: 15', 'Открытых заявок: 15'], 'Оба места показывают число открытых заявок.');
+      same(view.http.log(), ['GET /api/summary'], 'Каждый pipe async — отдельная подписка, а значит отдельный запрос. Подпишитесь один раз: toSignal.');
+    },
+    control: async solution => {
+      const view = await panel(solution, { from: 50 });
+      same([view.text('.left'), view.find('.stop').disabled], ['Отсчёт не запущен', true], 'Сначала отсчёт не запущен.');
+      await view.click('.start'); same(await view.left(), 'Осталось: 50', '«Начать» запускает отсчёт с from().');
+      await tick(60); ok(await view.left() !== 'Осталось: 50', 'Отсчёт идёт: число уменьшается с каждым шагом.');
+      await view.click('.start');
+      const seen = []; for (let step = 0; step < 6; step++) { seen.push(Number(/\d+/.exec(await view.left())?.[0])); await tick(12); }
+      ok(seen[0] >= 48 && seen.every((left, index) => !index || left <= seen[index - 1]), `Повторное «Начать» начинает заново. Числа скачут, если прежний отсчёт не остановлен: ${seen.join(', ')}`);
+      await view.click('.stop'); await tick(40);
+      same([await view.left(), view.find('.stop').disabled], ['Отсчёт не запущен', true], '«Остановить» прекращает отсчёт и возвращает начальный текст.');
+      view.destroy();
+      const short = await panel(solution, { from: 2, step: 5 }); await short.click('.start'); await tick(60);
+      same(await short.left(), 'Время вышло', 'В конце отсчёта время вышло.');
+    },
+    destroy: solution => withTimers(async ({ running, wait }) => {
+      const view = await panel(solution); await wait(10);
+      await view.click('.start'); await wait(30); const during = running.size;
+      view.destroy(); await wait(10);
+      same([during > 0, running.size], [true, 0], 'Компонента уже нет, а таймер идёт. Свяжите подписку с жизнью компонента: takeUntilDestroyed(this.destroyRef).');
+    }),
+  }, 'duty-panel.ts', ['countdown.ts', 'duty-panel.ts']),
+  'w9-03-ex1': component({
+    states: async solution => {
+      need(solution, 'toLoadState', 'IssuesPage');
+      const { Observable, of, throwError } = await import('rxjs'), { HttpErrorResponse } = await import('@angular/common/http');
+      const seen = async request$ => { const list = []; await Promise.race([new Promise(done => solution.toLoadState(request$).subscribe({ next: state => list.push(state), error: error => { list.push(`ошибка потока: ${error.message}`); done(); }, complete: done })), tick(200)]); return list; };
+      same(await seen(of(5)), [{ kind: 'loading' }, { kind: 'ready', value: 5 }], 'Успех: сначала loading, затем ready с ответом.');
+      same(await seen(throwError(() => new HttpErrorResponse({ status: 503, error: { message: 'Сервер перегружен.' } }))), [{ kind: 'loading' }, { kind: 'failed', message: 'Сервер перегружен.' }], 'Отказ: loading, затем failed с текстом из explain. Сам поток ошибкой не заканчивается.');
+      let running = 0;
+      const source$ = new Observable(() => { running += 1; return () => { running -= 1; }; }), state$ = solution.toLoadState(source$);
+      same(running, 0, 'toLoadState только описывает работу и сам не подписывается.');
+      const subscription = state$.subscribe(), during = running; subscription.unsubscribe();
+      same([during, running], [1, 0], 'Отписка от состояний отписывает и от запроса.');
+    },
+    waiting: async solution => {
+      const view = await page(solution.IssuesPage), all = ['.loading', '.failed', '.empty', '.issue'];
+      same([view.http.log(), await view.shown(...all)], [['GET /api/issues?page=0&size=10'], ['.loading']], 'Ответа ещё нет: на странице только .loading. «Заявок нет» — это утверждение, а мы пока не знаем.');
+      await view.answer();
+      same([await view.shown(...all), view.all('.issue').length, view.texts('.issue')[0]], [['.issue'], 10, 'Зависает страница со ста заявками'], 'После ответа остаются только строки.');
+      await view.click('.refresh'); await view.answer({ status: 200, body: { items: [], total: 0, page: 0, size: 10 } });
+      same(await view.shown(...all), ['.empty'], 'Успешный ответ без заявок — это .empty.');
+    },
+    failure: async solution => {
+      const view = await page(solution.IssuesPage);
+      for (const status of [500, 503, 502]) {
+        await view.fail(status, `Причина ${status}`);
+        same([await view.shown('.loading', '.failed', '.empty', '.issue'), view.text('.failed')], [['.failed'], `Причина ${status}`], 'Отказ виден человеку, ожидание закончено.');
+        await view.click('.retry');
+        same([view.http.waiting().length, await view.shown('.loading', '.failed')], [1, ['.loading']], 'После отказа повтор снова загружает. Если кнопка больше не работает, ошибка завершила весь поток: catchError должен стоять внутри switchMap.');
+      }
+      await view.answer();
+      same(view.all('.issue').length, 10, 'Удачный повтор показывает заявки.');
+    },
+    refresh: async solution => {
+      const view = await page(solution.IssuesPage);
+      await view.click('.refresh'); await view.click('.refresh');
+      same(states(view.http), ['cancelled', 'cancelled', 'pending'], 'Новая загрузка отменяет прежнюю, и ждём только последнюю.');
+      await view.answer({ status: 200, body: { items: [{ id: '1', title: 'Свежая' }], total: 1, page: 0, size: 10 } });
+      same(view.texts('.issue'), ['Свежая'], 'На странице ответ последнего запроса.');
+    },
+    destroy: async solution => {
+      const view = await page(solution.IssuesPage); view.destroy();
+      same(states(view.http), ['cancelled'], 'Страницу закрыли до ответа: запрос отменяется вместе с ней.');
+    },
+  }, 'issues-page.ts', ['load-state.ts', 'issues-page.ts']),
+  'w9-04-ex1': component({
+    pause: async solution => {
+      need(solution, 'searchStates', 'SearchPage');
+      const quick = await typing(solution, [[0, 'п'], [100, 'пи'], [200, 'пись'], [250, 'письмо']]);
+      same(quick, { asked: ['письмо на 550 мс'], cancelled: [], seen: ['loading', 'ready письмо'] }, 'Человек набрал слово без остановки: уходит один запрос, через 300 мс после последней буквы.');
+      const slow = await typing(solution, [[0, 'пи'], [1000, 'письмо']]);
+      same(slow.asked, ['пи на 300 мс', 'письмо на 1300 мс'], 'После паузы новый текст ищется снова.');
+    },
+    same: async solution => {
+      const { asked } = await typing(solution, [[0, 'отчёт'], [1000, 'отчёт '], [2000, ' отчёт'], [3000, 'отчёта'], [3050, 'отчёт']]);
+      same(asked, ['отчёт на 300 мс'], 'Крайние пробелы и возврат к прежнему тексту ничего не меняют, поэтому запрос один.');
+    },
+    short: async solution => {
+      const { asked, cancelled, seen } = await typing(solution, [[0, 'о'], [1000, 'отчёт'], [1320, '']], { отчёт: { after: 600 } });
+      same([asked, cancelled, seen], [['отчёт на 1300 мс'], ['отчёт'], ['idle', 'loading', 'idle']], 'Текст стёрли, пока шёл запрос: он отменяется, на странице снова подсказка. filter здесь не подходит: он промолчит, и прежний результат останется.');
+    },
+    last: async solution => {
+      const { cancelled, seen } = await typing(solution, [[0, 'письмо'], [400, 'отчёт']], { письмо: { after: 1000 }, отчёт: { after: 100 } });
+      same([cancelled, seen], [['письмо'], ['loading', 'loading', 'ready отчёт']], 'Медленный ответ на прежний текст не должен появиться: switchMap от него отписывается.');
+    },
+    failure: async solution => {
+      const { seen } = await typing(solution, [[0, 'сбой'], [1000, 'отчёт']], { сбой: { fail: true } });
+      same(seen, ['loading', 'failed', 'loading', 'ready отчёт'], 'Отказ одного запроса не заканчивает поиск.');
+    },
+    page: async solution => {
+      const view = await page(solution.SearchPage), all = ['.hint', '.loading', '.failed', '.total'];
+      same([await view.shown(...all), view.http.log()], [['.hint'], []], 'Сначала искать нечего.');
+      for (const text of ['ф', 'фо', 'форм ']) await view.type('[name=q]', text);
+      await tick(200); same(view.http.log(), [], 'Пауза ещё не прошла.');
+      await tick(160); same([view.http.log(), await view.shown(...all)], [['GET /api/issues?page=0&size=10&q=форм'], ['.loading']], 'Через 300 мс уходит один запрос.');
+      await view.answer();
+      same([await view.shown(...all), view.text('.total'), view.texts('.issue')], [['.total'], 'Найдено: 2', ['Сократить форму новой заявки', 'Проверить форму входа с телефона']], 'Ответ показан.');
+      await view.type('[name=q]', 'отчёт'); await tick(340); view.destroy();
+      same(states(view.http), ['answered', 'cancelled'], 'Уход со страницы отменяет запрос.');
+    },
+  }, 'search-page.ts', ['search.ts', 'search-page.ts']),
+};

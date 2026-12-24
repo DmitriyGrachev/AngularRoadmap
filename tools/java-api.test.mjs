@@ -1,28 +1,64 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startJavaApi, verifyJar } from './java-api.mjs';
+import { createModel, startingIssues } from './lesson-targets/server.mjs';
 
-test('Java fixture serves filtering, pages, writes, validation and deterministic failures', { timeout: 30000 }, async () => {
-  const api = await startJavaApi({ port: 8081, quiet: true });
-  const request = async (path = '', options) => { const response = await fetch(`${api.url}/api/issues${path}`, options); return { status: response.status, body: await response.json() }; };
-  const json = body => ({ headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+/** Sends the same request to Java and to the model that the automated checks use. */
+async function both(api, model, state, method, address, { body, file, csrf = true } = {}) {
+  const url = new URL(address, api.url), headers = {};
+  if (state.java.session) headers.Cookie = `SESSION=${state.java.session}`;
+  if (state.java.csrf && csrf) headers['X-XSRF-TOKEN'] = state.java.csrf;
+  let payload;
+  if (file) { payload = new FormData(); payload.set('file', file); } else if (body !== undefined) { payload = JSON.stringify(body); headers['Content-Type'] = 'application/json'; }
+  const response = await fetch(url, { method, headers, body: payload }), text = await response.text();
+  for (const cookie of response.headers.getSetCookie()) { const [, name, value] = /^([\w-]+)=([^;]*)/.exec(cookie); state.java[name === 'SESSION' ? 'session' : 'csrf'] = value || null; }
+  const answer = model.respond({ method, path: url.pathname, query: Object.fromEntries(url.searchParams), headers: csrf ? { 'x-xsrf-token': state.model.csrf } : {}, body, file, session: state.model.session });
+  if ('session' in answer) Object.assign(state.model, { session: answer.session, csrf: answer.csrf });
+  const json = response.headers.get('content-type')?.startsWith('application/json');
+  return {
+    java: { status: response.status, body: text === '' ? undefined : json ? JSON.parse(text) : text, disposition: response.headers.get('content-disposition') ?? undefined },
+    model: { status: answer.status, body: json ? answer.body : typeof answer.body?.text === 'function' ? await answer.body.text() : answer.body?.replace(/^\uFEFF/, ''), disposition: answer.headers?.['content-disposition'] },
+  };
+}
+const withoutTime = value => JSON.parse(JSON.stringify(value ?? null, (key, item) => key === 'createdAt' && !/^2026-(09|10)/.test(item) ? 'now' : item));
+
+test('the Java API and the model behind the automated checks give the same answers', { timeout: 60000 }, async () => {
+  const api = await startJavaApi({ port: 8081, quiet: true }), model = createModel(), state = { java: {}, model: {} };
+  const text = 'x'.repeat(2001), file = new File(['привет, файл'], 'отчёт за год.txt', { type: 'text/plain' });
+  const steps = [
+    ['GET', '/api/issues'], ['GET', '/api/issues?page=1&size=10'], ['GET', '/api/issues?size=100&sort=title'], ['GET', '/api/issues?size=100&sort=priority'], ['GET', '/api/issues?status=OPEN&priority=HIGH'],
+    ['GET', `/api/issues?q=${encodeURIComponent(' ФОРМ ')}`], ['GET', '/api/issues?q=iss-007'], ['GET', '/api/issues?q=zz-no-match'], ['GET', '/api/issues?page=99'],
+    ...['page=-1', 'size=0', 'size=101', 'status=UNKNOWN', 'priority=WRONG', 'page=word', 'sort=random', 'scenario=error', 'scenario=empty', 'scenario=unauthorized', 'scenario=forbidden'].map(query => ['GET', `/api/issues?${query}`]),
+    ['GET', '/api/issues/ISS-001'], ['GET', '/api/issues/missing'], ['GET', '/api/issues/a%2Fb%20c%3F+'], ['GET', '/api/nothing'], ['GET', '/api/issues/ISS-001/more'], ['PUT', '/api/issues/ISS-001'], ['DELETE', '/api/issues'], ['GET', '/api/summary'],
+    ['POST', '/api/issues', { body: { title: ' x ', description: '', priority: 'HIGH' } }], ['POST', '/api/issues', { body: { title: 'Правильное название', description: text, priority: 'HIGH' } }], ['POST', '/api/issues', { body: null }], ['POST', '/api/issues', { body: { title: 5, priority: 'NO', status: 'NO' } }],
+    ['POST', '/api/issues', { body: { title: 'не приходит письмо о смене пароля ', priority: 'LOW' } }], ['POST', '/api/issues?scenario=validation', { body: { title: 'Правильное название', priority: 'LOW' } }],
+    ['POST', '/api/issues', { body: { title: '  Новая заявка  ', description: 'Описание', priority: 'HIGH' } }], ['PATCH', '/api/issues/ISS-033', { body: { status: 'DONE', priority: 'LOW' } }], ['PATCH', '/api/issues/ISS-033', { body: { title: 'НОВАЯ заявка', description: 'Другое' } }],
+    ['PATCH', '/api/issues/ISS-033', { body: { title: 'Фильтр забывает выбор' } }], ['PATCH', '/api/issues/ISS-033', { body: {} }], ['PATCH', '/api/issues/missing', { body: { status: 'DONE' } }],
+    ['GET', `/api/titles?title=${encodeURIComponent('новая заявка')}`], ['GET', `/api/titles?title=${encodeURIComponent('новая заявка')}&except=ISS-033`], ['DELETE', '/api/issues/ISS-033'], ['GET', '/api/issues/ISS-033'], ['GET', '/api/summary'],
+    ['GET', '/api/session'], ['GET', '/api/files'], ['POST', '/api/session', { body: { login: 'olga', password: 'нет' } }], ['POST', '/api/session', { body: { login: 'ivan', password: 'ivan123' } }], ['GET', '/api/session'], ['GET', '/api/reports/issues.csv'],
+    ['POST', '/api/files', { file, csrf: false }], ['POST', '/api/files', { file }], ['POST', '/api/files', { file: new File([], 'пусто.txt', { type: 'text/plain' }) }], ['POST', '/api/files', { file: new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.bin') }],
+    ['GET', '/api/files'], ['GET', '/api/files/FILE-1'], ['GET', '/api/files/FILE-9'], ['DELETE', '/api/files/FILE-1', { csrf: false }], ['DELETE', '/api/files/FILE-1'], ['GET', '/api/files'],
+    ['DELETE', '/api/session'], ['GET', '/api/session'], ['POST', '/api/session', { body: { login: 'olga', password: 'olga123' } }], ['GET', '/api/reports/issues.csv?status=DONE'], ['GET', '/api/reports/other.csv'],
+  ];
   try {
-    const first = await request(); assert.equal(first.status, 200); assert.equal(first.body.items.length, 10); assert.equal(first.body.total, 32); assert.equal(first.body.page, 0);
-    const next = await request('?page=1&size=10'); assert.equal(next.body.items[0].id, 'ISS-011');
-    const filtered = await request('?status=OPEN&priority=HIGH'); assert.ok(filtered.body.items.length > 0); assert.ok(filtered.body.items.every(item => item.status === 'OPEN' && item.priority === 'HIGH'));
-    assert.equal((await request('?q=zz-no-match')).body.total, 0);
-    for (const query of ['?page=-1', '?size=0', '?status=UNKNOWN', '?priority=WRONG', '?page=word']) assert.equal((await request(query)).status, 400);
-    const invalid = await request('', { method: 'POST', ...json({ title: ' x ', description: '', priority: 'HIGH' }) }); assert.equal(invalid.status, 400); assert.ok(invalid.body.fieldErrors.title.length);
-    assert.equal((await request('', { method: 'POST', ...json({ title: 'Valid title', description: 'x'.repeat(2001), priority: 'HIGH' }) })).status, 400);
-    assert.equal((await request('', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: 'null' })).status, 400);
-    const created = await request('', { method: 'POST', ...json({ title: '  Новая заявка  ', description: 'Описание', priority: 'HIGH' }) }); assert.equal(created.status, 201); assert.equal(created.body.title, 'Новая заявка'); assert.equal(created.body.status, 'OPEN'); assert.ok(created.body.createdAt.endsWith('Z'));
-    const changed = await request(`/${created.body.id}`, { method: 'PATCH', ...json({ title: 'Обновлённая заявка', status: 'DONE', priority: 'LOW' }) }); assert.equal(changed.status, 200); assert.equal(changed.body.status, 'DONE');
-    assert.equal((await request(`/${created.body.id}`)).body.title, 'Обновлённая заявка');
-    assert.equal((await request('/missing')).status, 404);
-    assert.equal((await request('?scenario=error')).status, 500);
-    assert.equal((await request('?scenario=empty')).body.total, 0);
-    assert.equal((await request('?scenario=validation', { method: 'POST', ...json({ title: 'Valid title', description: '', priority: 'MEDIUM' }) })).status, 400);
+    for (const [method, address, options] of steps) {
+      const answers = await both(api, model, state, method, address, options);
+      assert.deepEqual(withoutTime(answers.model), withoutTime(answers.java), `${method} ${address} ${options?.body === undefined ? '' : JSON.stringify(options.body).slice(0, 80)}`);
+    }
+    const panel = path => fetch(`${api.url}${path}`, { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: path === '/mode' ? 'mode=flaky' : '' });
+    await panel('/mode');
+    assert.deepEqual([(await fetch(`${api.url}/api/summary`)).status, (await fetch(`${api.url}/api/summary`)).status], [200, 503]);
+    await panel('/reset');
+    assert.equal((await (await fetch(`${api.url}/api/issues`)).json()).total, startingIssues().length);
+    assert.match(await (await fetch(api.url)).text(), /Пульт учебного сервера/);
   } finally { await api.stop(); }
+});
+
+test('the local data of week 8 are the first issues of the server', async context => {
+  // In week 9 the learner deletes this file.
+  const { ISSUES } = await import('../practice/issue-tracker/src/app/issues-data.ts').catch(() => ({}));
+  if (!ISSUES) return context.skip();
+  assert.deepEqual(startingIssues().slice(0, ISSUES.length), ISSUES);
 });
 
 test('downloaded dependency integrity rejects altered bytes', () => {

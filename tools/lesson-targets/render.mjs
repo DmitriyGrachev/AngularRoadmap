@@ -115,3 +115,11 @@ export function members(object, ...names) {
   for (const name of names) if (typeof object[name] !== 'function') throw new Error(`В классе ${object.constructor.name} нет ${name}. Имена перечислены в README.`);
   return object;
 }
+
+/** A fresh application: services provided in root are created anew. */
+export async function service(token, ...providers) {
+  const { TestBed } = await testing();
+  TestBed.resetTestingModule();
+  TestBed.configureTestingModule({ providers });
+  return TestBed.inject(token);
+}

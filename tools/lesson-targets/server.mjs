@@ -1,0 +1,192 @@
+// The teaching server in memory. createModel() keeps the contract of practice/issue-api/IssueApi.java (tools/java-api.test.mjs compares
+// them), server() puts it behind HttpClient and lets a check decide when each answer arrives.
+import { readFileSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { join, resolve } from 'node:path';
+
+const root = resolve(import.meta.dirname, '../..');
+const STATUSES = ['OPEN', 'IN_PROGRESS', 'DONE'], PRIORITIES = ['LOW', 'MEDIUM', 'HIGH'], MAX_FILE = 5 * 1024 * 1024;
+const ACCOUNTS = { olga: { password: 'olga123', user: { login: 'olga', name: 'Ольга Климова', role: 'ADMIN' } }, ivan: { password: 'ivan123', user: { login: 'ivan', name: 'Иван Серов', role: 'USER' } } };
+export const startingIssues = () => JSON.parse(readFileSync(join(root, 'practice/issue-api/issues.json'), 'utf8'));
+
+class Refusal extends Error { constructor(status, message, fieldErrors = {}) { super(message); Object.assign(this, { status, fieldErrors }); } }
+const invalid = () => new Refusal(400, 'Неверный JSON или параметры запроса.');
+const notAllowed = () => new Refusal(405, 'Метод не поддерживается.');
+
+/** `session` is what the browser would keep in its HttpOnly cookie, `csrf` is readable. `file` is the uploaded File. */
+export function createModel(issues = startingIssues()) {
+  let lastIssue = issues.length, lastFile = 0;
+  const sessions = new Map(), files = new Map();
+  const model = { issues, files, sessions, expire: () => sessions.clear(), open(login = 'olga') { const key = randomUUID(); sessions.set(key, { user: ACCOUNTS[login].user, csrf: randomUUID() }); return { session: key, csrf: sessions.get(key).csrf }; } };
+
+  const signedIn = request => sessions.get(request.session) ?? (() => { throw new Refusal(401, 'Войдите, чтобы продолжить.'); })();
+  const protectedWrite = request => { const session = signedIn(request); if (session.csrf !== request.headers?.['x-xsrf-token']) throw new Refusal(403, 'Нет верного заголовка X-XSRF-TOKEN.'); return session; };
+  const taken = (title, except) => issues.some(issue => issue.id !== except && issue.title.toLowerCase() === title.trim().toLowerCase());
+
+  function select(query) {
+    const { status = '', priority = '', q = '', sort = 'new' } = query, text = q.trim().toLowerCase();
+    const newest = (a, b) => b.createdAt.localeCompare(a.createdAt);
+    const orders = { new: newest, title: (a, b) => a.title.localeCompare(b.title, 'ru') || newest(a, b), priority: (a, b) => PRIORITIES.indexOf(b.priority) - PRIORITIES.indexOf(a.priority) || newest(a, b) };
+    if ((status && !STATUSES.includes(status)) || (priority && !PRIORITIES.includes(priority)) || !Object.hasOwn(orders, sort)) throw invalid();
+    return issues.filter(issue => (!status || issue.status === status) && (!priority || issue.priority === priority) && `${issue.id} ${issue.title}`.toLowerCase().includes(text)).sort(orders[sort]);
+  }
+  function save(request, old) {
+    const { body } = request;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw invalid();
+    const errors = {}, given = key => { if (!Object.hasOwn(body, key)) return undefined; if (typeof body[key] === 'string') return body[key]; errors[key] = ['Ожидается строка.']; return undefined; };
+    if (request.query.scenario === 'validation') errors.title = ['Название уже используется в демонстрационном сценарии.'];
+    const title = given('title')?.trim(), description = given('description'), status = given('status'), priority = given('priority');
+    if (!old || 'title' in body) {
+      if (title === undefined || title.length < 3 || title.length > 120) errors.title ??= ['От 3 до 120 символов без пробелов по краям.'];
+      else if (taken(title, old?.id)) errors.title ??= ['Заявка с таким названием уже есть.'];
+    }
+    if (description?.length > 2000) errors.description = ['Не более 2000 символов.'];
+    if ((!old || 'priority' in body) && !PRIORITIES.includes(priority)) errors.priority ??= ['Выберите LOW, MEDIUM или HIGH.'];
+    if ('status' in body && !STATUSES.includes(status)) errors.status ??= ['Выберите OPEN, IN_PROGRESS или DONE.'];
+    if (Object.keys(errors).length) throw new Refusal(400, 'Проверьте поля.', errors);
+    const saved = old
+      ? { ...old, title: title ?? old.title, description: description ?? old.description, status: status ?? old.status, priority: priority ?? old.priority }
+      : { id: `ISS-${String(++lastIssue).padStart(3, '0')}`, title, description: description ?? '', status: 'OPEN', priority, createdAt: new Date().toISOString() };
+    if (old) issues[issues.indexOf(old)] = saved; else issues.push(saved);
+    return { status: old ? 200 : 201, body: saved };
+  }
+  const described = ({ content, ...file }) => file;
+  const download = (name, type, content) => ({ status: 200, body: content, type, headers: { 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}` } });
+
+  const areas = {
+    issues(request, id) {
+      const { method, query } = request;
+      if (!id) {
+        if (method === 'POST') return save(request);
+        if (method !== 'GET') throw notAllowed();
+        const page = Number(query.page ?? 0), size = Number(query.size ?? 10);
+        if (!Number.isInteger(page) || !Number.isInteger(size) || page < 0 || size < 1 || size > 100) throw invalid();
+        const found = query.scenario === 'empty' ? [] : select(query);
+        return { status: 200, body: { items: found.slice(page * size, (page + 1) * size), total: found.length, page, size } };
+      }
+      const issue = issues.find(item => item.id === id);
+      if (!issue) throw new Refusal(404, 'Заявка не найдена.');
+      if (method === 'GET') return { status: 200, body: issue };
+      if (method === 'PATCH') return save(request, issue);
+      if (method === 'DELETE') { issues.splice(issues.indexOf(issue), 1); return { status: 204 }; }
+      throw notAllowed();
+    },
+    titles({ method, query }) { if (method !== 'GET') throw notAllowed(); return { status: 200, body: { taken: taken(query.title ?? '', query.except) } }; },
+    summary({ method }) { if (method !== 'GET') throw notAllowed(); return { status: 200, body: Object.fromEntries(STATUSES.map(status => [status, issues.filter(issue => issue.status === status).length])) }; },
+    session(request) {
+      if (request.method === 'GET') return { status: 200, body: signedIn(request).user };
+      if (request.method === 'POST') {
+        const account = Object.hasOwn(ACCOUNTS, request.body?.login ?? '') ? ACCOUNTS[request.body.login] : undefined;
+        if (!account || account.password !== request.body.password) throw new Refusal(401, 'Неверный логин или пароль.');
+        return { status: 200, body: account.user, ...model.open(request.body.login) };
+      }
+      if (request.method === 'DELETE') { protectedWrite(request); sessions.delete(request.session); return { status: 204, session: null, csrf: null }; }
+      throw notAllowed();
+    },
+    files(request, id) {
+      const { method } = request;
+      if (!id) {
+        if (method === 'GET') { signedIn(request); return { status: 200, body: [...files.values()].map(described) }; }
+        if (method !== 'POST') throw notAllowed();
+        protectedWrite(request);
+        const { file } = request;
+        if (!file) throw new Refusal(400, 'Проверьте поля.', { file: ['Выберите файл.'] });
+        if (!file.size) throw new Refusal(400, 'Проверьте поля.', { file: ['Файл пустой.'] });
+        if (file.size > MAX_FILE) throw new Refusal(413, 'Файл больше 5 МБ.');
+        const saved = { id: `FILE-${++lastFile}`, name: file.name, type: file.type || 'application/octet-stream', size: file.size, createdAt: new Date().toISOString(), content: file };
+        files.set(saved.id, saved); return { status: 201, body: described(saved) };
+      }
+      if (method === 'DELETE') protectedWrite(request); else signedIn(request);
+      const saved = files.get(id);
+      if (!saved) throw new Refusal(404, 'Файл не найден.');
+      if (method === 'GET') return download(saved.name, saved.type, saved.content);
+      if (method === 'DELETE') { files.delete(id); return { status: 204 }; }
+      throw notAllowed();
+    },
+    reports(request, name) {
+      if (name !== 'issues.csv') throw new Refusal(404, 'Такого отчёта нет.');
+      if (request.method !== 'GET') throw notAllowed();
+      if (signedIn(request).user.role !== 'ADMIN') throw new Refusal(403, 'Отчёт доступен только администратору.');
+      const rows = select(request.query).map(issue => [issue.id, `"${issue.title.replaceAll('"', '""')}"`, issue.status, issue.priority, issue.createdAt].join(';'));
+      return download('Заявки.csv', 'text/csv; charset=utf-8', `\uFEFFНомер;Название;Статус;Приоритет;Создана\r\n${rows.join('\r\n')}\r\n`);
+    },
+  };
+
+  /** One request: { method, path, query, headers, body, session, file } → { status, body, type?, headers?, session?, csrf? }. */
+  model.respond = request => {
+    try {
+      const { scenario } = request.query;
+      if (scenario === 'error') throw new Refusal(500, 'Демонстрационная ошибка сервера.');
+      if (scenario === 'unauthorized') throw new Refusal(401, 'Войдите, чтобы продолжить.');
+      if (scenario === 'forbidden') throw new Refusal(403, 'Недостаточно прав.');
+      const [area, id, ...rest] = request.path.replace(/^\/api\//, '').split('/');
+      if (!request.path.startsWith('/api/') || !Object.hasOwn(areas, area) || rest.length) throw new Refusal(404, 'Такого адреса в API нет.');
+      return areas[area](request, id && decodeURIComponent(id));
+    } catch (error) {
+      if (!(error instanceof Refusal)) throw error;
+      return { status: error.status, body: { message: error.message, fieldErrors: error.fieldErrors } };
+    }
+  };
+  return model;
+}
+
+/**
+ * HttpClient with this server behind it. Interceptors of the application work as usual.
+ * By default an answer arrives after `delay` ms; with `hold: true` the check answers itself: request.answer(), request.fail(500), request.offline().
+ */
+export async function server({ hold = false, delay = 0, issues, login, log } = {}) {
+  const [http, { Observable }] = await Promise.all([import('@angular/common/http'), import('rxjs')]);
+  const model = createModel(issues), requests = [];
+  let session = null;
+  const keep = given => {
+    if (!('session' in given)) return;
+    session = given.session;
+    document.cookie = given.csrf ? `XSRF-TOKEN=${given.csrf}; path=/` : 'XSRF-TOKEN=; path=/; max-age=0';
+  };
+  keep(login ? model.open(login) : { session: null, csrf: null });
+
+  const backend = {
+    handle: request => new Observable(observer => {
+      const url = new URL(request.urlWithParams, 'http://localhost');
+      const entry = {
+        method: request.method, path: decodeURIComponent(url.pathname), url: decodeURIComponent(request.urlWithParams), query: Object.fromEntries(url.searchParams), request,
+        headers: Object.fromEntries(request.headers.keys().map(name => [name.toLowerCase(), request.headers.get(name)])), state: 'pending',
+        // A JSON body crosses the network as text: undefined disappears and a class becomes a plain object.
+        body: request.body instanceof FormData || request.body == null ? request.body : JSON.parse(JSON.stringify(request.body)),
+        file: request.body instanceof FormData ? request.body.get('file') : undefined,
+      };
+      requests.push(entry); log?.(`→ ${entry.method} ${entry.url}`);
+      const finish = (state, status) => { if (entry.state !== 'pending') return false; entry.state = state; log?.(state === 'cancelled' ? `× ${entry.url}` : `← ${status} ${entry.url}`); return true; };
+      const failure = (status, error) => new http.HttpErrorResponse({ status, statusText: status ? 'Error' : 'Unknown Error', url: request.urlWithParams, error });
+      /** Progress of an upload, if the application asked for it. */
+      entry.progress = loaded => { if (request.reportProgress) observer.next({ type: http.HttpEventType.UploadProgress, loaded, total: entry.file?.size }); };
+      entry.answer = (given = model.respond({ ...entry, path: url.pathname, session })) => {
+        if (!finish('answered', given.status)) return;
+        keep(given);
+        if (given.status >= 400) { observer.error(failure(given.status, given.body)); return; }
+        let body = given.body ?? null;
+        if (request.responseType === 'blob' && body !== null) body = body instanceof Blob ? body : new Blob([typeof body === 'string' ? body : JSON.stringify(body)], { type: given.type ?? 'application/json' });
+        if (request.responseType === 'text' && body !== null && typeof body !== 'string') body = JSON.stringify(body);
+        // Every answer is a new object, the way parsed JSON is.
+        if (request.responseType === 'json' && body !== null) body = structuredClone(body);
+        observer.next(new http.HttpResponse({ status: given.status, body, url: request.urlWithParams, headers: new http.HttpHeaders(given.headers ?? {}) })); observer.complete();
+      };
+      entry.fail = (status = 500, message = 'Ошибка сервера.', fieldErrors = {}) => entry.answer({ status, body: { message, fieldErrors } });
+      entry.offline = () => { if (finish('failed', 0)) observer.error(failure(0, new Event('error'))); };
+      if (request.reportProgress) observer.next({ type: http.HttpEventType.Sent });
+      const wait = entry.query.scenario === 'slow' ? 1500 : delay;
+      const timer = hold ? undefined : setTimeout(() => { if (entry.file) for (const part of [0.5, 1]) entry.progress(Math.round(entry.file.size * part)); entry.answer(); }, wait);
+      return () => { clearTimeout(timer); finish('cancelled'); };
+    }),
+  };
+  return {
+    model, requests, expire: model.expire,
+    get signedIn() { return session !== null && model.sessions.has(session); },
+    // Without the second line whenStable() would wait for an answer that the check itself is going to give.
+    providers: [{ provide: http.HttpBackend, useValue: backend }, { provide: http.ɵREQUESTS_CONTRIBUTE_TO_STABILITY, useValue: !hold }],
+    /** Urls of the requests, for messages and comparisons. */
+    log: () => requests.map(({ method, url }) => `${method} ${url}`),
+    last: () => requests.at(-1),
+    waiting: () => requests.filter(entry => entry.state === 'pending'),
+  };
+}

@@ -1,124 +1,403 @@
 import com.google.gson.*;
+import com.google.gson.reflect.TypeToken;
 import com.sun.net.httpserver.*;
-import java.io.IOException;
+import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.text.Collator;
 import java.time.Instant;
 import java.util.*;
-import java.util.concurrent.Executors;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.stream.Collectors;
 
-/** Local teaching fixture. State lasts for this process; restart restores the fixtures. */
+/**
+ * Учебный сервер курса: заявки, вход, файлы и отчёт. Только JDK и Gson.
+ * Данные живут в памяти до остановки. Договор описан в README.md, «пульт» — на http://127.0.0.1:8080.
+ */
 public class IssueApi {
     record Issue(String id, String title, String description, String status, String priority, String createdAt) {}
+    record User(String login, String name, String role) {}
+    record Session(User user, String csrf) {}
+    record StoredFile(String id, String name, String type, long size, String createdAt, byte[] bytes) {}
+    record Request(String method, String path, Map<String, String> query, Headers headers, HttpExchange exchange) {}
+    record Answer(int status, String type, byte[] body, Map<String, List<String>> headers) {}
+
+    /** Отказ с договорным телом: { message, fieldErrors }. */
+    static class ApiError extends RuntimeException {
+        final int status;
+        final Map<String, List<String>> fieldErrors;
+        ApiError(int status, String message, Map<String, List<String>> fieldErrors) { super(message); this.status = status; this.fieldErrors = fieldErrors; }
+        ApiError(int status, String message) { this(status, message, Map.of()); }
+    }
+
     static final Gson JSON = new Gson();
-    static final Map<String, Issue> STORE = Collections.synchronizedMap(new LinkedHashMap<>());
-    static final List<String> STATUSES = List.of("OPEN", "IN_PROGRESS", "DONE");
-    static final List<String> PRIORITIES = List.of("LOW", "MEDIUM", "HIGH");
-    static int sequence = 32;
+    static final PrintStream OUT = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
+    static final List<String> STATUSES = List.of("OPEN", "IN_PROGRESS", "DONE"), PRIORITIES = List.of("LOW", "MEDIUM", "HIGH");
+    static final int MAX_FILE = 5 * 1024 * 1024;
+    static final Map<String, String> PASSWORDS = Map.of("olga", "olga123", "ivan", "ivan123");
+    static final Map<String, User> USERS = Map.of("olga", new User("olga", "Ольга Климова", "ADMIN"), "ivan", new User("ivan", "Иван Серов", "USER"));
+    static final Map<String, String> MODES = new LinkedHashMap<>();
+    static {
+        MODES.put("normal", "Обычный режим");
+        MODES.put("slow", "Медленно: каждый ответ через 1,5 секунды");
+        MODES.put("random", "Случайная задержка до 2 секунд: ответы обгоняют друг друга");
+        MODES.put("flaky", "Каждый второй запрос получает 503");
+        MODES.put("error", "Каждый запрос получает 500");
+    }
+
+    static final Map<String, Issue> issues = new LinkedHashMap<>();
+    static final Map<String, StoredFile> files = new LinkedHashMap<>();
+    static final Map<String, Session> sessions = new ConcurrentHashMap<>();
+    static final AtomicInteger requests = new AtomicInteger();
+    static int lastIssue, lastFile;
+    static volatile String mode = "normal";
 
     public static void main(String[] args) throws IOException {
-        for (int index = 1; index <= 32; index++) {
-            String id = "ISS-%03d".formatted(index);
-            STORE.put(id, new Issue(id, List.of("Исправить поиск", "Проверить форму", "Подключить список", "Обновить карточку").get((index - 1) % 4) + " · " + index,
-                "Учебная заявка. Проверьте поведение интерфейса и объясните путь данных.", STATUSES.get((index - 1) % 3), PRIORITIES.get(((index - 1) / 3) % 3), "2026-10-01T09:00:00Z"));
-        }
+        reset();
         int port = Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
         HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
-        server.createContext("/api/issues", IssueApi::handle);
+        server.createContext("/", IssueApi::control);
+        server.createContext("/api/", IssueApi::handle);
         server.setExecutor(Executors.newVirtualThreadPerTaskExecutor());
         server.start();
-        System.out.println("API_READY http://127.0.0.1:" + port);
+        OUT.println("API_READY http://127.0.0.1:" + port + " — пульт сервера открывается в браузере по этому же адресу");
     }
+
+    static synchronized void reset() throws IOException {
+        issues.clear(); files.clear(); sessions.clear(); mode = "normal"; requests.set(0);
+        List<Issue> initial = JSON.fromJson(Files.readString(Path.of("practice/issue-api/issues.json")), new TypeToken<List<Issue>>() {}.getType());
+        for (Issue issue : initial) issues.put(issue.id(), issue);
+        lastIssue = initial.size(); lastFile = 0;
+    }
+
+    // ---------- Путь запроса ----------
 
     static void handle(HttpExchange exchange) throws IOException {
+        long started = System.nanoTime();
+        Answer answer;
         try {
-            Map<String, String> query = query(exchange.getRequestURI().getRawQuery());
-            String scenario = query.getOrDefault("scenario", "");
-            if (scenario.equals("slow")) Thread.sleep(1500);
-            if (scenario.equals("error")) { error(exchange, 500, "Демонстрационная ошибка сервера.", Map.of()); return; }
-            if (scenario.equals("unauthorized") || scenario.equals("forbidden")) { error(exchange, scenario.equals("unauthorized") ? 401 : 403, "Демонстрация HTTP-статуса; авторизация не реализована.", Map.of()); return; }
-            String path = exchange.getRequestURI().getPath(), method = exchange.getRequestMethod();
-            if (!path.equals("/api/issues") && !path.startsWith("/api/issues/")) { error(exchange, 404, "Маршрут не найден.", Map.of()); return; }
-            String id = path.equals("/api/issues") ? "" : path.substring("/api/issues/".length());
-            if (id.isEmpty() && method.equals("GET")) { list(exchange, query); return; }
-            if (!id.isEmpty() && method.equals("GET")) {
-                Issue issue = STORE.get(id);
-                if (issue == null) error(exchange, 404, "Заявка не найдена.", Map.of()); else send(exchange, 200, issue);
-                return;
-            }
-            if ((id.isEmpty() && method.equals("POST")) || (!id.isEmpty() && method.equals("PATCH"))) {
-                if (scenario.equals("validation")) { error(exchange, 400, "Проверьте поля.", Map.of("title", List.of("Название уже используется в демонстрационном сценарии."))); return; }
-                write(exchange, id); return;
-            }
-            error(exchange, 405, "Метод не поддерживается.", Map.of());
-        } catch (IllegalArgumentException | JsonParseException exception) {
-            error(exchange, 400, "Неверный JSON или параметры запроса.", Map.of());
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt(); error(exchange, 503, "Запрос прерван.", Map.of());
-        } catch (Exception exception) {
-            error(exchange, 500, "Ошибка учебного сервиса.", Map.of());
-        } finally { exchange.close(); }
+            Request request = new Request(exchange.getRequestMethod(), exchange.getRequestURI().getRawPath(), query(exchange.getRequestURI().getRawQuery()), exchange.getRequestHeaders(), exchange);
+            obstacles(request.query().getOrDefault("scenario", ""));
+            answer = route(request);
+        } catch (ApiError error) {
+            answer = json(error.status, body("message", error.getMessage(), "fieldErrors", error.fieldErrors));
+        } catch (IllegalArgumentException | JsonParseException error) {
+            answer = json(400, body("message", "Неверный JSON или параметры запроса.", "fieldErrors", Map.of()));
+        } catch (Exception error) {
+            answer = json(500, body("message", "Ошибка учебного сервера.", "fieldErrors", Map.of()));
+        }
+        send(exchange, answer);
+        OUT.printf("%s %s → %d, %d мс%n", exchange.getRequestMethod(), URLDecoder.decode(exchange.getRequestURI().toString(), StandardCharsets.UTF_8), answer.status(), (System.nanoTime() - started) / 1_000_000);
     }
 
-    static void list(HttpExchange exchange, Map<String, String> query) throws IOException {
+    /** Режим пульта действует на все запросы, ?scenario=… — на один. */
+    static void obstacles(String scenario) throws InterruptedException {
+        int number = requests.incrementAndGet();
+        if (mode.equals("slow") || scenario.equals("slow")) Thread.sleep(1500);
+        if (mode.equals("random")) Thread.sleep(ThreadLocalRandom.current().nextInt(2000));
+        if (mode.equals("error") || scenario.equals("error")) throw new ApiError(500, "Демонстрационная ошибка сервера.");
+        if (mode.equals("flaky") && number % 2 == 0) throw new ApiError(503, "Сервер перегружен. Попробуйте ещё раз.");
+        if (scenario.equals("unauthorized")) throw new ApiError(401, "Войдите, чтобы продолжить.");
+        if (scenario.equals("forbidden")) throw new ApiError(403, "Недостаточно прав.");
+    }
+
+    static Answer route(Request request) throws IOException {
+        String[] path = request.path().substring("/api/".length()).split("/");
+        if (path.length > 2) throw new ApiError(404, "Такого адреса в API нет.");
+        // Сначала делим, потом расшифровываем: %2F внутри номера — не граница адреса.
+        String id = path.length == 2 ? URLDecoder.decode(path[1].replace("+", "%2B"), StandardCharsets.UTF_8) : null;
+        return switch (path[0]) {
+            case "issues" -> id == null ? issuesCollection(request) : oneIssue(request, id);
+            case "titles" -> titleCheck(request);
+            case "summary" -> summary(request);
+            case "session" -> session(request);
+            case "files" -> id == null ? filesCollection(request) : oneFile(request, id);
+            case "reports" -> report(request, id);
+            default -> throw new ApiError(404, "Такого адреса в API нет.");
+        };
+    }
+
+    // ---------- Заявки ----------
+
+    static Answer issuesCollection(Request request) throws IOException {
+        return switch (request.method()) {
+            case "GET" -> list(request);
+            case "POST" -> save(request, null);
+            default -> throw notAllowed();
+        };
+    }
+
+    static synchronized Answer oneIssue(Request request, String id) throws IOException {
+        Issue issue = issues.get(id);
+        if (issue == null) throw new ApiError(404, "Заявка не найдена.");
+        return switch (request.method()) {
+            case "GET" -> json(200, issue);
+            case "PATCH" -> save(request, issue);
+            case "DELETE" -> { issues.remove(id); yield empty(204); }
+            default -> throw notAllowed();
+        };
+    }
+
+    static synchronized Answer list(Request request) {
+        Map<String, String> query = request.query();
         int page = Integer.parseInt(query.getOrDefault("page", "0")), size = Integer.parseInt(query.getOrDefault("size", "10"));
         if (page < 0 || size < 1 || size > 100) throw new IllegalArgumentException("page/size");
-        String status = query.getOrDefault("status", ""), priority = query.getOrDefault("priority", ""), search = query.getOrDefault("q", "").trim().toLowerCase(Locale.ROOT);
-        if ((!status.isEmpty() && !STATUSES.contains(status)) || (!priority.isEmpty() && !PRIORITIES.contains(priority))) throw new IllegalArgumentException("filter");
-        List<Issue> matches;
-        synchronized (STORE) {
-            matches = STORE.values().stream().filter(issue -> status.isEmpty() || issue.status().equals(status)).filter(issue -> priority.isEmpty() || issue.priority().equals(priority)).filter(issue -> (issue.title() + " " + issue.description()).toLowerCase(Locale.ROOT).contains(search)).toList();
-        }
-        if (query.getOrDefault("scenario", "").equals("empty")) matches = List.of();
-        int from = (int) Math.min((long) page * size, matches.size()), to = Math.min(from + size, matches.size());
-        send(exchange, 200, Map.of("items", matches.subList(from, to), "total", matches.size(), "page", page, "size", size));
+        List<Issue> found = query.getOrDefault("scenario", "").equals("empty") ? List.of() : select(query);
+        int from = (int) Math.min((long) page * size, found.size()), to = Math.min(from + size, found.size());
+        return json(200, body("items", found.subList(from, to), "total", found.size(), "page", page, "size", size));
     }
 
-    static void write(HttpExchange exchange, String id) throws IOException {
-        if (!id.isEmpty() && !STORE.containsKey(id)) { error(exchange, 404, "Заявка не найдена.", Map.of()); return; }
-        byte[] bytes = exchange.getRequestBody().readNBytes(16385);
-        if (bytes.length > 16384) { error(exchange, 413, "Слишком большой запрос.", Map.of()); return; }
+    static List<Issue> select(Map<String, String> query) {
+        String status = query.getOrDefault("status", ""), priority = query.getOrDefault("priority", ""), text = query.getOrDefault("q", "").trim().toLowerCase(Locale.ROOT);
+        if (!status.isEmpty() && !STATUSES.contains(status) || !priority.isEmpty() && !PRIORITIES.contains(priority)) throw new IllegalArgumentException("filter");
+        Comparator<Issue> newest = Comparator.comparing(Issue::createdAt).reversed();
+        Comparator<Issue> order = switch (query.getOrDefault("sort", "new")) {
+            case "new" -> newest;
+            case "title" -> Comparator.comparing(Issue::title, Collator.getInstance(Locale.of("ru"))).thenComparing(newest);
+            case "priority" -> Comparator.<Issue>comparingInt(issue -> -PRIORITIES.indexOf(issue.priority())).thenComparing(newest);
+            default -> throw new IllegalArgumentException("sort");
+        };
+        return issues.values().stream()
+            .filter(issue -> status.isEmpty() || issue.status().equals(status))
+            .filter(issue -> priority.isEmpty() || issue.priority().equals(priority))
+            .filter(issue -> (issue.id() + " " + issue.title()).toLowerCase(Locale.ROOT).contains(text))
+            .sorted(order).toList();
+    }
+
+    /** Создание (old == null) и частичное изменение проверяются одинаково: отсутствие поля в PATCH значит «оставить прежним». */
+    static synchronized Answer save(Request request, Issue old) throws IOException {
+        JsonObject body = object(request, 16_384);
+        Map<String, List<String>> errors = new LinkedHashMap<>();
+        if (request.query().getOrDefault("scenario", "").equals("validation")) errors.put("title", List.of("Название уже используется в демонстрационном сценарии."));
+        String title = text(body, "title", errors), description = text(body, "description", errors), status = text(body, "status", errors), priority = text(body, "priority", errors);
+        if (title != null) title = title.trim();
+        if (old == null || body.has("title")) {
+            if (title == null || title.length() < 3 || title.length() > 120) errors.putIfAbsent("title", List.of("От 3 до 120 символов без пробелов по краям."));
+            else if (taken(title, old)) errors.putIfAbsent("title", List.of("Заявка с таким названием уже есть."));
+        }
+        if (description != null && description.length() > 2000) errors.put("description", List.of("Не более 2000 символов."));
+        if ((old == null || body.has("priority")) && !PRIORITIES.contains(Objects.requireNonNullElse(priority, ""))) errors.putIfAbsent("priority", List.of("Выберите LOW, MEDIUM или HIGH."));
+        if (body.has("status") && !STATUSES.contains(Objects.requireNonNullElse(status, ""))) errors.putIfAbsent("status", List.of("Выберите OPEN, IN_PROGRESS или DONE."));
+        if (!errors.isEmpty()) throw new ApiError(400, "Проверьте поля.", errors);
+        Issue saved = old == null
+            ? new Issue("ISS-%03d".formatted(++lastIssue), title, Objects.requireNonNullElse(description, ""), "OPEN", priority, Instant.now().toString())
+            : new Issue(old.id(), Objects.requireNonNullElse(title, old.title()), Objects.requireNonNullElse(description, old.description()), Objects.requireNonNullElse(status, old.status()), Objects.requireNonNullElse(priority, old.priority()), old.createdAt());
+        issues.put(saved.id(), saved);
+        return json(old == null ? 201 : 200, saved);
+    }
+
+    static synchronized boolean taken(String title, Issue except) {
+        return issues.values().stream().anyMatch(issue -> (except == null || !issue.id().equals(except.id())) && issue.title().equalsIgnoreCase(title.trim()));
+    }
+
+    static Answer titleCheck(Request request) {
+        if (!request.method().equals("GET")) throw notAllowed();
+        Issue except;
+        synchronized (IssueApi.class) { except = issues.get(request.query().getOrDefault("except", "")); }
+        return json(200, body("taken", taken(request.query().getOrDefault("title", ""), except)));
+    }
+
+    static synchronized Answer summary(Request request) {
+        if (!request.method().equals("GET")) throw notAllowed();
+        Map<String, Object> counts = new LinkedHashMap<>();
+        for (String status : STATUSES) counts.put(status, issues.values().stream().filter(issue -> issue.status().equals(status)).count());
+        return json(200, counts);
+    }
+
+    // ---------- Вход ----------
+
+    static Answer session(Request request) throws IOException {
+        switch (request.method()) {
+            case "GET" -> { return json(200, signedIn(request).user()); }
+            case "POST" -> {
+                JsonObject body = object(request, 4096);
+                Map<String, List<String>> errors = new LinkedHashMap<>();
+                String login = Objects.requireNonNullElse(text(body, "login", errors), ""), password = text(body, "password", errors);
+                if (!errors.isEmpty()) throw new ApiError(400, "Проверьте поля.", errors);
+                if (!PASSWORDS.containsKey(login) || !PASSWORDS.get(login).equals(password)) throw new ApiError(401, "Неверный логин или пароль.");
+                String key = UUID.randomUUID().toString(), csrf = UUID.randomUUID().toString();
+                sessions.put(key, new Session(USERS.get(login), csrf));
+                // Ключ сессии страница прочитать не может, а метку от подделки — должна: Angular вернёт её в заголовке.
+                return cookies(json(200, USERS.get(login)), "SESSION=" + key + "; Path=/; HttpOnly; SameSite=Lax", "XSRF-TOKEN=" + csrf + "; Path=/; SameSite=Lax");
+            }
+            case "DELETE" -> {
+                protectedWrite(request);
+                sessions.remove(cookie(request, "SESSION"));
+                return cookies(empty(204), "SESSION=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax", "XSRF-TOKEN=; Path=/; Max-Age=0; SameSite=Lax");
+            }
+            default -> throw notAllowed();
+        }
+    }
+
+    static Session signedIn(Request request) {
+        Session session = sessions.get(cookie(request, "SESSION"));
+        if (session == null) throw new ApiError(401, "Войдите, чтобы продолжить.");
+        return session;
+    }
+
+    /** Браузер прикладывает cookie сам, даже если форму отправил чужой сайт. Прочитать метку и положить её в заголовок чужой сайт не может. */
+    static Session protectedWrite(Request request) {
+        Session session = signedIn(request);
+        if (!session.csrf().equals(request.headers().getFirst("X-XSRF-TOKEN"))) throw new ApiError(403, "Нет верного заголовка X-XSRF-TOKEN.");
+        return session;
+    }
+
+    static String cookie(Request request, String name) {
+        String header = Objects.requireNonNullElse(request.headers().getFirst("Cookie"), "");
+        return Arrays.stream(header.split(";\\s*")).filter(pair -> pair.startsWith(name + "=")).map(pair -> pair.substring(name.length() + 1)).findFirst().orElse("");
+    }
+
+    // ---------- Файлы и отчёт ----------
+
+    static Answer filesCollection(Request request) throws IOException {
+        if (request.method().equals("GET")) {
+            signedIn(request);
+            synchronized (IssueApi.class) { return json(200, files.values().stream().map(IssueApi::described).toList()); }
+        }
+        if (!request.method().equals("POST")) throw notAllowed();
+        // Тело дочитывается до конца, даже если ответом будет отказ: иначе браузер увидит обрыв вместо причины.
+        byte[] body = slowly(request.exchange().getRequestBody());
+        protectedWrite(request);
+        StoredFile file = uploaded(Objects.requireNonNullElse(request.headers().getFirst("Content-Type"), ""), body);
+        if (file.size() == 0) throw new ApiError(400, "Проверьте поля.", Map.of("file", List.of("Файл пустой.")));
+        if (file.size() > MAX_FILE) throw new ApiError(413, "Файл больше 5 МБ.");
+        synchronized (IssueApi.class) { files.put(file.id(), file); }
+        return json(201, described(file));
+    }
+
+    static synchronized Answer oneFile(Request request, String id) {
+        if (request.method().equals("DELETE")) protectedWrite(request); else signedIn(request);
+        StoredFile file = files.get(id);
+        if (file == null) throw new ApiError(404, "Файл не найден.");
+        return switch (request.method()) {
+            case "GET" -> download(file.name(), file.type(), file.bytes());
+            case "DELETE" -> { files.remove(id); yield empty(204); }
+            default -> throw notAllowed();
+        };
+    }
+
+    static synchronized Answer report(Request request, String name) {
+        if (!"issues.csv".equals(name)) throw new ApiError(404, "Такого отчёта нет.");
+        if (!request.method().equals("GET")) throw notAllowed();
+        if (!signedIn(request).user().role().equals("ADMIN")) throw new ApiError(403, "Отчёт доступен только администратору.");
+        String rows = select(request.query()).stream().map(issue -> String.join(";", issue.id(), "\"" + issue.title().replace("\"", "\"\"") + "\"", issue.status(), issue.priority(), issue.createdAt())).collect(Collectors.joining("\r\n"));
+        // Метка \uFEFF в начале подсказывает Excel кодировку UTF-8.
+        return download("Заявки.csv", "text/csv; charset=utf-8", ("\uFEFFНомер;Название;Статус;Приоритет;Создана\r\n" + rows + "\r\n").getBytes(StandardCharsets.UTF_8));
+    }
+
+    static Answer download(String name, String type, byte[] bytes) {
+        String encoded = URLEncoder.encode(name, StandardCharsets.UTF_8).replace("+", "%20");
+        return new Answer(200, type, bytes, Map.of("Content-Disposition", List.of("attachment; filename*=UTF-8''" + encoded)));
+    }
+
+    static Map<String, Object> described(StoredFile file) { return body("id", file.id(), "name", file.name(), "type", file.type(), "size", file.size(), "createdAt", file.createdAt()); }
+
+    /** multipart/form-data: части разделены строкой из заголовка Content-Type, у каждой свои заголовки. */
+    static synchronized StoredFile uploaded(String contentType, byte[] body) {
+        int at = contentType.indexOf("boundary=");
+        if (!contentType.startsWith("multipart/form-data") || at < 0) throw new ApiError(415, "Файл отправляют как multipart/form-data.");
+        String boundary = "--" + contentType.substring(at + "boundary=".length()).replace("\"", "");
+        // ISO_8859_1 сохраняет каждый байт, поэтому содержимое файла не портится.
+        for (String part : new String(body, StandardCharsets.ISO_8859_1).split(java.util.regex.Pattern.quote(boundary))) {
+            int border = part.indexOf("\r\n\r\n");
+            if (border < 0 || !part.substring(0, border).contains("name=\"file\"")) continue;
+            String headers = part.substring(0, border);
+            byte[] bytes = part.substring(border + 4, part.length() - 2).getBytes(StandardCharsets.ISO_8859_1);
+            String name = new String(between(headers, "filename=\"", "\"").getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8);
+            String type = headers.contains("Content-Type: ") ? between(headers + "\r\n", "Content-Type: ", "\r\n") : "application/octet-stream";
+            return new StoredFile("FILE-%d".formatted(++lastFile), name.isEmpty() ? "без имени" : name, type, bytes.length, Instant.now().toString(), bytes);
+        }
+        throw new ApiError(400, "Проверьте поля.", Map.of("file", List.of("Выберите файл.")));
+    }
+
+    static String between(String text, String start, String end) {
+        int from = text.indexOf(start);
+        return from < 0 ? "" : text.substring(from + start.length(), text.indexOf(end, from + start.length()));
+    }
+
+    /** В медленном режиме читает понемногу: тогда виден ход отправки. */
+    static byte[] slowly(InputStream input) throws IOException {
+        ByteArrayOutputStream result = new ByteArrayOutputStream();
+        byte[] piece = new byte[64 * 1024];
+        for (int count; (count = input.read(piece)) >= 0; ) {
+            if (result.size() <= MAX_FILE * 2) result.write(piece, 0, count);
+            if (mode.equals("slow")) try { Thread.sleep(40); } catch (InterruptedException error) { throw new IOException(error); }
+        }
+        return result.toByteArray();
+    }
+
+    // ---------- Пульт ----------
+
+    static void control(HttpExchange exchange) throws IOException {
+        String path = exchange.getRequestURI().getPath();
+        if (exchange.getRequestMethod().equals("POST")) {
+            String form = new String(exchange.getRequestBody().readNBytes(1000), StandardCharsets.UTF_8);
+            if (path.equals("/reset")) reset();
+            if (path.equals("/expire")) sessions.clear();
+            if (path.equals("/mode") && MODES.containsKey(form.replace("mode=", ""))) { mode = form.replace("mode=", ""); requests.set(0); }
+            OUT.println("Пульт: " + (path.equals("/mode") ? MODES.get(mode) : path.equals("/reset") ? "начальные данные" : "сессии завершены"));
+            exchange.getResponseHeaders().set("Location", "/");
+            exchange.sendResponseHeaders(303, -1); exchange.close(); return;
+        }
+        if (!path.equals("/")) { send(exchange, new Answer(404, "text/plain; charset=utf-8", "Такой страницы нет.".getBytes(StandardCharsets.UTF_8), Map.of())); return; }
+        String buttons = MODES.entrySet().stream().map(entry -> "<button name=\"mode\" value=\"" + entry.getKey() + "\"" + (entry.getKey().equals(mode) ? " aria-current=\"true\"" : "") + ">" + entry.getValue() + "</button>").collect(Collectors.joining());
+        String html = """
+            <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Пульт учебного сервера</title>
+            <style>body{font:17px/1.5 system-ui;max-width:620px;margin:40px auto;padding:0 16px;color:#1f3029}button{display:block;width:100%%;margin:8px 0;padding:11px 14px;font:inherit;text-align:left;border:1px solid #b9cabf;border-radius:8px;background:#fff;cursor:pointer}button[aria-current]{background:#dff0e4;border-color:#2c7a4b;font-weight:600}</style>
+            <h1>Пульт учебного сервера</h1><p>Выберите, как сервер отвечает. Режим действует на все запросы сразу, код приложения менять не нужно.</p>
+            <form method="post" action="/mode">%s</form>
+            <h2>Действия</h2><form method="post" action="/expire"><button>Завершить все сессии: следующий запрос получит 401</button></form><form method="post" action="/reset"><button>Вернуть начальные данные</button></form></html>""".formatted(buttons);
+        send(exchange, new Answer(200, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8), Map.of()));
+    }
+
+    // ---------- Мелочи ----------
+
+    static ApiError notAllowed() { return new ApiError(405, "Метод не поддерживается."); }
+
+    static JsonObject object(Request request, int limit) throws IOException {
+        byte[] bytes = request.exchange().getRequestBody().readNBytes(limit + 1);
+        if (bytes.length > limit) throw new ApiError(413, "Слишком большой запрос.");
         JsonElement parsed = JsonParser.parseString(new String(bytes, StandardCharsets.UTF_8));
         if (!parsed.isJsonObject()) throw new IllegalArgumentException("object required");
-        JsonObject body = parsed.getAsJsonObject();
-        Map<String, List<String>> fields = new LinkedHashMap<>();
-        String title = field(body, "title", fields), description = field(body, "description", fields), status = field(body, "status", fields), priority = field(body, "priority", fields);
-        if (title != null) title = title.trim();
-        if ((id.isEmpty() || body.has("title")) && (title == null || title.length() < 3 || title.length() > 120)) fields.put("title", List.of("От 3 до 120 символов после удаления пробелов по краям."));
-        if (description != null && description.length() > 2000) fields.put("description", List.of("Не более 2000 символов."));
-        if ((id.isEmpty() || body.has("priority")) && !PRIORITIES.contains(priority == null ? "" : priority)) fields.put("priority", List.of("Выберите LOW, MEDIUM или HIGH."));
-        if (body.has("status") && !STATUSES.contains(status == null ? "" : status)) fields.put("status", List.of("Выберите OPEN, IN_PROGRESS или DONE."));
-        if (!id.isEmpty() && body.keySet().stream().anyMatch(key -> !List.of("title", "status", "priority").contains(key))) fields.put("request", List.of("PATCH изменяет только title, status, priority."));
-        if (!fields.isEmpty()) { error(exchange, 400, "Проверьте поля.", fields); return; }
-        synchronized (STORE) {
-            Issue issue;
-            if (id.isEmpty()) {
-                id = "ISS-%03d".formatted(++sequence);
-                issue = new Issue(id, title, description == null ? "" : description, "OPEN", priority, Instant.now().toString());
-            } else {
-                Issue old = STORE.get(id);
-                issue = new Issue(id, title == null ? old.title() : title, old.description(), status == null ? old.status() : status, priority == null ? old.priority() : priority, old.createdAt());
-            }
-            STORE.put(id, issue); send(exchange, exchange.getRequestMethod().equals("POST") ? 201 : 200, issue);
-        }
+        return parsed.getAsJsonObject();
     }
 
-    static String field(JsonObject body, String key, Map<String, List<String>> errors) {
+    static String text(JsonObject body, String key, Map<String, List<String>> errors) {
         if (!body.has(key)) return null;
-        JsonElement value = body.get(key);
-        if (!value.isJsonPrimitive() || !value.getAsJsonPrimitive().isString()) { errors.put(key, List.of("Ожидается строка.")); return null; }
-        return value.getAsString();
+        if (body.get(key) instanceof JsonPrimitive value && value.isString()) return value.getAsString();
+        errors.put(key, List.of("Ожидается строка."));
+        return null;
     }
+
     static Map<String, String> query(String raw) {
         Map<String, String> query = new HashMap<>();
-        if (raw != null && !raw.isEmpty()) for (String pair : raw.split("&")) { String[] parts = pair.split("=", 2); query.put(URLDecoder.decode(parts[0], StandardCharsets.UTF_8), parts.length > 1 ? URLDecoder.decode(parts[1], StandardCharsets.UTF_8) : ""); }
+        if (raw != null && !raw.isEmpty()) for (String pair : raw.split("&")) {
+            String[] parts = pair.split("=", 2);
+            query.put(URLDecoder.decode(parts[0], StandardCharsets.UTF_8), parts.length > 1 ? URLDecoder.decode(parts[1], StandardCharsets.UTF_8) : "");
+        }
         return query;
     }
-    static void error(HttpExchange exchange, int status, String message, Map<String, List<String>> fields) throws IOException { send(exchange, status, Map.of("message", message, "fieldErrors", fields)); }
-    static void send(HttpExchange exchange, int status, Object value) throws IOException {
-        byte[] bytes = JSON.toJson(value).getBytes(StandardCharsets.UTF_8);
-        exchange.getResponseHeaders().set("Content-Type", "application/json; charset=utf-8");
-        exchange.getResponseHeaders().set("Cache-Control", "no-store");
-        exchange.sendResponseHeaders(status, bytes.length); exchange.getResponseBody().write(bytes);
+
+    static Map<String, Object> body(Object... pairs) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        for (int index = 0; index < pairs.length; index += 2) result.put((String) pairs[index], pairs[index + 1]);
+        return result;
+    }
+
+    static Answer json(int status, Object value) { return new Answer(status, "application/json; charset=utf-8", JSON.toJson(value).getBytes(StandardCharsets.UTF_8), Map.of()); }
+    static Answer empty(int status) { return new Answer(status, null, new byte[0], Map.of()); }
+    static Answer cookies(Answer answer, String... values) { return new Answer(answer.status(), answer.type(), answer.body(), Map.of("Set-Cookie", List.of(values))); }
+
+    static void send(HttpExchange exchange, Answer answer) throws IOException {
+        Headers headers = exchange.getResponseHeaders();
+        if (answer.type() != null) headers.set("Content-Type", answer.type());
+        headers.set("Cache-Control", "no-store");
+        headers.putAll(answer.headers());
+        try (exchange) {
+            exchange.sendResponseHeaders(answer.status(), answer.body().length == 0 ? -1 : answer.body().length);
+            if (answer.body().length > 0) exchange.getResponseBody().write(answer.body());
+        } catch (IOException gone) { OUT.println("Клиент не дождался ответа: " + exchange.getRequestURI().getPath()); }
     }
 }

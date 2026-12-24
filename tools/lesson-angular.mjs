@@ -21,11 +21,11 @@ export async function compileExamples(examples, folder) {
   return { found, general };
 }
 
-/** Renders the last exported class of every compiled example in a separate process and returns its HTML and console output. */
+/** Renders the last exported class of every compiled example in a separate process and returns its HTML and console output. An example may bring `export const providers`. */
 export async function renderExamples(examples, folder) {
   if (!examples.length) return [];
   await writeFile(join(folder, 'package.json'), '{"type":"module"}');
-  const tasks = examples.map(({ index, code, clicks, wait, url }) => ({ file: join(folder, 'ng-out', `ng-${index}.js`), name: [...code.matchAll(/export class (\w+)/g)].at(-1)?.[1], clicks, wait, url }));
+  const tasks = examples.map(({ index, code, clicks, wait, url, server }) => ({ file: join(folder, 'ng-out', `ng-${index}.js`), name: [...code.matchAll(/export class (\w+)/g)].at(-1)?.[1], clicks, wait, url, server }));
   const { stdout } = await promisify(execFile)(process.execPath, ['--disable-warning=ExperimentalWarning', thisFile, '--render', JSON.stringify(tasks)], { timeout: 60000, maxBuffer: 1 << 24 });
   return JSON.parse(stdout.split('\n').at(-1));
 }
@@ -42,13 +42,20 @@ async function openRoutes(TestBed, routes, url) {
 if (process.argv[2] === '--render' && resolve(process.argv[1]) === thisFile) {
   resolveCompiled(); await prepareAngular();
   const { TestBed } = await import('@angular/core/testing'), results = [];
-  for (const { file, name, clicks, wait, url } of JSON.parse(process.argv[3])) {
+  for (const { file, name, clicks, wait, url, server: withServer } of JSON.parse(process.argv[3])) {
     const printed = [];
     console.log = (...values) => { printed.push(format(...values)); };
     try {
       const example = await import(pathToFileURL(file).href);
       TestBed.resetTestingModule(); document.body.replaceChildren();
-      const fixture = url ? await openRoutes(TestBed, example.routes, url) : TestBed.createComponent(example[name]);
+      const providers = example.providers ? [...example.providers] : [];
+      if (withServer) {
+        // The teaching server answers from memory; every request and answer is printed.
+        const [{ provideHttpClient }, { server }] = await Promise.all([import('@angular/common/http'), import('./lesson-targets/server.mjs')]);
+        providers.unshift(provideHttpClient()); providers.push(...(await server({ delay: 20, log: console.log, login: withServer === true ? undefined : withServer })).providers);
+      }
+      TestBed.configureTestingModule({ providers });
+      const fixture = url ? await openRoutes(TestBed, example.routes, url, []) : TestBed.createComponent(example[name]);
       await fixture.whenStable();
       for (const selector of clicks) { fixture.nativeElement.querySelector(selector).click(); await fixture.whenStable(); }
       if (wait) { await new Promise(resolve => setTimeout(resolve, wait)); await fixture.whenStable(); }

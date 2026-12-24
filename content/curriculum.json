@@ -902,8 +902,8 @@
       "id": "w9-01",
       "week": 9,
       "order": 49,
-      "title": "HTTP-контракт и вкладка Network",
-      "summary": "Сопоставьте запрос, ответ и серверный контракт заявки.",
+      "title": "HTTP-договор, Network и HttpClient",
+      "summary": "Прочитайте договор сервера в запросах и ответах и опишите его сервисом.",
       "minutes": 120,
       "contentPath": "content/lessons/w9-01.md",
       "prerequisites": [
@@ -918,8 +918,8 @@
       "id": "w9-02",
       "week": 9,
       "order": 50,
-      "title": "HttpClient и Observable: когда начинается запрос",
-      "summary": "Загрузите заявки через сервис и найдите момент подписки.",
+      "title": "Observable: когда начинается запрос",
+      "summary": "Посчитайте запросы по подпискам и остановите лишнее вместе с компонентом.",
       "minutes": 120,
       "contentPath": "content/lessons/w9-02.md",
       "prerequisites": [
@@ -935,8 +935,8 @@
       "id": "w9-03",
       "week": 9,
       "order": 51,
-      "title": "Состояния загрузки и композиция pipe",
-      "summary": "Покажите ожидание, пустые данные, успех и ошибку запроса.",
+      "title": "Состояния загрузки и pipe",
+      "summary": "Покажите ожидание, пустой ответ, отказ и повтор одним потоком.",
       "minutes": 120,
       "contentPath": "content/lessons/w9-03.md",
       "prerequisites": [
@@ -953,8 +953,8 @@
       "id": "w9-04",
       "week": 9,
       "order": 52,
-      "title": "Поиск: задержка, повтор и отмена старого чтения",
-      "summary": "Подключите поиск через switchMap и разберите связку RxJS → Signals для PL.",
+      "title": "Поиск: пауза и последний запрос",
+      "summary": "Соберите поиск, который не отправляет лишнего и не показывает устаревшее.",
       "minutes": 120,
       "contentPath": "content/lessons/w9-04.md",
       "prerequisites": [
@@ -972,8 +972,8 @@
       "id": "w9-05",
       "week": 9,
       "order": 53,
-      "title": "Пагинация, URL и проверка HTTP-зависимости",
-      "summary": "Согласуйте страницы API с адресом и проверьте запрос сервиса.",
+      "title": "Страницы, адрес и тесты запросов",
+      "summary": "Свяжите страницы сервера с адресом и докажите запросы тестами.",
       "minutes": 120,
       "contentPath": "content/lessons/w9-05.md",
       "prerequisites": [
@@ -991,8 +991,8 @@
       "id": "w9-workshop",
       "week": 9,
       "order": 54,
-      "title": "Практикум: список и детали с Java API",
-      "summary": "Проведите список и детали через реальные ответы и отказы API.",
+      "title": "Практикум: трекер на Java API",
+      "summary": "Замените локальные заявки сервером и пройдите все его отказы.",
       "minutes": 300,
       "contentPath": "content/lessons/w9-workshop.md",
       "prerequisites": [
@@ -2891,35 +2891,39 @@
       "id": "w9-01-ex1",
       "lessonId": "w9-01",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w9-01-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "issue-api.ts",
+        "explain.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w9-01.md#criteria"
+      "requiredCheckIds": [
+        "list",
+        "one",
+        "write",
+        "lazy",
+        "explain"
+      ],
+      "targetKey": "w9-01-ex1"
     },
     {
       "id": "w9-02-ex1",
       "lessonId": "w9-02",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w9-02-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "countdown.ts",
+        "duty-panel.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w9-02.md#criteria"
+      "requiredCheckIds": [
+        "countdown",
+        "cold",
+        "one-request",
+        "control",
+        "destroy"
+      ],
+      "targetKey": "w9-02-ex1"
     },
     {
       "id": "bug-03",
@@ -2941,18 +2945,20 @@
       "id": "w9-03-ex1",
       "lessonId": "w9-03",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w9-03-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "load-state.ts",
+        "issues-page.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w9-03.md#criteria"
+      "requiredCheckIds": [
+        "states",
+        "waiting",
+        "failure",
+        "refresh",
+        "destroy"
+      ],
+      "targetKey": "w9-03-ex1"
     },
     {
       "id": "checks-12",
@@ -2988,18 +2994,21 @@
       "id": "w9-04-ex1",
       "lessonId": "w9-04",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w9-04-ex1",
       "editablePaths": [
-        "src/app/app.ts",
-        "src/app/app.html",
-        "src/app/models.ts",
-        "src/app/issue.service.ts",
-        "src/app/issues-list.ts",
-        "src/app/issue-detail.ts"
+        "search.ts",
+        "search-page.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w9-04.md#criteria"
+      "requiredCheckIds": [
+        "pause",
+        "same",
+        "short",
+        "last",
+        "failure",
+        "page"
+      ],
+      "targetKey": "w9-04-ex1"
     },
     {
       "id": "checks-11",
@@ -3052,7 +3061,7 @@
       "lessonId": "w9-05",
       "assessmentRevision": 1,
       "mode": "manual",
-      "workspacePath": "practice/issue-tracker",
+      "workspacePath": "practice/ui/w9-05-ex1",
       "editablePaths": [
         "src/app/app.ts",
         "src/app/app.html",

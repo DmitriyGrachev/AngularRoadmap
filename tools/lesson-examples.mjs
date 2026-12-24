@@ -67,7 +67,7 @@ function compareErrors(code, found) {
 
 /** Checks all Angular examples of one lesson. Returns the number of examples. */
 async function checkAngular(blocks, folder, report) {
-  const examples = blocks.flatMap((block, index) => /^ts ng\b/.test(block.info) ? [{ block, index, code: block.code, next: blocks[index + 1], kind: /^ts ng (errors|render)\b/.exec(block.info)?.[1] ?? 'check', clicks: [...block.info.matchAll(/\bclick=(\S+)/g)].map(match => match[1]), wait: Number(/\bwait=(\d+)/.exec(block.info)?.[1] ?? 0), url: /\burl=(\S+)/.exec(block.info)?.[1] }] : []);
+  const examples = blocks.flatMap((block, index) => /^ts ng\b/.test(block.info) ? [{ block, index, code: block.code, next: blocks[index + 1], kind: /^ts ng (errors|render)\b/.exec(block.info)?.[1] ?? 'check', clicks: [...block.info.matchAll(/\bclick=(\S+)/g)].map(match => match[1]), wait: Number(/\bwait=(\d+)/.exec(block.info)?.[1] ?? 0), url: /\burl=(\S+)/.exec(block.info)?.[1], server: ((found = /\bserver(?:=(\w+))?\b/.exec(block.info)) => found && (found[1] ?? true))() }] : []);
   const rendered = examples.filter(({ kind }) => kind === 'render'), others = examples.filter(({ kind }) => kind !== 'render');
   const { found, general } = await compileExamples(others, folder);
   for (const { message } of general) report(examples[0].block, message);

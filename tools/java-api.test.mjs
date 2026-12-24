@@ -55,6 +55,12 @@ test('the Java API and the model behind the automated checks give the same answe
     await assert.rejects(create(), 'the server saves the issue but never answers');
     assert.equal((await create()).status, 400, 'a refusal is not lost');
     assert.deepEqual(await (await fetch(`${api.url}/api/titles?title=${encodeURIComponent('Ответ потерян')}`)).json(), { taken: true });
+    await panel('/mode', 'crowded');
+    const crowd = await Promise.all(Array.from({ length: 5 }, () => fetch(`${api.url}/api/summary`).then(answer => answer.status)));
+    assert.deepEqual(crowd.toSorted(), [200, 200, 200, 503, 503]);
+    assert.equal((await fetch(`${api.url}/api/summary`)).status, 200, 'the places are free again');
+    await panel('/mode', 'renamed'); const renamed = await (await fetch(`${api.url}/api/issues/ISS-001`)).json();
+    assert.deepEqual([renamed.createdAt, typeof renamed.created, renamed.status === 'OPEN'], [undefined, 'string', false]);
     await panel('/reset');
     assert.equal((await (await fetch(`${api.url}/api/issues`)).json()).total, startingIssues().length);
     assert.match(await (await fetch(api.url)).text(), /Пульт учебного сервера/);

@@ -80,7 +80,7 @@
       "number": 13,
       "title": "Самостоятельные изменения и качество",
       "description": "Выполнить задачу по требованиям и объяснить проверенное изменение.",
-      "focus": "Чужой код, диагностика, тесты, фильтры и самопроверка"
+      "focus": "Чужой код, диагностика, тесты, перевод старого кода и самостоятельная функция"
     },
     {
       "number": 14,
@@ -1398,8 +1398,8 @@
       "id": "w14-01",
       "week": 14,
       "order": 79,
-      "title": "Асинхронность и ограничение параллелизма",
-      "summary": "Реализуйте управляемый запуск задач, порядок результатов и остановку после ошибки.",
+      "title": "Много запросов: ограничить параллельность",
+      "summary": "Загрузите сотню записей, не завалив сервер и не заставив ждать остальной экран.",
       "minutes": 180,
       "contentPath": "content/lessons/w14-01.md",
       "prerequisites": [
@@ -1407,6 +1407,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
+        "w14-01-ex1",
         "middle-01"
       ]
     },
@@ -3942,6 +3943,25 @@
         "catches-gone"
       ],
       "targetKey": "w13-workshop-ex1"
+    },
+    {
+      "id": "w14-01-ex1",
+      "lessonId": "w14-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w14-01-ex1",
+      "editablePaths": [
+        "pool.ts"
+      ],
+      "requiredCheckIds": [
+        "limit",
+        "stop",
+        "edges",
+        "stream",
+        "cancel",
+        "each"
+      ],
+      "targetKey": "w14-01-ex1"
     },
     {
       "id": "middle-01",

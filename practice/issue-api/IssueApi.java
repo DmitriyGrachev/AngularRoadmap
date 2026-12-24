@@ -47,12 +47,15 @@ public class IssueApi {
         MODES.put("error", "Каждый запрос получает 500");
         MODES.put("gateway", "Каждый запрос получает 502 и страницу HTML, как от прокси");
         MODES.put("lost", "Ответ на запись теряется: сервер всё сделал, но связь оборвалась");
+        MODES.put("crowded", "Тесно: больше трёх запросов одновременно сервер не берёт, лишние сразу получают 503");
+        MODES.put("renamed", "Сервер обновили: в заявках другое имя у даты и новый статус");
     }
 
     static final Map<String, Issue> issues = new LinkedHashMap<>();
     static final Map<String, StoredFile> files = new LinkedHashMap<>();
     static final Map<String, Session> sessions = new ConcurrentHashMap<>();
     static final AtomicInteger requests = new AtomicInteger();
+    static final Semaphore places = new Semaphore(3);
     static int lastIssue, lastFile;
     static volatile String mode = "normal";
 
@@ -90,6 +93,10 @@ public class IssueApi {
         } catch (Exception error) {
             answer = json(500, body("message", "Ошибка учебного сервера.", "fieldErrors", Map.of()));
         }
+        if (mode.equals("renamed") && exchange.getRequestURI().getPath().startsWith("/api/issues") && answer.status() < 300) {
+            String text = new String(answer.body(), StandardCharsets.UTF_8).replace("\"createdAt\":", "\"created\":").replace("\"status\":\"OPEN\"", "\"status\":\"NEW\"");
+            answer = new Answer(answer.status(), answer.type(), text.getBytes(StandardCharsets.UTF_8), answer.headers());
+        }
         // Теряется только ответ о выполненной записи: отказ доходит, как обычно.
         boolean lost = mode.equals("lost") && !exchange.getRequestMethod().equals("GET") && answer.status() < 300;
         if (lost) exchange.close(); else send(exchange, answer);
@@ -104,6 +111,10 @@ public class IssueApi {
         if (mode.equals("random")) Thread.sleep(ThreadLocalRandom.current().nextInt(2000));
         if (mode.equals("error") || scenario.equals("error")) throw new ApiError(500, "Демонстрационная ошибка сервера.");
         if (mode.equals("flaky") && number % 2 == 0) throw new ApiError(503, "Сервер перегружен. Попробуйте ещё раз.");
+        if (mode.equals("crowded")) {
+            if (!places.tryAcquire()) throw new ApiError(503, "Сервер занят: он берёт не больше трёх запросов сразу.");
+            try { Thread.sleep(400); } finally { places.release(); }
+        }
         if (scenario.equals("unauthorized")) throw new ApiError(401, "Войдите, чтобы продолжить.");
         if (scenario.equals("forbidden")) throw new ApiError(403, "Недостаточно прав.");
     }

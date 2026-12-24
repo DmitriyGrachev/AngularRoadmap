@@ -10,6 +10,13 @@ export function ok(value, message) { if (!value) throw new Error(message); }
 export function same(actual, expected, message) {
   if (!isDeepStrictEqual(actual, expected)) throw new Error(`${message}\n    ожидалось: ${show(expected)}\n    получено:  ${show(actual)}`);
 }
+/** Compares texts line by line and shows the first difference instead of two walls of text. */
+export function sameText(actual, expected, message) {
+  if (typeof actual !== 'string') throw new Error(`${message}\n    ожидалась строка, получено: ${show(actual)}`);
+  const got = actual.split('\n'), want = expected.split('\n');
+  const at = Array.from({ length: Math.max(got.length, want.length) }, (_, index) => index).find(index => got[index] !== want[index]);
+  if (at !== undefined) throw new Error(`${message}\n    строка ${at + 1}, ожидалось: ${want[at] === undefined ? '(строки нет)' : show(want[at])}\n    строка ${at + 1}, получено:  ${got[at] === undefined ? '(строки нет)' : show(got[at])}`);
+}
 /** Runs the action and returns the thrown error, so a check can examine it. */
 export function thrown(action, message) {
   try { action(); } catch (error) { return error; }

@@ -70,6 +70,11 @@ export async function checkLesson(id, markdown) {
         if (!/^text\b/.test(output?.info ?? '')) { report(block, 'после js run нужен блок text с выводом'); return; }
         const actual = normal(await runJavaScript(block.code, folder, index));
         if (actual !== normal(output.code)) report(block, `вывод отличается.\nВ уроке:\n${normal(output.code)}\nНа самом деле:\n${actual}`);
+      } else if (/^powershell\b/.test(block.info) && /^node practice\/\S+\.m?js$/.test(block.code.trim()) && /^text\b/.test(blocks[index + 1]?.info ?? '')) {
+        checked++;
+        const script = block.code.trim().slice('node '.length);
+        const actual = normal(await promisify(execFile)(process.execPath, ['--disable-warning=ExperimentalWarning', script], { cwd: root, timeout: 15000 }).then(result => result.stdout, error => `${error.stdout ?? ''}\n${error.stderr ?? error.message}`));
+        if (actual !== normal(blocks[index + 1].code)) report(block, `вывод ${script} отличается.\nНа самом деле:\n${actual}`);
       } else if (/^scss run\b/.test(block.info)) {
         const output = blocks[index + 1]; checked++;
         if (!/^css\b/.test(output?.info ?? '')) { report(block, 'после scss run нужен блок css с результатом'); return; }

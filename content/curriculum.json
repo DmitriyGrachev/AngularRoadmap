@@ -225,8 +225,10 @@
       "prerequisites": [
         "w1-workshop"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w2-01-ex1"
+      ]
     },
     {
       "id": "w2-02",
@@ -239,8 +241,10 @@
       "prerequisites": [
         "w2-01"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w2-02-ex1"
+      ]
     },
     {
       "id": "w2-03",
@@ -270,8 +274,10 @@
       "prerequisites": [
         "w2-03"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w2-04-ex1"
+      ]
     },
     {
       "id": "w2-05",
@@ -284,8 +290,10 @@
       "prerequisites": [
         "w2-04"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w2-05-ex1"
+      ]
     },
     {
       "id": "w2-workshop",
@@ -298,8 +306,10 @@
       "prerequisites": [
         "w2-05"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w2-workshop-ex1"
+      ]
     },
     {
       "id": "w3-01",
@@ -1787,6 +1797,42 @@
       "rubricPath": "content/lessons/w1-workshop.md#criteria"
     },
     {
+      "id": "w2-01-ex1",
+      "lessonId": "w2-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w2-01-ex1",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "describe",
+        "zero-is-a-value",
+        "text-to-number",
+        "defaults",
+        "same-issue"
+      ],
+      "targetKey": "w2-01-ex1"
+    },
+    {
+      "id": "w2-02-ex1",
+      "lessonId": "w2-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w2-02-ex1",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "due-status",
+        "count-where",
+        "pages",
+        "join-titles",
+        "first-free"
+      ],
+      "targetKey": "w2-02-ex1"
+    },
+    {
       "id": "w2-03-ex1",
       "lessonId": "w2-03",
       "assessmentRevision": 1,
@@ -1818,6 +1864,67 @@
         "no-op"
       ],
       "targetKey": "checks-01"
+    },
+    {
+      "id": "w2-04-ex1",
+      "lessonId": "w2-04",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w2-04-ex1",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "sort",
+        "group",
+        "index",
+        "unique",
+        "workload",
+        "card-line"
+      ],
+      "targetKey": "w2-04-ex1"
+    },
+    {
+      "id": "w2-05-ex1",
+      "lessonId": "w2-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w2-05-ex1",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "parse-line",
+        "parse-errors",
+        "days-until",
+        "due-text",
+        "format-date",
+        "settings"
+      ],
+      "targetKey": "w2-05-ex1"
+    },
+    {
+      "id": "w2-workshop-ex1",
+      "lessonId": "w2-workshop",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/foundations/w2-workshop-ex1",
+      "editablePaths": [
+        "parse.mjs",
+        "report.mjs",
+        "format.mjs"
+      ],
+      "requiredCheckIds": [
+        "parse-rows",
+        "parse-errors",
+        "parse-duplicates",
+        "counts",
+        "overdue",
+        "workload",
+        "format-full",
+        "format-empty"
+      ],
+      "targetKey": "w2-workshop-ex1"
     },
     {
       "id": "w3-01-ex1",

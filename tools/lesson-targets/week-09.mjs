@@ -1,10 +1,9 @@
 import { need, ok, same, tick } from './define.mjs';
 import { component, members, openApp, render, service, visit } from './render.mjs';
+import { outcome, withTimers } from './rx.mjs';
 import { server } from './server.mjs';
 import { specSuite } from './suites.mjs';
 
-/** Subscribes once and waits for the outcome: { value } or { error }. */
-const outcome = request$ => new Promise(done => { let value; request$.subscribe({ next: next => { value = next; }, error: error => done({ error }), complete: () => done({ value }) }); });
 /** The learner's service with the teaching server behind HttpClient. */
 async function client(token, options) {
   const http = await server(options);
@@ -12,16 +11,6 @@ async function client(token, options) {
 }
 const text = error => (error?.status === undefined ? String(error?.message ?? error) : `HTTP ${error.status}`);
 
-/** Counts timers that are still running, started from now on. Nobody but the learner's code may use timers meanwhile. */
-function watchTimers() {
-  const { setInterval: start, clearInterval: stop, setTimeout: once, clearTimeout: cancel } = globalThis, running = new Set();
-  globalThis.setInterval = (action, ms, ...rest) => { const timer = start(action, ms, ...rest); running.add(timer); return timer; };
-  globalThis.clearInterval = timer => { running.delete(timer); stop(timer); };
-  globalThis.setTimeout = (action, ms, ...rest) => { const timer = once((...given) => { running.delete(timer); action(...given); }, ms, ...rest); running.add(timer); return timer; };
-  globalThis.clearTimeout = timer => { running.delete(timer); cancel(timer); };
-  return { running, wait: ms => new Promise(done => once(done, ms)), restore: () => Object.assign(globalThis, { setInterval: start, clearInterval: stop, setTimeout: once, clearTimeout: cancel }) };
-}
-async function withTimers(action) { const timers = watchTimers(); try { return await action(timers); } finally { timers.restore(); } }
 /** The duty panel with the teaching server behind it. */
 async function panel(solution, inputs = {}) {
   const http = await server(), view = await render(solution.DutyPanel, { inputs: { step: 15, ...inputs }, providers: http.providers });

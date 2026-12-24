@@ -1014,8 +1014,10 @@
       "prerequisites": [
         "w9-workshop"
       ],
-      "readiness": "planned",
-      "exerciseIds": []
+      "readiness": "ready",
+      "exerciseIds": [
+        "w10-01-ex1"
+      ]
     },
     {
       "id": "w10-02",
@@ -3156,6 +3158,28 @@
         "keep"
       ],
       "targetKey": "w9-workshop-ex1"
+    },
+    {
+      "id": "w10-01-ex1",
+      "lessonId": "w10-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w10-01-ex1",
+      "editablePaths": [
+        "notifications.ts",
+        "toast-list.ts",
+        "summary-store.ts"
+      ],
+      "requiredCheckIds": [
+        "event",
+        "toasts",
+        "late",
+        "destroy",
+        "shared",
+        "failure",
+        "leave"
+      ],
+      "targetKey": "w10-01-ex1"
     },
     {
       "id": "w11-01-ex1",

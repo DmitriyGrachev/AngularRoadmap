@@ -13,7 +13,7 @@ import { type IssueDraft, PRIORITIES } from './models';
       <textarea id="description" rows="4"></textarea>
       <p class="count">0 из 2000</p>
 
-      <label for="priority">Важность</label>
+      <label for="priority">Срочность</label>
       <select id="priority"></select>
 
       <label class="check"><input id="another" type="checkbox" /> Создать ещё одну</label>

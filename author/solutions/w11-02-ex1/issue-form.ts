@@ -18,7 +18,7 @@ import { textOf } from './texts';
       <p class="error" id="title-error">{{ title }}</p>
       @if (form.controls.title.pending) { <p class="checking" role="status">Проверяем название…</p> }
 
-      <label for="priority">Важность</label>
+      <label for="priority">Срочность</label>
       <select id="priority" formControlName="priority">
         @for (option of priorities; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
       </select>

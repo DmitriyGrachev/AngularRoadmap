@@ -1,0 +1,12 @@
+issue-form form { display: grid; gap: 4px; max-width: 560px; }
+issue-form input, issue-form textarea, issue-form select { width: 100%; box-sizing: border-box; padding: 8px 10px; border: 1px solid #b9c6cc; border-radius: 6px; background: #fff; }
+issue-form label { margin-top: 10px; }
+issue-form [aria-invalid=true] { border-color: #b23b2e; }
+issue-form .error { min-height: 1.4em; margin: 0; color: #8c2f25; font-size: .92rem; }
+issue-form .checking { margin: 0; color: #5a6b72; font-size: .92rem; }
+create-page fieldset { border: 0; padding: 0; margin: 0; }
+create-page fieldset[disabled] { opacity: .6; }
+create-page .saving { color: #5a6b72; }
+create-page .failed, create-page .unknown { max-width: 560px; box-sizing: border-box; padding: 12px 14px; border-radius: 8px; }
+create-page .failed { background: #fbeae7; color: #8c2f25; }
+create-page .unknown { background: #fff4dc; color: #6b4a00; }

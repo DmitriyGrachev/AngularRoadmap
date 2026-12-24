@@ -12,7 +12,7 @@ export function trimmedLength(min: number, max: number): ValidatorFn {
   };
 }
 
-/** Правило двух полей: у высокой важности описание не короче 20 символов. Ошибка: { details: true }. */
+/** Правило двух полей: у высокой срочности описание не короче 20 символов. Ошибка: { details: true }. */
 export function highNeedsDetails(form: AbstractControl<{ priority?: IssuePriority; description?: string }>): ValidationErrors | null {
   const { priority, description = '' } = form.value;
   return priority === 'HIGH' && description.trim().length < 20 ? { details: true } : null;

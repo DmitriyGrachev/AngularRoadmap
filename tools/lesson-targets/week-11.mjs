@@ -1,5 +1,5 @@
 import { need, ok, same, tick } from './define.mjs';
-import { component, emitted, members, render } from './render.mjs';
+import { component, emitted, members, render, testing, visit } from './render.mjs';
 import { outcome } from './rx.mjs';
 import { server } from './server.mjs';
 
@@ -20,14 +20,29 @@ async function withServer(solution, options = {}) {
     submit: () => view.click('button[type=submit]'),
   });
 }
-const SHORT = 'Не меньше 3 символов.', TAKEN = 'Заявка с таким названием уже есть.', DETAILS = 'Для высокой важности опишите последствия: не меньше 20 символов.';
+/** Fields and buttons that the person cannot use now. A disabled fieldset switches off everything inside it. */
+const locked = view => ['#title', '#description', '#priority', 'button[type=submit]'].map(selector => { const element = view.find(selector); return element.disabled || element.closest('fieldset[disabled]') !== null; });
+/** The page of a new issue among its neighbours, opened from the list. `guard` delays the page of the created issue. */
+async function creating(solution, { guard = () => true, title = 'Новая заявка' } = {}) {
+  need(solution, 'CreatePage');
+  const { core } = await testing(), { provideHttpClient } = await import('@angular/common/http'), http = await server({ hold: true });
+  const place = text => core.Component({ selector: 'test-place', template: `<p class="place">${text}</p>` })(class {});
+  const routes = [{ path: 'issues', component: place('список') }, { path: 'issues/new', component: solution.CreatePage }, { path: 'issues/:id', component: place('заявка'), canActivate: [guard] }];
+  const view = await visit(routes, '/issues', { providers: [provideHttpClient(), ...http.providers] });
+  const settle = async (ms = 5) => { await tick(ms); await view.stable(); }, posts = () => http.requests.filter(request => request.method === 'POST');
+  const post = () => posts().at(-1) ?? (() => { throw new Error('POST не отправлен.'); })();
+  await view.go('/issues/new');
+  if (title) { await view.type('#title', title); await tick(320); http.last().answer(); await settle(); }
+  return Object.assign(view, { http, settle, posts, post, submit: () => view.click('button[type=submit]'), async reply(action = request => request.answer()) { action(post()); await settle(); } });
+}
+const SHORT = 'Не меньше 3 символов.', TAKEN = 'Заявка с таким названием уже есть.', DETAILS = 'Для высокой срочности опишите последствия: не меньше 20 символов.';
 
 export const week11 = {
   'w11-01-ex1': component({
     start: async solution => {
       need(solution, 'IssueForm'); const view = await render(solution.IssueForm);
-      same(view.texts('#priority option'), ['Низкая', 'Обычная', 'Высокая'], 'Варианты важности берутся из PRIORITIES.');
-      same([fields(view), view.find('#another').checked, view.text('.count'), view.all('.unsaved').length], [EMPTY, false, '0 из 2000', 0], 'Начальные значения: пустые строки, важность «Обычная», флажок снят. Менять ещё нечего, предупреждения нет.');
+      same(view.texts('#priority option'), ['Низкая', 'Средняя', 'Высокая'], 'Варианты срочности берутся из PRIORITIES.');
+      same([fields(view), view.find('#another').checked, view.text('.count'), view.all('.unsaved').length], [EMPTY, false, '0 из 2000', 0], 'Начальные значения: пустые строки, срочность «Средняя», флажок снят. Менять ещё нечего, предупреждения нет.');
     },
     emit: async solution => {
       const view = await render(solution.IssueForm), saved = emitted(view, 'saved');
@@ -41,7 +56,7 @@ export const week11 = {
       await view.type('#title', 'Первая'); await view.type('#description', 'Текст'); await view.type('#priority', 'LOW'); await view.click('button[type=submit]');
       same([fields(view), view.text('.count'), view.all('.unsaved').length], [EMPTY, '0 из 2000', 0], 'После отправки форма снова начальная, несохранённого нет.');
       await view.type('#title', 'Вторая'); await view.type('#priority', 'HIGH'); await view.type('#another', true); await view.click('button[type=submit]');
-      same([fields(view), view.find('#another').checked, view.all('.unsaved').length], [{ ...EMPTY, priority: 'HIGH' }, true, 0], '«Создать ещё одну» оставляет важность и флажок, остальное очищает.');
+      same([fields(view), view.find('#another').checked, view.all('.unsaved').length], [{ ...EMPTY, priority: 'HIGH' }, true, 0], '«Создать ещё одну» оставляет срочность и флажок, остальное очищает.');
       await view.click('button[type=submit]'); same(saved.at(-1), { title: '', description: '', priority: 'HIGH' }, 'После очистки в форме строки, а не null: nonNullable.');
     },
     clear: async solution => {
@@ -63,7 +78,7 @@ export const week11 = {
       const rule = solution.trimmedLength(3, 5), check = value => rule({ value });
       same(['', '  ab  ', ' abc ', 'abcde', 'abcdef', '  abcde  '].map(check), [{ short: { min: 3 } }, { short: { min: 3 } }, null, null, { long: { max: 5 } }, null], 'Считаем символы без пробелов по краям, как сервер. Границы 3 и 5 допустимы.');
       const pair = (priority, description) => solution.highNeedsDetails({ value: { priority, description } });
-      same([pair('HIGH', 'коротко'), pair('HIGH', ' '.repeat(30)), pair('HIGH', 'х'.repeat(20)), pair('LOW', ''), pair('MEDIUM', 'коротко')], [{ details: true }, { details: true }, null, null, null], 'Правило касается только высокой важности. Пробелы — не описание.');
+      same([pair('HIGH', 'коротко'), pair('HIGH', ' '.repeat(30)), pair('HIGH', 'х'.repeat(20)), pair('LOW', ''), pair('MEDIUM', 'коротко')], [{ details: true }, { details: true }, null, null, null], 'Правило касается только высокой срочности. Пробелы — не описание.');
     },
     free: async solution => {
       need(solution, 'titleFree');
@@ -84,9 +99,9 @@ export const week11 = {
       const view = await withServer(solution), saved = emitted(view, 'saved');
       await view.submit(); await view.settle(); same([view.errors(), saved.length, view.focused()], [[SHORT, ''], 0, 'title'], 'Пустая форма не уходит: ошибка видна, фокус на названии.');
       await view.type('#title', 'Не работает поиск'); await view.type('#priority', 'HIGH'); await view.type('#description', 'Совсем'); await tick(320); await view.reply();
-      await view.submit(); await view.settle(); same([view.errors(), saved.length, view.focused()], [['', DETAILS], 0, 'description'], 'Высокая важность без описания: ошибка под описанием, фокус там же.');
+      await view.submit(); await view.settle(); same([view.errors(), saved.length, view.focused()], [['', DETAILS], 0, 'description'], 'Высокая срочность без описания: ошибка под описанием, фокус там же.');
       same(view.find('#description').value, 'Совсем', 'Набранное остаётся: его нужно исправить, а не набрать заново.');
-      await view.type('#priority', 'LOW'); same(view.errors(), ['', ''], 'Важность сменили — правило больше не нарушено.');
+      await view.type('#priority', 'LOW'); same(view.errors(), ['', ''], 'Срочность сменили — правило больше не нарушено.');
     },
     asks: async solution => {
       const view = await withServer(solution); await view.type('#title', 'аб'); await tick(330); same(view.http.log(), [], 'Название короче трёх символов: спрашивать сервер рано.');
@@ -108,4 +123,45 @@ export const week11 = {
       await view.submit(); await view.settle(); same([saved.length, view.errors()], [1, ['', '']], 'Проверить название не удалось. Это не ошибка человека: при сохранении решит сервер.');
     },
   }, 'issue-form.ts', ['rules.ts', 'issue-form.ts']),
+  'w11-03-ex1': component({
+    failure: async solution => {
+      need(solution, 'failureOf'); const { HttpErrorResponse } = await import('@angular/common/http');
+      const of = (status, error = null) => solution.failureOf(new HttpErrorResponse({ status, error }));
+      same([of(400, { message: 'Проверьте поля.' }), of(403, { message: 'Недостаточно прав.' }), of(409), of(499)], [{ kind: 'refused', text: 'Проверьте поля.' }, { kind: 'refused', text: 'Недостаточно прав.' }, { kind: 'refused', text: 'Сервер ответил ошибкой 409.' }, { kind: 'refused', text: 'Сервер ответил ошибкой 499.' }], 'Статус 400–499: сервер отказал, текст берём из explain.');
+      same([of(0), of(500, { message: 'Ошибка сервера.' }), of(502, '<html>'), of(504), solution.failureOf(new Error('не HTTP'))], Array(5).fill({ kind: 'unknown' }), 'Нет связи, 500, ответ прокси: никто не знает, успел ли сервер создать заявку.');
+    },
+    saving: async solution => {
+      const view = await creating(solution); same([locked(view), view.all('.saving').length], [[false, false, false, false], 0], 'До отправки всё доступно.');
+      await view.type('#description', 'Подробности'); await view.submit(); await view.settle();
+      same(view.posts().map(({ url, body }) => [url, body]), [['/api/issues', { title: 'Новая заявка', description: 'Подробности', priority: 'MEDIUM' }]], 'Ушёл один POST с данными формы.');
+      same([locked(view), view.all('.saving').length, view.find('#description').value], [[true, true, true, true], 1, 'Подробности'], 'Пока заявка создаётся, поля и кнопка выключены, видно ожидание, набранное на экране.');
+    },
+    once: async solution => {
+      let open = () => {}; const view = await creating(solution, { guard: () => new Promise(done => { open = () => done(true); }) }), button = view.find('button[type=submit]');
+      button.click(); button.click(); await view.settle(); same(view.posts().length, 1, 'Два нажатия подряд, раньше перерисовки: кнопка ещё не выключилась, а запись уже одна.');
+      await view.submit(); view.posts()[0].answer(); await tick(5); view.fixture.detectChanges(); button.click(); await tick(5);
+      same(view.posts().length, 1, 'Заявка создана, следующая страница ещё открывается. Форма на экране, но третьей записи быть не должно.'); open(); await view.settle();
+    },
+    opens: async solution => {
+      const view = await creating(solution); await view.submit(); await view.reply(request => request.answer({ status: 201, body: { id: 'ISS-777', title: 'Новая заявка' } }));
+      same([view.url(), view.text('.place')], ['/issues/ISS-777', 'заявка'], 'Номер назначил сервер: берите его из ответа.');
+      await view.back(); same(view.url(), '/issues', '«Назад» ведёт в список, а не в форму уже созданной заявки. Пригодится replaceUrl.');
+    },
+    refused: async solution => {
+      const view = await creating(solution); await view.type('#description', 'Подробности'); await view.submit(); await view.reply(request => request.fail(403, 'Недостаточно прав.'));
+      same([view.texts('.failed'), view.all('.unknown').length, view.all('.saving').length, view.url()], [['Недостаточно прав.'], 0, 0, '/issues/new'], 'Сервер отказал: видна причина, ожидание закончилось, мы на той же странице.');
+      same([locked(view), view.find('#title').value, view.find('#description').value], [[false, false, false, false], 'Новая заявка', 'Подробности'], 'Поля снова доступны, набранное на месте.');
+      await view.submit(); await view.settle(); same([view.all('.failed').length, view.posts().length], [0, 2], 'Новая попытка: прежнее сообщение исчезает сразу, а не после ответа.');
+      await view.reply(); ok(view.url().startsWith('/issues/ISS-'), 'После отказа вторая попытка должна дойти до страницы заявки.');
+    },
+    unknown: async solution => {
+      const view = await creating(solution, { title: 'Не найти & потерять' }); await view.submit(); await view.reply(request => request.offline()); await tick(60);
+      same([view.posts().length, view.all('.unknown').length, view.all('.failed').length, locked(view)], [1, 1, 0, [false, false, false, false]], 'Связь оборвалась. Повторить запись решает человек, а не страница: первая могла выполниться.');
+      const link = view.find('.unknown a'); same([decodeURIComponent(link.getAttribute('href')), link.getAttribute('target')], ['/issues?q=Не найти & потерять', '_blank'], 'Ссылка ищет заявку по названию и открывается рядом: набранное в форме не пропадёт.');
+    },
+    leaves: async solution => {
+      const view = await creating(solution); await view.submit(); await view.settle(); await view.go('/issues'); same(view.post().state, 'pending', 'Человек ушёл, но заявку он отправил: запрос не отменяем.');
+      await view.reply(); same([view.url(), view.text('.place')], ['/issues', 'список'], 'Ответ пришёл после ухода. Человек уже занят другим, переносить его нельзя.');
+    },
+  }, 'create-page.ts', ['failure.ts', 'create-page.ts']),
 };

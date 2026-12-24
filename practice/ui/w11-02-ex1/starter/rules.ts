@@ -8,7 +8,7 @@ export function trimmedLength(min: number, max: number): ValidatorFn {
   return () => null; // TODO
 }
 
-/** Правило двух полей: у высокой важности описание не короче 20 символов. Ошибка: { details: true }. */
+/** Правило двух полей: у высокой срочности описание не короче 20 символов. Ошибка: { details: true }. */
 export function highNeedsDetails(form: AbstractControl<{ priority?: IssuePriority; description?: string }>): ValidationErrors | null {
   return null; // TODO
 }

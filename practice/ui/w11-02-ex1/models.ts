@@ -9,6 +9,6 @@ export interface IssueDraft {
 
 export const PRIORITIES: readonly { value: IssuePriority; label: string }[] = [
   { value: 'LOW', label: 'Низкая' },
-  { value: 'MEDIUM', label: 'Обычная' },
+  { value: 'MEDIUM', label: 'Средняя' },
   { value: 'HIGH', label: 'Высокая' },
 ];

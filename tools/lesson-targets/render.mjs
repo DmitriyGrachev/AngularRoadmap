@@ -74,16 +74,21 @@ export async function host(template, { imports = [], fields = {}, providers = []
   }
 }
 
-/** Opens the learner's routes at an address, the way a browser would. `go` moves on, `url` tells where the page is now. `prepare` runs before the first navigation.
+/** Opens the learner's routes at an address, the way a browser would. `go` moves on, `back` is the browser button, `url` tells where the page is now. `prepare` runs before the first navigation.
  * With `wait: false` the page is returned while it is still opening: a guard may be waiting for an answer that the check is going to give. */
 export async function visit(routes, url, { providers = [], inherit = 'emptyOnly', prepare = () => {}, wait = true } = {}) {
   const { TestBed } = await testing();
-  const [{ provideRouter, Router, withComponentInputBinding, withRouterConfig }, { RouterTestingHarness }] = await Promise.all([import('@angular/router'), import('@angular/router/testing')]);
+  const [{ provideRouter, Router, withComponentInputBinding, withRouterConfig }, { RouterTestingHarness }, { Location }] = await Promise.all([import('@angular/router'), import('@angular/router/testing'), import('@angular/common')]);
   TestBed.resetTestingModule(); document.body.replaceChildren();
   TestBed.configureTestingModule({ providers: [provideRouter(routes, withComponentInputBinding(), withRouterConfig({ paramsInheritanceStrategy: inherit })), ...providers] });
   const { fixture } = await RouterTestingHarness.create(), router = TestBed.inject(Router), view = wrap(fixture);
-  Object.assign(view, { router, inject: token => TestBed.inject(token), url: () => router.url, async go(address) { await router.navigateByUrl(address); await fixture.whenStable(); } });
+  Object.assign(view, {
+    router, inject: token => TestBed.inject(token), url: () => router.url,
+    async go(address) { await router.navigateByUrl(address); await fixture.whenStable(); },
+    async back() { TestBed.inject(Location).back(); await new Promise(done => setTimeout(done, 5)); await fixture.whenStable(); },
+  });
   await prepare(view);
+  router.setUpLocationChangeListener(); // without it the router does not hear the browser buttons
   const opened = view.go(url);
   if (wait) await opened; else await new Promise(done => setTimeout(done, 20));
   return Object.assign(view, { opened: () => opened });

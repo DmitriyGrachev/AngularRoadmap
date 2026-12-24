@@ -16,7 +16,7 @@ import { type IssueDraft, type IssuePriority, PRIORITIES } from './models';
       <textarea id="description" rows="4" formControlName="description"></textarea>
       <p class="count">{{ length() }} из 2000</p>
 
-      <label for="priority">Важность</label>
+      <label for="priority">Срочность</label>
       <select id="priority" formControlName="priority">
         @for (option of priorities; track option.value) { <option [value]="option.value">{{ option.label }}</option> }
       </select>

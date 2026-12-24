@@ -45,9 +45,16 @@ test('the Java API and the model behind the automated checks give the same answe
       const answers = await both(api, model, state, method, address, options);
       assert.deepEqual(withoutTime(answers.model), withoutTime(answers.java), `${method} ${address} ${options?.body === undefined ? '' : JSON.stringify(options.body).slice(0, 80)}`);
     }
-    const panel = path => fetch(`${api.url}${path}`, { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: path === '/mode' ? 'mode=flaky' : '' });
-    await panel('/mode');
+    const panel = (path, mode) => fetch(`${api.url}${path}`, { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: mode ? `mode=${mode}` : '' });
+    await panel('/mode', 'flaky');
     assert.deepEqual([(await fetch(`${api.url}/api/summary`)).status, (await fetch(`${api.url}/api/summary`)).status], [200, 503]);
+    await panel('/mode', 'gateway'); const gateway = await fetch(`${api.url}/api/summary`);
+    assert.deepEqual([gateway.status, gateway.headers.get('content-type')], [502, 'text/html; charset=utf-8']);
+    await panel('/mode', 'lost');
+    const create = () => fetch(`${api.url}/api/issues`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: 'Ответ потерян', priority: 'LOW' }) });
+    await assert.rejects(create(), 'the server saves the issue but never answers');
+    assert.equal((await create()).status, 400, 'a refusal is not lost');
+    assert.deepEqual(await (await fetch(`${api.url}/api/titles?title=${encodeURIComponent('Ответ потерян')}`)).json(), { taken: true });
     await panel('/reset');
     assert.equal((await (await fetch(`${api.url}/api/issues`)).json()).total, startingIssues().length);
     assert.match(await (await fetch(api.url)).text(), /Пульт учебного сервера/);

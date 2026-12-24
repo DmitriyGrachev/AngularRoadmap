@@ -45,6 +45,8 @@ public class IssueApi {
         MODES.put("random", "Случайная задержка до 2 секунд: ответы обгоняют друг друга");
         MODES.put("flaky", "Каждый второй запрос получает 503");
         MODES.put("error", "Каждый запрос получает 500");
+        MODES.put("gateway", "Каждый запрос получает 502 и страницу HTML, как от прокси");
+        MODES.put("lost", "Ответ на запись теряется: сервер всё сделал, но связь оборвалась");
     }
 
     static final Map<String, Issue> issues = new LinkedHashMap<>();
@@ -80,7 +82,7 @@ public class IssueApi {
         try {
             Request request = new Request(exchange.getRequestMethod(), exchange.getRequestURI().getRawPath(), query(exchange.getRequestURI().getRawQuery()), exchange.getRequestHeaders(), exchange);
             obstacles(request.query().getOrDefault("scenario", ""));
-            answer = route(request);
+            answer = mode.equals("gateway") ? new Answer(502, "text/html; charset=utf-8", "<html><body><h1>502 Bad Gateway</h1></body></html>".getBytes(StandardCharsets.UTF_8), Map.of()) : route(request);
         } catch (ApiError error) {
             answer = json(error.status, body("message", error.getMessage(), "fieldErrors", error.fieldErrors));
         } catch (IllegalArgumentException | JsonParseException error) {
@@ -88,9 +90,11 @@ public class IssueApi {
         } catch (Exception error) {
             answer = json(500, body("message", "Ошибка учебного сервера.", "fieldErrors", Map.of()));
         }
-        send(exchange, answer);
+        // Теряется только ответ о выполненной записи: отказ доходит, как обычно.
+        boolean lost = mode.equals("lost") && !exchange.getRequestMethod().equals("GET") && answer.status() < 300;
+        if (lost) exchange.close(); else send(exchange, answer);
         String requestId = exchange.getRequestHeaders().getFirst("X-Request-Id");
-        OUT.printf("%s %s → %d, %d мс%s%n", exchange.getRequestMethod(), URLDecoder.decode(exchange.getRequestURI().toString(), StandardCharsets.UTF_8), answer.status(), (System.nanoTime() - started) / 1_000_000, requestId == null ? "" : ", номер " + requestId);
+        OUT.printf("%s %s → %d%s, %d мс%s%n", exchange.getRequestMethod(), URLDecoder.decode(exchange.getRequestURI().toString(), StandardCharsets.UTF_8), answer.status(), lost ? " (ответ потерян)" : "", (System.nanoTime() - started) / 1_000_000, requestId == null ? "" : ", номер " + requestId);
     }
 
     /** Режим пульта действует на все запросы, ?scenario=… — на один. */

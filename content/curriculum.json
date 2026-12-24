@@ -3362,15 +3362,22 @@
       "id": "w11-03-ex1",
       "lessonId": "w11-03",
       "assessmentRevision": 1,
-      "mode": "manual",
+      "mode": "automated",
       "workspacePath": "practice/ui/w11-03-ex1",
       "editablePaths": [
-        "src/app/issue-form.ts",
-        "src/app/issue.service.ts",
-        "src/app/models.ts"
+        "failure.ts",
+        "create-page.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w11-03.md#criteria"
+      "requiredCheckIds": [
+        "failure",
+        "saving",
+        "once",
+        "opens",
+        "refused",
+        "unknown",
+        "leaves"
+      ],
+      "targetKey": "w11-03-ex1"
     },
     {
       "id": "checks-14",

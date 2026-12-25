@@ -6,6 +6,7 @@ const browser = process.env['BROWSER'] ?? '';
 
 export default defineConfig({
   testDir: '.',
+  testIgnore: 'starter/**',
   // Сервер один на всех, и тесты меняют одни и те же заявки. Поэтому они идут по очереди.
   workers: 1,
   timeout: 20_000,

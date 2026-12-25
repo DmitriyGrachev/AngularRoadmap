@@ -195,6 +195,11 @@
           },
           "configurations": {
             "production": {
+              "budgets": [
+                { "type": "initial", "maximumWarning": "450kB", "maximumError": "500kB" }
+              ],
+              "optimization": { "scripts": true, "styles": { "minify": true, "inlineCritical": false }, "fonts": true },
+              "sourceMap": { "scripts": true, "styles": false, "hidden": true },
               "outputHashing": "all"
             },
             "development": {

@@ -23,13 +23,16 @@ function run(command, args, { cwd, shell = false, show = () => true }) {
       for (const line of lines) if (!noise.test(line) && show(line)) console.log(line);
     });
   }
-  return { child, done: new Promise(done => child.once('close', code => done({ code, output }))) };
+  return { child, done: new Promise(done => {
+    child.once('error', error => { console.error(`Не запускается ${command}: ${error.message}. Нужен JDK 21 в PATH.`); done({ code: 1, output }); });
+    child.once('close', code => done({ code, output }));
+  }) };
 }
 
 /** The wrapper downloads its own Maven once: nothing has to be installed. */
 const maven = (args, { cwd = springFolder, show } = {}) => run(windows ? 'mvnw.cmd' : './mvnw', ['-B', '-ntp', '-q', ...args], { cwd, shell: windows, show }).done;
 
-const free = port => new Promise(done => { const probe = createServer().once('error', () => done(false)).once('listening', () => probe.close(() => done(true))); probe.listen(port, '127.0.0.1'); });
+export const portIsFree = port => new Promise(done => { const probe = createServer().once('error', () => done(false)).once('listening', () => probe.close(() => done(true))); probe.listen(port, '127.0.0.1'); });
 const unescape = text => text.replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code))).replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&quot;', '"').replaceAll('&apos;', "'").replaceAll('&amp;', '&');
 
 /** Test names and refusals from the XML reports of surefire. */
@@ -67,18 +70,33 @@ export async function assembleDemo(folder = join(root, '.cache/spring-demo')) {
   return target;
 }
 
-async function start(cwd = springFolder) {
-  if (!await free(8080)) { console.error('Порт 8080 занят. Скорее всего, работает practice:api: остановите его (Ctrl+C), оба сервера отвечают на одном адресе.'); return 1; }
-  console.log('Собираю сервер. В первый раз Maven скачивает библиотеки, это несколько минут.');
-  const built = await maven(['package', '-DskipTests'], { cwd });
-  if (built.code !== 0) return 1;
-  const { child, done } = run('java', ['-jar', join(cwd, 'target/tracker.jar')], { cwd, show: line => line.trim() !== '' });
-  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill());
-  for (let waiting = true; waiting && child.exitCode === null;) {
+/** One file with the server and the page. Files of an earlier page build would stay in target and get into the file too, so they go first. */
+export async function packSpring({ cwd = springFolder } = {}) {
+  await rm(join(cwd, 'target/classes/static'), { recursive: true, force: true });
+  return (await maven(['package', '-DskipTests'], { cwd })).code === 0;
+}
+
+/** Starts the packed server and waits for its first answer. */
+export async function openSpring({ cwd = springFolder, show = () => false } = {}) {
+  const { child, done } = run('java', ['-jar', join(cwd, 'target/tracker.jar')], { cwd, show });
+  process.once('exit', () => child.kill());
+  let over = false, answers = false;
+  void done.then(() => { over = true; });
+  while (!answers && !over) {
     await new Promise(next => setTimeout(next, 200));
-    waiting = !await fetch('http://127.0.0.1:8080/panel').then(answer => answer.ok, () => false);
+    answers = await fetch('http://127.0.0.1:8080/panel').then(answer => answer.ok, () => false);
   }
-  if (child.exitCode === null) console.log('Сервер готов: http://127.0.0.1:8080, пульт — http://127.0.0.1:8080/panel. Остановка — Ctrl+C.');
+  if (over) throw new Error(`Сервер не запустился. Посмотрите его журнал: java -jar ${join(cwd, 'target/tracker.jar')}`);
+  return { child, done, url: 'http://127.0.0.1:8080', stop: async () => { child.kill(); await done; } };
+}
+
+async function start(cwd = springFolder) {
+  if (!await portIsFree(8080)) { console.error('Порт 8080 занят. Скорее всего, работает practice:api: остановите его (Ctrl+C), оба сервера отвечают на одном адресе.'); return 1; }
+  console.log('Собираю сервер. В первый раз Maven скачивает библиотеки, это несколько минут.');
+  if (!await packSpring({ cwd })) return 1;
+  const { child, done } = await openSpring({ cwd, show: line => line.trim() !== '' });
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill());
+  console.log('Сервер готов: http://127.0.0.1:8080, пульт — http://127.0.0.1:8080/panel. Остановка — Ctrl+C.');
   return (await done).code ?? 0;
 }
 

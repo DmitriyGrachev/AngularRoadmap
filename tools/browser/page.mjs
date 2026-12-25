@@ -5,6 +5,7 @@ import { cp, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { extname, join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dirname, '../..'), site = 'http://lesson.test';
+export const typeOf = name => TYPES[extname(name)] ?? 'application/octet-stream';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const START = `import { bootstrapApplication } from '@angular/platform-browser';
 import * as lesson from './preview';
@@ -21,15 +22,15 @@ export async function launch(args = []) {
   }
 }
 
-/** Builds the page of one exercise: preview.ts with everything it imports and the styles of practice/ui. The caller removes `folder`. */
-export async function buildPage(directory) {
+/** Builds the page of one exercise: preview.ts with everything it imports and the styles of practice/ui. `hashed` names files the way the CLI does. The caller removes `folder`. */
+export async function buildPage(directory, { hashed = false } = {}) {
   const { bundle } = await import('./bundle.mjs'), folder = join(root, '.cache/solutions', randomUUID()), source = join(folder, 'source');
   await mkdir(folder, { recursive: true });
   try {
     await cp(directory, source, { recursive: true, filter: path => !/[\\/]starter$/.test(path) });
     await writeFile(join(source, 'start.ts'), START);
     for (const name of ['index.html', 'styles.css']) await cp(join(root, 'practice/ui/src', name), join(source, name));
-    return { folder, pages: await bundle({ source, main: 'start.ts', index: 'index.html', styles: 'styles.css', production: true, out: folder }) };
+    return { folder, pages: await bundle({ source, main: 'start.ts', index: 'index.html', styles: 'styles.css', production: true, hashed, out: folder }) };
   } catch (error) { await rm(folder, { recursive: true, force: true }); throw error; }
 }
 
@@ -53,11 +54,12 @@ export async function work(page, own, action) {
 
 /**
  * Opens the exercise and gives `visit` the page and its helpers. `prepare` runs before the page is opened.
- * `scripts` lists the scripts the page has asked for; `problems` — errors it did not handle.
+ * `scripts` lists the scripts the page has asked for; `problems` — errors it did not handle. `server` makes a server of its own for every
+ * visit: an object whose answer(request, name) returns { status, body, … }, 'abort' or nothing, which means a file of the build.
  */
-export async function onPage({ folder, pages }, visit, { prepare = () => {}, viewport = { width: 1280, height: 900 } } = {}) {
+export async function onPage({ pages }, visit, { prepare = () => {}, server = () => ({ answer: () => undefined }), viewport = { width: 1280, height: 900 } } = {}) {
   // An optimised function stops counting its calls, so the work is counted with the optimising compilers off.
-  const browser = await launch(['--js-flags=--no-opt --no-maglev']), scripts = [], problems = [];
+  const browser = await launch(['--js-flags=--no-opt --no-maglev']), scripts = [], problems = [], own = await ownCode(pages), host = await server(pages);
   try {
     const page = await (await browser.newContext({ viewport })).newPage();
     page.setDefaultTimeout(10_000);
@@ -67,17 +69,17 @@ export async function onPage({ folder, pages }, visit, { prepare = () => {}, vie
       const { origin, pathname } = new URL(route.request().url()), name = pathname === '/' ? 'index.html' : decodeURIComponent(pathname.slice(1));
       if (origin !== site) return route.abort();
       if (name.endsWith('.js')) scripts.push(name);
-      try { await route.fulfill({ body: await readFile(join(pages, name)), contentType: TYPES[extname(name)] ?? 'application/octet-stream' }); } catch { await route.fulfill({ status: 404 }).catch(() => {}); }
+      const given = await host.answer(route.request(), name);
+      if (given === 'abort') return route.abort();
+      try { await route.fulfill(given ?? { body: await readFile(join(pages, name)), contentType: typeOf(name) }); } catch { await route.fulfill({ status: 404 }).catch(() => {}); }
     });
-    // esbuild writes the path of a module before its code. The exercise's own modules are the ones from the compiled folder, except the ready files.
-    const own = await ownCode(pages);
     await prepare(page);
     await page.goto(`${site}/`);
-    return await visit(page, { scripts, problems, work: action => work(page, own, action) });
+    return await visit(page, { scripts, problems, host, work: action => work(page, own, action) });
   } finally { await browser.close(); }
 }
 
-/** Gives the text of a function when it comes from a file the learner edits, and nothing for libraries and ready files. */
+/** Gives the text of a function when it comes from a file the learner edits, and nothing for libraries and ready files: esbuild writes the path of a module before its code. */
 async function ownCode(pages, ready = /\/(preview|start)\.js$/) {
   const places = new Map();
   for (const name of await readdir(pages)) {
@@ -101,15 +103,15 @@ export async function until(message, probe, ms = 8000) {
   }
 }
 
-/** Checks that open the learner's page: `{ name: visit }` or `{ name: [visit, options of onPage] }`. The page is built once for a run. */
-export function pageChecks(checks) {
+/** Checks that open the learner's page: `{ name: visit }` or `{ name: [visit, options of onPage] }`. The page is built once for a run; `shared` options go to every check. */
+export function pageChecks(checks, { hashed, ...shared } = {}) {
   const built = new Map();
   const ready = directory => {
-    if (!built.has(directory)) built.set(directory, buildPage(directory).then(page => { process.on('exit', () => rmSync(page.folder, { recursive: true, force: true })); return page; }));
+    if (!built.has(directory)) built.set(directory, buildPage(directory, { hashed }).then(page => { process.on('exit', () => rmSync(page.folder, { recursive: true, force: true })); return page; }));
     return built.get(directory);
   };
   return Object.fromEntries(Object.entries(checks).map(([name, check]) => {
     const [visit, options] = Array.isArray(check) ? check : [check];
-    return [name, async ({ directory }) => { await onPage(await ready(directory), visit, options); }];
+    return [name, async ({ directory }) => { await onPage(await ready(directory), visit, { ...shared, ...options }); }];
   }));
 }

@@ -39,20 +39,24 @@ export async function selectLesson(argument, { author = false, target = join(roo
   return id;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const options = process.argv.slice(2), author = options.includes('--author'), measure = options.includes('--measure'), build = measure || options.includes('--build'), test = options.includes('--test');
-  try {
-    const id = await selectLesson(options.find(option => !option.startsWith('--')), { author });
-    if (measure && !await exists(join(root, 'practice/ui', `${id}-ex1`, 'measure.mjs'))) throw new Error('В этом занятии нечего измерять: нет файла measure.mjs.');
-    console.log(`Занятие ${id}${author ? ', вариант автора' : ''}: ${build ? 'сборка' : test ? 'тесты' : 'http://127.0.0.1:4306'}. Остановить — Ctrl+C.`);
-    await mkdir(join(root, 'dist'), { recursive: true });
-    const command = build ? ['build', 'ui'] : test ? ['test', 'ui', `--watch=${options.includes('--watch')}`, '--include', `${author ? 'src/.author/' : ''}${id}-ex1/*.spec.ts`] : ['serve', 'ui', '--host', '127.0.0.1', '--port', '4306'];
-    const child = spawn(process.execPath, [join(root, 'node_modules/@angular/cli/bin/ng.js'), ...command], { cwd: root, stdio: 'inherit' });
-    for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill());
-    child.on('close', code => {
-      process.exitCode = code ?? 0;
-      // The production build is what people get, so it is what a lesson measures.
-      if (measure && code === 0) spawn(process.execPath, [join(root, 'practice/ui', `${id}-ex1`, 'measure.mjs')], { cwd: root, stdio: 'inherit' }).on('close', result => { process.exitCode = result ?? 0; });
-    });
-  } catch (error) { console.error(error.message); process.exitCode = 1; }
+const node = (file, ...args) => spawn(process.execPath, [file, ...args], { cwd: root, stdio: 'inherit' });
+
+async function main(options) {
+  const has = name => options.includes(`--${name}`), author = has('author'), measure = has('measure'), release = has('release'), build = measure || has('build'), test = has('test');
+  const id = await selectLesson(options.find(option => !option.startsWith('--')), { author });
+  const script = join(root, 'practice/ui', `${id}-ex1`, measure ? 'measure.mjs' : 'release.mjs');
+  if ((measure || release) && !await exists(script)) throw new Error(`В этом занятии нет ${measure ? 'измерений: файла measure.mjs' : 'выпуска: файла release.mjs'}.`);
+  console.log(`Занятие ${id}${author ? ', вариант автора' : ''}: ${build ? 'сборка' : test ? 'тесты' : 'http://127.0.0.1:4306'}. Остановить — Ctrl+C.`);
+  await mkdir(join(root, 'dist'), { recursive: true });
+  const ng = build ? ['build', 'ui'] : test ? ['test', 'ui', `--watch=${has('watch')}`, '--include', `${author ? 'src/.author/' : ''}${id}-ex1/*.spec.ts`] : ['serve', 'ui', '--host', '127.0.0.1', '--port', '4306'];
+  // The release script builds its versions itself.
+  const child = release ? node(script) : node(join(root, 'node_modules/@angular/cli/bin/ng.js'), ...ng);
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill());
+  child.on('close', code => {
+    process.exitCode = code ?? 0;
+    // The production build is what people get, so it is what a lesson measures.
+    if (measure && code === 0) node(script).on('close', result => { process.exitCode = result ?? 0; });
+  });
 }
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });

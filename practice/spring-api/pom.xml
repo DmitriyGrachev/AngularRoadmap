@@ -42,6 +42,8 @@
       <resource>
         <directory>../../dist/issue-tracker/browser</directory>
         <targetPath>static</targetPath>
+        <!-- Карты исходного кода остаются у нас. -->
+        <excludes><exclude>*.map</exclude></excludes>
       </resource>
     </resources>
     <plugins>

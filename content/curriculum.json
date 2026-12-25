@@ -1762,8 +1762,8 @@
       "id": "w19-03",
       "week": 19,
       "order": 101,
-      "title": "Доставка и расследование инцидента",
-      "summary": "Подготовьте проверяемый выпуск, диагностику и восстановление.",
+      "title": "Выпуск: старые вкладки, кеш и отчёты о сбоях",
+      "summary": "Соберите трекер в один проверенный файл, не бросьте тех, у кого открыта прежняя версия, и узнавайте о сбоях раньше звонка.",
       "minutes": 180,
       "contentPath": "content/lessons/w19-03.md",
       "prerequisites": [
@@ -5060,13 +5060,27 @@
       "id": "w19-03-ex1",
       "lessonId": "w19-03",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w19-03-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w19-03-ex1",
       "editablePaths": [
-        "notes.md"
+        "new-release.ts",
+        "crash-reports.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w19-03.md#criteria"
+      "requiredCheckIds": [
+        "old-tab",
+        "once",
+        "offline",
+        "same-release",
+        "notice",
+        "seldom",
+        "fresh",
+        "crash",
+        "private",
+        "usual",
+        "flood",
+        "calm"
+      ],
+      "targetKey": "w19-03-ex1"
     },
     {
       "id": "w19-workshop-ex1",

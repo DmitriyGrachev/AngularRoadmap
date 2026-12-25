@@ -22,6 +22,7 @@ npm.cmd run practice:spring
 | w18-02 | `issues/`: `Issue`, `IssueView`, `IssueChange`, `IssueService`, `IssueController`; `problems/`: `Problems`, новый `Conflict` | `VersionsTest` |
 | w18-03 | `session/SecurityConfig.java`, `problems/Problems.java` | `SecurityTest` |
 | w18-workshop | `plans/`: `Plan`, `PlanView`, `PlanChange`, `PlanService`, `PlanController`; `pages/Pages.java` | `PlansTest`, `PagesTest` |
+| w19-03 | `pages/Pages.java`, `session/SecurityConfig.java`, новая папка `crashes/`: `Crash`, `CrashController` | `DeliveryTest` |
 
 ```powershell
 npm.cmd run practice:spring -- test ProblemsTest
@@ -105,3 +106,29 @@ npx.cmd ng build issue-tracker
 
 - Любой адрес без точки, которого нет среди файлов, — `index.html`: дальше разберётся маршрутизатор Angular.
 - Файла с точкой в имени нет — 404. Неизвестный адрес в `/api/` — 404 в виде Problem Details, а не страница.
+
+## Доставка (w19-03)
+
+| Что отдаём | `Cache-Control` |
+| --- | --- |
+| файл с хешем в имени: `main-SZSBPD5R.js`, `styles-MCVG2OO5.css` | `max-age=31536000, public, immutable` |
+| страницу по любому адресу и файлы без хеша | `no-cache` |
+| файла нет | 404, и этот ответ надолго не запоминают |
+
+Перед показом страницу сверяют по содержимому, а не по дате. После отката она старше той, что помнит браузер, и всё равно должна прийти. Подойдёт `ETag`.
+
+`Content-Security-Policy` у страницы:
+
+- по умолчанию и для скриптов — только `'self'`, без `'unsafe-inline'` и `'unsafe-eval'`;
+- `style-src 'self' 'unsafe-inline'`: стили компонентов Angular вставляет в страницу сам;
+- `img-src 'self' data:`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`.
+
+`POST /api/crashes` — страница сообщает о своём сбое, ответ 204:
+
+```json
+{ "message": "TypeError: …", "stack": "…", "where": "/issues", "release": "SZSBPD5R" }
+```
+
+- Доступен всем, без входа и без метки: сбой бывает и на странице входа, а `navigator.sendBeacon` своих заголовков не добавляет.
+- `message` обязателен, до 300 знаков, `stack` — до 4000, `where` — до 200, `release` — до 20. Иначе 400.
+- В журнал попадает одна запись уровня WARN. Прислать текст мог кто угодно: перевод строки в нём не должен начинать новую запись журнала.

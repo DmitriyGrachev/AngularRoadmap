@@ -1,6 +1,7 @@
 import { violations } from './axe.mjs';
 import { need, same } from './define.mjs';
 import { component, emitted, render } from './render.mjs';
+import { server, startingLists } from './server.mjs';
 
 const PURCHASE = Object.freeze({ title: 'Рабочее место', items: Object.freeze([
   { id: 'a', name: 'Монитор', quantity: 2, price: 18900 }, { id: 'b', name: 'Кабель', quantity: 3, price: 650 }, { id: 'c', name: 'Мышь', quantity: 1, price: 1200 },
@@ -15,16 +16,35 @@ function purchase(solution, value = PURCHASE) {
 
 /** The editor on the page. Rows are read from the screen, never from the form. */
 async function editor(solution, value = PURCHASE) {
-  need(solution, 'PurchaseEditor'); const view = await render(solution.PurchaseEditor, { inputs: { purchase: value } }), sent = emitted(view, 'saved'), row = index => view.all('.item')[index];
+  need(solution, 'PurchaseEditor'); const view = await render(solution.PurchaseEditor, { inputs: { purchase: value } });
+  return onRows(view, { sent: emitted(view, 'saved') });
+}
+function onRows(view, more) {
+  const row = index => view.all('.item')[index];
   const digits = text => Number(text.replace(/\D/g, '')), inRow = (index, selector) => { const found = row(index)?.querySelector(selector); if (!found) throw new Error(`В строке ${index + 1} нет ${selector}. Строк на экране: ${view.all('.item').length}.`); return found; };
   return Object.assign(view, {
-    sent, inRow, names: () => view.all('.item .name').map(({ value }) => value), sums: () => view.all('.item .sum').map(({ textContent }) => digits(textContent)), total: () => digits(view.text('.total')),
+    ...more, inRow, names: () => view.all('.item .name').map(({ value }) => value), sums: () => view.all('.item .sum').map(({ textContent }) => digits(textContent)), total: () => digits(view.text('.total')),
     async enter(index, selector, text) { const field = inRow(index, selector); field.focus(); await view.type(field, text); field.dispatchEvent(new Event('blur')); await view.stable(); },
     /** Presses a button of a row the way a person does: the button gets the focus first. */
     async press(index, selector) { const button = index === null ? view.find(selector) : inRow(index, selector); button.focus(); await view.click(button); },
     focus: () => { const element = document.activeElement, item = element.closest('.item'); return element === document.body ? 'нигде' : `${['name', 'quantity', 'price', 'up', 'down', 'remove', 'add', 'list-error', 'save'].find(name => element.classList.contains(name)) ?? element.id}${item ? ` ${view.all('.item').indexOf(item) + 1}` : ''}`; },
-    wrong: () => view.all('.item').map(item => [...item.querySelectorAll('[aria-invalid=true]')].map(field => field.className.split(' ')[0]).join('+')), told: () => view.all('.item .error').map(({ textContent }) => textContent.trim() !== ''),
+    wrong: () => view.all('.item').map(item => [...item.querySelectorAll('[aria-invalid=true]')].map(field => field.className.split(' ')[0]).join('+')), told: () => view.all('.item .error').map(({ textContent }) => textContent.trim() !== ''), notes: () => view.all('.item .error').map(({ textContent }) => textContent.trim()),
   });
+}
+
+const SERVED = startingLists().purchase;
+/** Three rows as they went to the server, and what has become of them by the time of the answer. */
+function lines(solution) {
+  need(solution, 'remember', 'refuseRows'); const { form, items } = purchase(solution), sent = solution.remember(items.controls); if (!Array.isArray(sent)) throw new Error('remember возвращает массив строк.');
+  return { form, items, sent, number(id, name) { solution.addItem(form); const row = items.at(-1); items.removeAt(items.length - 1); row.patchValue({ id, name }); return row; },
+    refuse: errors => solution.refuseRows(items.controls, sent, errors, ['name', 'quantity', 'price']), marks: () => items.controls.map(({ controls }) => Object.fromEntries(Object.entries(controls).filter(([, { errors }]) => errors).map(([name, { errors }]) => [name, errors.server ?? 'правило']))) };
+}
+/** The page with the purchase already loaded. Every following answer is given by the check. */
+async function page(solution) {
+  need(solution, 'PurchasePage'); const api = await server({ hold: true }), view = onRows(await render(solution.PurchasePage, { providers: api.providers })); api.last().answer(); await view.stable();
+  /** The last save. */
+  const put = () => { const last = api.last(); if (last.method !== 'PUT') throw new Error('«Сохранить» нажали, а запрос PUT /api/purchase не ушёл.'); return last; };
+  return { view, api, put, state: () => view.text('.state'), failed: () => view.texts('.failed').join(' '), async enter(index, name, quantity, price) { await view.enter(index, '.name', name); await view.enter(index, '.quantity', quantity); await view.enter(index, '.price', price); } };
 }
 
 export const week17 = {
@@ -54,7 +74,7 @@ export const week17 = {
     changes: async solution => {
       const { form, items, type } = purchase(solution), changed = () => solution.hasChanges(form, PURCHASE); same(changed(), false, 'Только что открыли.');
       type(1, 'price', 700); const typed = changed(); type(1, 'price', 650); same([typed, changed()], [true, false], 'Изменили и вернули: терять нечего, хотя dirty остался.');
-      solution.addItem(form); const added = changed(); items.removeAt(3); same([added, changed()], [true, false], 'Добавили строку и убрали.'); solution.moveItem(form, 0, 1); same(changed(), true, 'Порядок тоже важен.'); solution.moveItem(form, 1, 0);
+      type(1, 'name', ' Кабель '); same(changed(), false, 'Пробелы по краям сервер всё равно не увидит: это не правка.'); solution.addItem(form); const added = changed(); items.removeAt(3); same([added, changed()], [true, false], 'Добавили строку и убрали.'); solution.moveItem(form, 0, 1); same(changed(), true, 'Порядок тоже важен.'); solution.moveItem(form, 1, 0);
       items.removeAt(1); same(changed(), true, 'Удалили строку: dirty об этом молчит, а человек потеряет работу.');
     },
     draft: async solution => {
@@ -96,4 +116,65 @@ export const week17 = {
       await view.press(1, '.remove'); await view.enter(0, '.name', ''); same(component.hasChanges(), true, 'Удалили строку: есть что терять.'); await view.press(null, '.undo'); same([view.names(), view.wrong(), component.hasChanges(), view.total()], [['Монитор', 'Кабель', 'Мышь'], ['', '', ''], false, 40950], '«Отменить правки» возвращает закупку целиком, удалённую строку тоже.');
     },
   }, 'purchase-editor.ts', ['purchase-form.ts', 'purchase-editor.ts']),
+  'w17-02-ex1': component({
+    remember: async solution => {
+      const { items, sent, number } = lines(solution); items.at(0).controls.name.setValue('Проектор'); same([sent.map(({ row }) => items.controls.indexOf(row)), sent[0]?.values?.name, sent.length], [[0, 1, 2], 'Монитор', 3], 'Запомнены сами строки и значения, с которыми их отправили.');
+      items.removeAt(1); items.push(number(null, 'Стул')); const [mouse] = [items.at(1)]; items.removeAt(1); items.insert(0, mouse);
+      need(solution, 'numberRows'); solution.numberRows(sent, [{ id: 'x' }, { id: 'y' }, { id: 'z' }]); same(items.getRawValue().map(({ id, name }) => [id, name]), [['z', 'Мышь'], ['x', 'Проектор'], [null, 'Стул']], 'Номер получает та строка, которую отправили, где бы она ни стояла. Добавленная позже — ничего.');
+    },
+    places: async solution => {
+      const { items, sent, refuse, marks } = lines(solution), [monitor, , mouse] = items.controls; items.removeAt(2); items.insert(0, mouse); same([refuse({ 'items[0].quantity': ['Много.', 'Очень.'], 'items[2].name': ['Нельзя.'] }), marks()], [{ placed: 2, homeless: [] }, [{ name: 'Нельзя.' }, { quantity: 'Много. Очень.' }, {}]], 'Мышь подняли наверх, а отказ пришёл по отправленным местам.');
+      const moved = lines(solution); moved.items.removeAt(0); same([moved.refuse({ 'items[0].quantity': ['Много.'], 'items[1].quantity': ['Мало.'] }), moved.marks()], [{ placed: 1, homeless: [] }, [{ quantity: 'Мало.' }, {}]], 'Первую строку удалили: её отказ никому, отказ второй — строке, которая теперь первая.');
+      const typed = lines(solution); typed.items.at(1).controls.quantity.setValue(7); same([typed.refuse({ 'items[1].quantity': ['Много.'], 'items[1].name': ['Нельзя.'] }), typed.marks()], [{ placed: 1, homeless: [] }, [{}, { name: 'Нельзя.' }, {}]], 'Количество успели исправить: старый отказ не о нём. Название прежнее, и его отказ в силе.'); same([monitor.parent !== null, sent.length], [true, 3]);
+    },
+    homeless: async solution => {
+      const { refuse, marks, items } = lines(solution); same(refuse({ budget: ['Лимит.'], items: ['Список.'], 'items[0].id': ['Номер.'], 'items[9].name': ['Девятая.'], 'items[1].name.first': ['Глубже.'], 'Xitems[1].name': ['Похоже.'] }), { placed: 0, homeless: ['Лимит.', 'Список.', 'Номер.', 'Девятая.', 'Глубже.', 'Похоже.'] }, 'Всё, чему нет места на экране, должно вернуться странице: иначе человек не узнает, почему не сохранилось.');
+      same(marks(), [{}, {}, {}], 'У полей ошибок нет.'); items.removeAt(0); same(refuse({ 'items[0].id': ['Номер.'] }), { placed: 0, homeless: [] }, 'Удалённой строки нет и на форме: говорить не о чем.');
+    },
+    forget: async solution => {
+      need(solution, 'forgetRefusals', 'refuseField'); const { form, items, marks } = lines(solution); items.at(0).controls.price.setValue(-1); same([solution.refuseField(form.controls.title, PURCHASE.title, ['Занято.']), solution.refuseField(items.at(1).controls.name, 'Кабель', ['Нельзя.']), form.controls.title.errors], [true, true, { server: 'Занято.' }], 'refuseField ставит { server: текст }.');
+      solution.forgetRefusals(form); same([form.controls.title.errors, marks().map(errors => Object.keys(errors))], [null, [['price'], [], []]], 'Сняты только ошибки сервера, правила полей остались в силе.');
+    },
+    saves: async solution => {
+      const { view, api, put, enter, state } = await page(solution); same([state(), view.find('.save').getAttribute('aria-disabled')], ['Всё сохранено.', 'false'], 'Только что загрузили.'); await view.press(null, '.add'); await enter(3, 'Стул', '1', '5400'); same(state(), 'Есть несохранённые правки.', 'Добавили строку и заполнили её.');
+      await view.press(null, '.save'); same([put().path, put().body], ['/api/purchase', { title: SERVED.title, items: [...SERVED.items, { id: null, name: 'Стул', quantity: 1, price: 5400 }] }], 'Ушёл весь список.');
+      same([state(), view.find('.save').getAttribute('aria-disabled'), view.find('.save').disabled, view.focus()], ['Сохраняем…', 'true', false, 'save'], 'Запрос идёт: кнопка выключена через aria-disabled, фокус на ней.'); await view.press(null, '.save'); same(api.requests.length, 2, 'Второй запрос, пока идёт первый, не нужен.');
+      put().answer(); await view.stable(); same(state(), 'Всё сохранено.', 'Сервер ответил.'); await view.enter(3, '.quantity', '2'); await view.press(null, '.save'); same(put().body.items.at(-1), { id: 'i-4', name: 'Стул', quantity: 2, price: 5400 }, 'Второе сохранение: у стула уже есть номер. Без него сервер удалил бы эту строку и создал другую.');
+    },
+    editing: async solution => {
+      const { view, put, enter, state } = await page(solution); await view.press(null, '.add'); await enter(3, 'Стул', '1', '5400'); await view.press(null, '.save'); const fields = view.all('.item .name');
+      await view.press(3, '.up'); await view.enter(0, '.quantity', '1'); await view.press(null, '.add'); const field = view.inRow(4, '.name'); await view.type(field, 'Лам'); put().answer(); await view.stable();
+      same([view.names(), view.inRow(0, '.quantity').value, state()], [['Монитор', 'Кабель', 'Стул', 'Мышь', 'Лам'], '1', 'Есть несохранённые правки.'], 'Набранное за время запроса осталось.'); same([view.all('.item .name').includes(fields[0]), document.activeElement === field], [true, true], 'Элементы строк прежние, курсор там, где человек печатал.');
+      await view.type(field, 'Лампа'); await view.enter(4, '.price', '900'); await view.press(null, '.save'); same(put().body.items.map(({ id }) => id), ['i-1', 'i-2', 'i-4', 'i-3', null], 'Номер достался стулу, хотя его успели поднять.');
+    },
+    base: async solution => {
+      const { view, put, enter, state } = await page(solution); await view.press(null, '.add'); await enter(3, ' Стул ', '1', '5400'); await view.press(1, '.remove'); await view.press(null, '.save'); put().answer(); await view.stable(); same(state(), 'Всё сохранено.', 'Сервер убрал пробелы по краям: это не правка человека.');
+      await view.press(0, '.remove'); await view.press(null, '.undo'); same([view.names(), state()], [['Монитор', 'Мышь', 'Стул'], 'Всё сохранено.'], '«Отменить правки» возвращает последнее сохранённое, а не то, что загрузили утром.');
+    },
+    refusal: async solution => {
+      const { view, put, failed } = await page(solution); await view.enter(0, '.quantity', '4'); await view.press(null, '.save'); await view.press(2, '.up'); await view.press(1, '.up'); put().answer(); await view.stable();
+      same([view.names(), view.wrong(), view.notes(), failed()], [['Мышь', 'Монитор', 'Кабель'], ['', 'quantity', ''], ['', 'У поставщика осталось только 3.', ''], 'Проверьте отмеченные поля.'], 'Пока ждали, мышь подняли. Отказ о мониторе нашёл монитор.'); same(await violations(view.element), [], 'Нарушения доступности.');
+      await view.enter(1, '.quantity', '3'); same(view.wrong(), ['', '', ''], 'Исправили — ошибки нет.'); await view.press(null, '.save'); same([failed(), put().body.items[1].quantity], ['', 3], 'Новый запрос, прежний отказ со страницы ушёл.'); put().fail(400, 'Проверьте поля.', { title: ['Такая закупка уже есть.'] }); await view.stable(); same([view.text('#title-error'), view.find('#title').getAttribute('aria-invalid')], ['Такая закупка уже есть.', 'true'], 'Отказ о названии закупки.');
+    },
+    late: async solution => {
+      const { view, put, failed, state } = await page(solution); await view.enter(0, '.quantity', '4'); await view.press(null, '.save'); await view.press(0, '.remove'); put().answer(); await view.stable();
+      same([view.wrong(), failed(), state()], [['', ''], 'Пока сервер отвечал, строки изменились. Сохраните ещё раз.', 'Есть несохранённые правки.'], 'Монитор удалили: отмечать нечего, но закупка не сохранена, и сказать об этом нужно.');
+    },
+    neighbour: async solution => {
+      const { view, api, put } = await page(solution); await view.enter(0, '.quantity', '4'); await view.press(null, '.save'); put().answer(); await view.stable(); await view.enter(0, '.name', 'Клавиатура'); await view.press(null, '.save');
+      same([api.requests.length, put().body.items[0]], [3, { id: 'i-1', name: 'Клавиатура', quantity: 4, price: 18900 }], 'Исправили название, а не количество. Отказ о мониторах к клавиатурам не относится: решать снова серверу.'); put().answer(); await view.stable(); await view.enter(0, '.price', ''); await view.press(null, '.save'); same([api.requests.length, view.wrong()], [3, ['price', '', '']], 'Свои правила при этом работают.');
+    },
+    general: async solution => {
+      const { view, put, failed } = await page(solution); await view.enter(0, '.price', '44000'); await view.press(null, '.save'); put().answer(); await view.stable(); same([view.wrong(), failed()], [['', '', ''], 'У отдела осталось 90 000 ₽ на этот месяц.'], 'Поля budget на форме нет: текст показывает страница.');
+      await view.press(null, '.save'); put().fail(400, 'Проверьте поля.', { budget: ['Лимит.'], 'items[1].name': ['Нельзя.'] }); await view.stable(); same([view.wrong(), failed()], [['', 'name', ''], 'Лимит. Проверьте отмеченные поля.'], 'И общее, и у поля.'); await view.press(null, '.save'); put().answer({ status: 403, body: { message: 'Закупки закрыты до понедельника.' } }); await view.stable(); same(failed(), 'Закупки закрыты до понедельника.', 'Отказ без fieldErrors.');
+    },
+    unknown: async solution => {
+      const { view, put, failed, state } = await page(solution), text = 'Не удалось узнать, сохранена ли закупка. Нажмите «Сохранить» ещё раз: повтор безопасен.'; await view.enter(1, '.quantity', '5'); await view.press(null, '.save'); put().offline(); await view.stable(); same([failed(), view.inRow(1, '.quantity').value, state()], [text, '5', 'Есть несохранённые правки.'], 'Связь оборвалась: набранное на месте.');
+      await view.press(null, '.save'); put().answer({ status: 502, body: '<html>' }); await view.stable(); same(failed(), text, 'Страница прокси вместо ответа.'); await view.press(null, '.save'); put().answer(); await view.stable(); same([failed(), state()], ['', 'Всё сохранено.'], 'Повторили — сохранено.');
+    },
+    focus: async solution => {
+      const { view, put } = await page(solution); await view.enter(0, '.quantity', '4'); await view.press(null, '.save'); put().answer(); await view.stable(); same(view.focus(), 'quantity 1', 'Человек ждал ответа у кнопки: фокус на отмеченном поле.');
+      await view.press(null, '.save'); view.inRow(2, '.name').focus(); put().answer(); await view.stable(); same([view.focus(), view.wrong()], ['name 3', ['quantity', '', '']], 'Человек уже печатает в третьей строке: поле отмечено, но фокус из-под рук не забрали.');
+    },
+  }, 'purchase-page.ts', ['row-errors.ts', 'purchase-editor.ts', 'purchase-page.ts'], { library: ['purchase-form.ts'] }),
 };

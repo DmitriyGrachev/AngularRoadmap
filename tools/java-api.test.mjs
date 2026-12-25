@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { startJavaApi, verifyJar } from './java-api.mjs';
-import { createModel, startingIssues } from './lesson-targets/server.mjs';
+import { createModel, startingIssues, startingLists } from './lesson-targets/server.mjs';
 
 /** Sends the same request to Java and to the model that the automated checks use. */
 async function both(api, model, state, method, address, { body, file, csrf = true } = {}) {
@@ -20,6 +20,20 @@ async function both(api, model, state, method, address, { body, file, csrf = tru
     model: { status: answer.status, body: json ? answer.body : typeof answer.body?.text === 'function' ? await answer.body.text() : answer.body?.replace(/^\uFEFF/, ''), disposition: answer.headers?.['content-disposition'] },
   };
 }
+/** Rows of a list: replaced as a whole, refused with the place of the error, new ones get a number. */
+function listSteps() {
+  const { purchase, steps } = startingLists(), [monitor, cable, mouse] = purchase.items, [first, second] = steps['ISS-032'];
+  const put = (address, items, rest = {}) => ['PUT', address, { body: { ...rest, items } }], buy = (items, title = 'Закупка') => put('/api/purchase', items, { title }), plan = items => put('/api/issues/ISS-032/steps', items);
+  return [
+    ['GET', '/api/purchase'], ['DELETE', '/api/purchase'], ['PUT', '/api/purchase', { body: null }], ['PUT', '/api/purchase', { body: { title: 'x' } }], ['PUT', '/api/purchase', { body: { title: 'x', items: ['Стол'] } }],
+    buy([]), buy([monitor], '  '), ['PUT', '/api/purchase', { body: { items: [monitor] } }], buy([monitor], null), buy([{ ...monitor, quantity: 4 }, { ...cable, name: 'Монитор' }]), buy([{ ...monitor, quantity: 5 }]), buy([{ ...monitor, quantity: 7 }]),
+    buy([{ id: 'i-9', name: '', quantity: 0, price: -1 }, { id: monitor.id, name: 5, quantity: '2', price: 1.5 }, monitor, monitor, {}]), buy([{ name: 'Принтер', quantity: 1, price: 10 }, { id: null, name: ' стул ', quantity: 5, price: 10 }]),
+    buy([mouse, { id: null, name: ' Стул ', quantity: 1, price: 5400 }, monitor]), ['GET', '/api/purchase'], buy([cable]), buy([{ id: 'i-4', name: 'Стул', quantity: 4, price: 5400 }, { name: 'Лампа', quantity: 1, price: 900 }]), ['GET', '/api/purchase'],
+    ['GET', '/api/issues/ISS-032/steps'], ['GET', '/api/issues/ISS-001/steps'], ['GET', '/api/issues/missing/steps'], ['GET', '/api/issues/ISS-032/steps/s-1'], ['GET', '/api/files/FILE-1/steps'], ['POST', '/api/issues/ISS-032/steps', { body: {} }],
+    plan([{ ...first, title: ' ' }, { ...second, minutes: 481 }, { id: 's-9', title: 'Удалённый', minutes: 0, done: 'да' }, { title: 'x'.repeat(201), minutes: null, done: false }]), plan(Array.from({ length: 31 }, (_, index) => ({ title: `Шаг ${index}`, minutes: 1 }))),
+    plan([second, { id: null, title: ' Новый шаг ', minutes: null, done: true }, { ...first, done: false }]), ['GET', '/api/issues/ISS-032/steps'], plan([]), ['GET', '/api/issues/ISS-032/steps'], ['DELETE', '/api/issues/ISS-004'], ['GET', '/api/issues/ISS-004/steps'],
+  ];
+}
 const withoutTime = value => JSON.parse(JSON.stringify(value ?? null, (key, item) => key === 'createdAt' && !/^2026-(09|10)/.test(item) ? 'now' : item));
 
 test('the Java API and the model behind the automated checks give the same answers', { timeout: 60000 }, async () => {
@@ -35,6 +49,7 @@ test('the Java API and the model behind the automated checks give the same answe
     ['POST', '/api/issues', { body: { title: '  Новая заявка  ', description: 'Описание', priority: 'HIGH' } }], ['PATCH', '/api/issues/ISS-033', { body: { status: 'DONE', priority: 'LOW' } }], ['PATCH', '/api/issues/ISS-033', { body: { title: 'НОВАЯ заявка', description: 'Другое' } }],
     ['PATCH', '/api/issues/ISS-033', { body: { title: 'Фильтр забывает выбор' } }], ['PATCH', '/api/issues/ISS-033', { body: {} }], ['PATCH', '/api/issues/missing', { body: { status: 'DONE' } }],
     ['GET', `/api/titles?title=${encodeURIComponent('новая заявка')}`], ['GET', `/api/titles?title=${encodeURIComponent('новая заявка')}&except=ISS-033`], ['DELETE', '/api/issues/ISS-033'], ['GET', '/api/issues/ISS-033'], ['GET', '/api/summary'],
+    ...listSteps(),
     ['GET', '/api/session'], ['GET', '/api/files'], ['POST', '/api/session', { body: { login: 'olga', password: 'нет' } }], ['POST', '/api/session', { body: { login: 'ivan', password: 'ivan123' } }], ['GET', '/api/session'], ['GET', '/api/reports/issues.csv'],
     ['POST', '/api/files', { file, csrf: false }], ['POST', '/api/files', { file }], ['POST', '/api/files', { file: new File([], 'пусто.txt', { type: 'text/plain' }) }], ['POST', '/api/files', { file: new File([new Uint8Array(5 * 1024 * 1024 + 1)], 'big.bin') }],
     ['GET', '/api/files'], ['GET', '/api/files/FILE-1'], ['GET', '/api/files/FILE-9'], ['DELETE', '/api/files/FILE-1', { csrf: false }], ['DELETE', '/api/files/FILE-1'], ['GET', '/api/files'],

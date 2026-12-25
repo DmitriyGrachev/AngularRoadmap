@@ -7,6 +7,9 @@ import { join, resolve } from 'node:path';
 const root = resolve(import.meta.dirname, '../..');
 const STATUSES = ['OPEN', 'IN_PROGRESS', 'DONE'], PRIORITIES = ['LOW', 'MEDIUM', 'HIGH'], MAX_FILE = 5 * 1024 * 1024;
 const ACCOUNTS = { olga: { password: 'olga123', user: { login: 'olga', name: 'Ольга Климова', role: 'ADMIN' } }, ivan: { password: 'ivan123', user: { login: 'ivan', name: 'Иван Серов', role: 'USER' } } };
+/** What the server knows and the page does not: the rest of the stock and of the budget. */
+const STOCK = { монитор: 3, кабель: 10, стул: 4 }, BUDGET = 90_000, PURCHASE_LIMIT = 100_000;
+export const startingLists = () => JSON.parse(readFileSync(join(root, 'practice/issue-api/lists.json'), 'utf8'));
 export const startingIssues = () => JSON.parse(readFileSync(join(root, 'practice/issue-api/issues.json'), 'utf8'));
 
 class Refusal extends Error { constructor(status, message, fieldErrors = {}) { super(message); Object.assign(this, { status, fieldErrors }); } }
@@ -14,10 +17,10 @@ const invalid = () => new Refusal(400, 'Неверный JSON или парам�
 const notAllowed = () => new Refusal(405, 'Метод не поддерживается.');
 
 /** `session` is what the browser would keep in its HttpOnly cookie, `csrf` is readable. `file` is the uploaded File. */
-export function createModel(issues = startingIssues()) {
-  let lastIssue = issues.length, lastFile = 0;
+export function createModel(issues = startingIssues(), lists = startingLists()) {
+  let lastIssue = issues.length, lastFile = 0, lastItem = lists.purchase.items.length, lastStep = Object.values(lists.steps).flat().length;
   const sessions = new Map(), files = new Map();
-  const model = { issues, files, sessions, expire: () => sessions.clear(), open(login = 'olga') { const key = randomUUID(); sessions.set(key, { user: ACCOUNTS[login].user, csrf: randomUUID() }); return { session: key, csrf: sessions.get(key).csrf }; } };
+  const model = { issues, lists, files, sessions, expire: () => sessions.clear(), open(login = 'olga') { const key = randomUUID(); sessions.set(key, { user: ACCOUNTS[login].user, csrf: randomUUID() }); return { session: key, csrf: sessions.get(key).csrf }; } };
 
   const signedIn = request => sessions.get(request.session) ?? (() => { throw new Refusal(401, 'Войдите, чтобы продолжить.'); })();
   const protectedWrite = request => { const session = signedIn(request); if (session.csrf !== request.headers?.['x-xsrf-token']) throw new Refusal(403, 'Нет верного заголовка X-XSRF-TOKEN.'); return session; };
@@ -50,6 +53,61 @@ export function createModel(issues = startingIssues()) {
     if (old) issues[issues.indexOf(old)] = saved; else issues.push(saved);
     return { status: old ? 200 : 201, body: saved };
   }
+  /** Reads the rows of a list. An error names its place the way Spring does: items[2].quantity. */
+  function rowsOf({ body }, read) {
+    if (!body || typeof body !== 'object' || Array.isArray(body) || !Array.isArray(body.items) || body.items.some(row => !row || typeof row !== 'object' || Array.isArray(row))) throw invalid();
+    const errors = {}, fail = (path, text, over = false) => { if (over) errors[path] = [text]; else errors[path] ??= [text]; };
+    const text = (row, key, at) => { if (row[key] == null) return null; if (typeof row[key] === 'string') return row[key]; errors[at + key] = ['Ожидается строка.']; return null; };
+    const whole = (row, key, at) => { if (row[key] == null) return null; if (Number.isInteger(row[key])) return row[key]; errors[at + key] = ['Ожидается целое число.']; return null; };
+    const rows = read({ errors, fail, text, whole, rows: body.items });
+    if (Object.keys(errors).length) throw new Refusal(400, 'Проверьте поля.', errors);
+    return rows;
+  }
+  function purchase({ method, body }) {
+    if (method === 'GET') return { status: 200, body: lists.purchase };
+    if (method !== 'PUT') throw notAllowed();
+    let title = '';
+    const items = rowsOf({ body }, ({ fail, text, whole, rows, errors }) => {
+      const known = new Set(lists.purchase.items.map(({ id }) => id)), names = new Set(); let total = 0;
+      // The title is not a row, but its error is written the same way. An explicit null is not a missing field here.
+      if (body.title === null) errors.title = ['Ожидается строка.'];
+      title = (text(body, 'title', '') ?? '').trim(); if (!title) fail('title', 'Напишите, для чего закупка.');
+      const read = rows.map((row, index) => {
+        const at = `items[${index}].`, id = text(row, 'id', at), name = (text(row, 'name', at) ?? '').trim(), key = name.toLowerCase(), quantity = whole(row, 'quantity', at), price = whole(row, 'price', at);
+        if (id !== null && !known.delete(id)) fail(`${at}id`, `Строки «${name}» на сервере уже нет.`);
+        if (!name) fail(`${at}name`, 'Напишите, что купить.'); else if (names.has(key)) fail(`${at}name`, 'Такая строка уже есть.'); else if (key.includes('принтер')) fail(`${at}name`, 'Принтеры покупает только отдел печати.');
+        if (name) names.add(key);
+        if (quantity === null || quantity < 1 || quantity > 999) fail(`${at}quantity`, 'Количество — от 1 до 999.'); else if (quantity > (STOCK[key] ?? 999)) fail(`${at}quantity`, `У поставщика осталось только ${STOCK[key]}.`, true);
+        if (price === null || price < 0 || price > 1_000_000) fail(`${at}price`, 'Цена — от 0 до 1 000 000 ₽.');
+        total += (quantity ?? 0) * (price ?? 0); return { id, name, quantity: quantity ?? 0, price: price ?? 0 };
+      });
+      if (!rows.length) fail('items', 'Добавьте хотя бы одну строку.', true);
+      if (total > PURCHASE_LIMIT) fail('items', 'Закупку дороже 100 000 ₽ сначала согласуют.', true); else if (total > BUDGET) fail('budget', 'У отдела осталось 90 000 ₽ на этот месяц.', true);
+      return read;
+    });
+    lists.purchase = { title, items: items.map(item => ({ ...item, id: item.id ?? `i-${++lastItem}` })) };
+    return { status: 200, body: lists.purchase };
+  }
+  function steps({ method, body }, issueId) {
+    if (!issues.some(({ id }) => id === issueId)) throw new Refusal(404, 'Заявка не найдена.');
+    const old = lists.steps[issueId] ?? [];
+    if (method === 'GET') return { status: 200, body: { items: old } };
+    if (method !== 'PUT') throw notAllowed();
+    const saved = rowsOf({ body }, ({ fail, text, whole, rows }) => {
+      const known = new Set(old.map(({ id }) => id));
+      const read = rows.map((row, index) => {
+        const at = `items[${index}].`, id = text(row, 'id', at), title = (text(row, 'title', at) ?? '').trim(), minutes = whole(row, 'minutes', at);
+        if (id !== null && !known.delete(id)) fail(`${at}id`, `Шаг «${title}» уже удалил кто-то другой.`);
+        if (!title || title.length > 200) fail(`${at}title`, 'От 1 до 200 символов.');
+        if (minutes !== null && minutes < 1) fail(`${at}minutes`, 'Хотя бы одна минута.', true); if (minutes > 480) fail(`${at}minutes`, 'Шаг длиннее рабочего дня. Разбейте его на части.', true);
+        return { id, title, minutes, done: row.done === true };
+      });
+      if (rows.length > 30) fail('items', 'Не больше 30 шагов в одной заявке.', true);
+      return read;
+    });
+    lists.steps[issueId] = saved.map(step => ({ ...step, id: step.id ?? `s-${++lastStep}` }));
+    return { status: 200, body: { items: lists.steps[issueId] } };
+  }
   const described = ({ content, ...file }) => file;
   const download = (name, type, content) => ({ status: 200, body: content, type, headers: { 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}` } });
 
@@ -68,9 +126,10 @@ export function createModel(issues = startingIssues()) {
       if (!issue) throw new Refusal(404, 'Заявка не найдена.');
       if (method === 'GET') return { status: 200, body: issue };
       if (method === 'PATCH') return save(request, issue);
-      if (method === 'DELETE') { issues.splice(issues.indexOf(issue), 1); return { status: 204 }; }
+      if (method === 'DELETE') { issues.splice(issues.indexOf(issue), 1); delete lists.steps[id]; return { status: 204 }; }
       throw notAllowed();
     },
+    purchase,
     titles({ method, query }) { if (method !== 'GET') throw notAllowed(); return { status: 200, body: { taken: taken(query.title ?? '', query.except) } }; },
     summary({ method }) { if (method !== 'GET') throw notAllowed(); return { status: 200, body: Object.fromEntries(STATUSES.map(status => [status, issues.filter(issue => issue.status === status).length])) }; },
     session(request) {
@@ -120,6 +179,7 @@ export function createModel(issues = startingIssues()) {
       if (scenario === 'unauthorized') throw new Refusal(401, 'Войдите, чтобы продолжить.');
       if (scenario === 'forbidden') throw new Refusal(403, 'Недостаточно прав.');
       const [area, id, ...rest] = request.path.replace(/^\/api\//, '').split('/');
+      if (request.path.startsWith('/api/issues/') && rest.length === 1 && rest[0] === 'steps') return steps(request, decodeURIComponent(id));
       if (!request.path.startsWith('/api/') || !Object.hasOwn(areas, area) || rest.length) throw new Refusal(404, 'Такого адреса в API нет.');
       return areas[area](request, id && decodeURIComponent(id));
     } catch (error) {

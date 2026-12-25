@@ -70,9 +70,9 @@ export function moveItem(form: PurchaseForm, from: number, to: number): void {
 /** Отличается ли набранное от закупки. dirty не подходит: удалённая строка его не меняет. */
 export function hasChanges(form: PurchaseForm, purchase: Purchase): boolean {
   const { title, items } = form.getRawValue();
-  return title !== purchase.title || items.length !== purchase.items.length || items.some((item, index) => {
+  return title.trim() !== purchase.title || items.length !== purchase.items.length || items.some((item, index) => {
     const before = purchase.items[index];
-    return item.id !== before.id || item.name !== before.name || item.quantity !== before.quantity || item.price !== before.price;
+    return item.id !== before.id || item.name.trim() !== before.name || item.quantity !== before.quantity || item.price !== before.price;
   });
 }
 

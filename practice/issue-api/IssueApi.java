@@ -13,7 +13,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 /**
- * Учебный сервер курса: заявки, вход, файлы и отчёт. Только JDK и Gson.
+ * Учебный сервер курса: заявки, их шаги, закупка, вход, файлы и отчёт. Только JDK и Gson.
  * Данные живут в памяти до остановки. Договор описан в README.md, «пульт» — на http://127.0.0.1:8080.
  */
 public class IssueApi {
@@ -24,6 +24,10 @@ public class IssueApi {
     record Request(String method, String path, Map<String, String> query, Headers headers, HttpExchange exchange) {}
     record Answer(int status, String type, byte[] body, Map<String, List<String>> headers) {}
     record Event(long id, String data) {}
+    record Item(String id, String name, int quantity, int price) {}
+    record Purchase(String title, List<Item> items) {}
+    record Step(String id, String title, Integer minutes, boolean done) {}
+    record Lists(Purchase purchase, Map<String, List<Step>> steps) {}
 
     /** Отказ с договорным телом: { message, fieldErrors }. */
     static class ApiError extends RuntimeException {
@@ -33,10 +37,13 @@ public class IssueApi {
         ApiError(int status, String message) { this(status, message, Map.of()); }
     }
 
-    static final Gson JSON = new Gson();
+    static final Gson JSON = new Gson(), WITH_NULLS = new GsonBuilder().serializeNulls().create();
     static final PrintStream OUT = new PrintStream(new FileOutputStream(FileDescriptor.out), true, StandardCharsets.UTF_8);
     static final List<String> STATUSES = List.of("OPEN", "IN_PROGRESS", "DONE"), PRIORITIES = List.of("LOW", "MEDIUM", "HIGH");
     static final int MAX_FILE = 5 * 1024 * 1024;
+    /** Сколько осталось у поставщика и у отдела. Страница об этом не знает: узнаёт из отказа. */
+    static final Map<String, Integer> STOCK = Map.of("монитор", 3, "кабель", 10, "стул", 4);
+    static final int BUDGET = 90_000, PURCHASE_LIMIT = 100_000;
     static final Map<String, String> PASSWORDS = Map.of("olga", "olga123", "ivan", "ivan123");
     static final Map<String, User> USERS = Map.of("olga", new User("olga", "Ольга Климова", "ADMIN"), "ivan", new User("ivan", "Иван Серов", "USER"));
     static final Map<String, String> MODES = new LinkedHashMap<>();
@@ -60,7 +67,9 @@ public class IssueApi {
     static final Deque<Event> recent = new ArrayDeque<>();
     static final Set<BlockingQueue<Event>> listeners = ConcurrentHashMap.newKeySet();
     static final Event HANG_UP = new Event(-1, "");
-    static int lastIssue, lastFile, colleague;
+    static final Map<String, List<Step>> steps = new LinkedHashMap<>();
+    static Purchase purchase;
+    static int lastIssue, lastFile, lastItem, lastStep, colleague;
     static long lastEvent;
     static volatile String mode = "normal";
 
@@ -80,6 +89,9 @@ public class IssueApi {
         List<Issue> initial = JSON.fromJson(Files.readString(Path.of("practice/issue-api/issues.json")), new TypeToken<List<Issue>>() {}.getType());
         for (Issue issue : initial) issues.put(issue.id(), issue);
         lastIssue = initial.size(); lastFile = 0; colleague = 0;
+        Lists lists = JSON.fromJson(Files.readString(Path.of("practice/issue-api/lists.json")), Lists.class);
+        purchase = lists.purchase(); steps.clear(); steps.putAll(lists.steps());
+        lastItem = purchase.items().size(); lastStep = steps.values().stream().mapToInt(List::size).sum();
         publish("reset", null);
     }
 
@@ -128,13 +140,16 @@ public class IssueApi {
 
     static Answer route(Request request) throws IOException {
         String[] path = request.path().substring("/api/".length()).split("/");
-        if (path.length > 2) throw new ApiError(404, "Такого адреса в API нет.");
+        boolean ofIssue = path.length == 3 && path[0].equals("issues") && path[2].equals("steps");
+        if (path.length > 2 && !ofIssue) throw new ApiError(404, "Такого адреса в API нет.");
         // Сначала делим, потом расшифровываем: %2F внутри номера — не граница адреса.
-        String id = path.length == 2 ? URLDecoder.decode(path[1].replace("+", "%2B"), StandardCharsets.UTF_8) : null;
+        String id = path.length > 1 ? URLDecoder.decode(path[1].replace("+", "%2B"), StandardCharsets.UTF_8) : null;
+        if (ofIssue) return steps(request, id);
         return switch (path[0]) {
             case "issues" -> id == null ? issuesCollection(request) : oneIssue(request, id);
             case "titles" -> titleCheck(request);
             case "summary" -> summary(request);
+            case "purchase" -> purchase(request);
             case "session" -> session(request);
             case "files" -> id == null ? filesCollection(request) : oneFile(request, id);
             case "reports" -> report(request, id);
@@ -158,7 +173,7 @@ public class IssueApi {
         return switch (request.method()) {
             case "GET" -> json(200, issue);
             case "PATCH" -> save(request, issue);
-            case "DELETE" -> { issues.remove(id); publish("removed", id); yield empty(204); }
+            case "DELETE" -> { issues.remove(id); steps.remove(id); publish("removed", id); yield empty(204); }
             default -> throw notAllowed();
         };
     }
@@ -241,6 +256,83 @@ public class IssueApi {
         return json(200, counts);
     }
 
+    // ---------- Закупка и шаги заявки ----------
+
+    /** PUT заменяет закупку целиком: строк, которых нет в запросе, больше нет. Строка без номера — новая. */
+    static synchronized Answer purchase(Request request) throws IOException {
+        if (request.method().equals("GET")) return json(200, purchase);
+        if (!request.method().equals("PUT")) throw notAllowed();
+        JsonObject body = object(request, 65_536);
+        List<JsonObject> rows = rows(body);
+        Map<String, List<String>> errors = new LinkedHashMap<>();
+        Set<String> known = purchase.items().stream().map(Item::id).collect(Collectors.toSet()), names = new HashSet<>();
+        String title = Objects.requireNonNullElse(text(body, "title", errors), "").trim();
+        if (title.isEmpty()) errors.putIfAbsent("title", List.of("Напишите, для чего закупка."));
+        List<Item> items = new ArrayList<>();
+        long total = 0;
+        for (int index = 0; index < rows.size(); index++) {
+            JsonObject row = rows.get(index);
+            // Так же место ошибки назвал бы Spring: items[2].quantity.
+            String at = "items[" + index + "].", id = text(row, "id", errors, at), name = Objects.requireNonNullElse(text(row, "name", errors, at), "").trim(), key = name.toLowerCase(Locale.ROOT);
+            Integer quantity = whole(row, "quantity", errors, at), price = whole(row, "price", errors, at);
+            if (id != null && !known.remove(id)) errors.putIfAbsent(at + "id", List.of("Строки «" + name + "» на сервере уже нет."));
+            if (name.isEmpty()) errors.putIfAbsent(at + "name", List.of("Напишите, что купить."));
+            else if (!names.add(key)) errors.putIfAbsent(at + "name", List.of("Такая строка уже есть."));
+            else if (key.contains("принтер")) errors.putIfAbsent(at + "name", List.of("Принтеры покупает только отдел печати."));
+            if (quantity == null || quantity < 1 || quantity > 999) errors.putIfAbsent(at + "quantity", List.of("Количество — от 1 до 999."));
+            else if (quantity > STOCK.getOrDefault(key, 999)) errors.put(at + "quantity", List.of("У поставщика осталось только " + STOCK.get(key) + "."));
+            if (price == null || price < 0 || price > 1_000_000) errors.putIfAbsent(at + "price", List.of("Цена — от 0 до 1 000 000 ₽."));
+            total += (quantity == null ? 0L : quantity) * (price == null ? 0 : price);
+            items.add(new Item(id, name, quantity == null ? 0 : quantity, price == null ? 0 : price));
+        }
+        if (rows.isEmpty()) errors.put("items", List.of("Добавьте хотя бы одну строку."));
+        if (total > PURCHASE_LIMIT) errors.put("items", List.of("Закупку дороже 100 000 ₽ сначала согласуют."));
+        else if (total > BUDGET) errors.put("budget", List.of("У отдела осталось 90 000 ₽ на этот месяц."));
+        if (!errors.isEmpty()) throw new ApiError(400, "Проверьте поля.", errors);
+        purchase = new Purchase(title, items.stream().map(item -> item.id() != null ? item : new Item("i-" + ++lastItem, item.name(), item.quantity(), item.price())).toList());
+        return json(200, purchase);
+    }
+
+    /** Те же правила для шагов заявки. Об изменении узнают все, кто слушает события. */
+    static synchronized Answer steps(Request request, String issueId) throws IOException {
+        if (!issues.containsKey(issueId)) throw new ApiError(404, "Заявка не найдена.");
+        List<Step> old = steps.getOrDefault(issueId, List.of());
+        if (request.method().equals("GET")) return stepsOf(old);
+        if (!request.method().equals("PUT")) throw notAllowed();
+        List<JsonObject> rows = rows(object(request, 65_536));
+        Map<String, List<String>> errors = new LinkedHashMap<>();
+        Set<String> known = old.stream().map(Step::id).collect(Collectors.toSet());
+        List<Step> saved = new ArrayList<>();
+        for (int index = 0; index < rows.size(); index++) {
+            JsonObject row = rows.get(index);
+            String at = "items[" + index + "].", id = text(row, "id", errors, at), title = Objects.requireNonNullElse(text(row, "title", errors, at), "").trim();
+            Integer minutes = whole(row, "minutes", errors, at);
+            boolean done = row.get("done") instanceof JsonPrimitive value && value.isBoolean() && value.getAsBoolean();
+            if (id != null && !known.remove(id)) errors.putIfAbsent(at + "id", List.of("Шаг «" + title + "» уже удалил кто-то другой."));
+            if (title.isEmpty() || title.length() > 200) errors.putIfAbsent(at + "title", List.of("От 1 до 200 символов."));
+            if (minutes != null && minutes < 1) errors.put(at + "minutes", List.of("Хотя бы одна минута."));
+            if (minutes != null && minutes > 480) errors.put(at + "minutes", List.of("Шаг длиннее рабочего дня. Разбейте его на части."));
+            saved.add(new Step(id, title, minutes, done));
+        }
+        if (rows.size() > 30) errors.put("items", List.of("Не больше 30 шагов в одной заявке."));
+        if (!errors.isEmpty()) throw new ApiError(400, "Проверьте поля.", errors);
+        steps.put(issueId, saved.stream().map(step -> step.id() != null ? step : new Step("s-" + ++lastStep, step.title(), step.minutes(), step.done())).toList());
+        publish("changed", issueId);
+        return stepsOf(steps.get(issueId));
+    }
+
+    static Answer stepsOf(List<Step> list) { return new Answer(200, "application/json; charset=utf-8", WITH_NULLS.toJson(body("items", list)).getBytes(StandardCharsets.UTF_8), Map.of()); }
+
+    static List<JsonObject> rows(JsonObject body) {
+        if (!(body.get("items") instanceof JsonArray items)) throw new IllegalArgumentException("items");
+        List<JsonObject> rows = new ArrayList<>();
+        for (JsonElement row : items) {
+            if (!row.isJsonObject()) throw new IllegalArgumentException("row");
+            rows.add(row.getAsJsonObject());
+        }
+        return rows;
+    }
+
     // ---------- События ----------
 
     /** Сообщает всем, кто слушает: на сервере что-то изменилось. Событие называет заявку, но не пересказывает её. */
@@ -287,6 +379,18 @@ public class IssueApi {
         if (action.equals("create")) {
             int number = ++lastIssue;
             store(new Issue("ISS-%03d".formatted(number), "Заявка от коллеги " + number, "", "OPEN", PRIORITIES.get(number % 3), Instant.now().toString()), "created");
+            return;
+        }
+        if (action.equals("steps")) {
+            // Отмечает следующий шаг первой заявки с шагами. Все сделаны — добавляет ещё один.
+            Map.Entry<String, List<Step>> first = steps.entrySet().stream().filter(entry -> !entry.getValue().isEmpty()).findFirst().orElse(null);
+            if (first == null) return;
+            List<Step> list = new ArrayList<>(first.getValue());
+            Step next = list.stream().filter(step -> !step.done()).findFirst().orElse(null);
+            if (next != null) list.set(list.indexOf(next), new Step(next.id(), next.title(), next.minutes(), true));
+            else list.add(new Step("s-" + ++lastStep, "Шаг от коллеги", 30, false));
+            steps.put(first.getKey(), List.copyOf(list));
+            publish("changed", first.getKey());
             return;
         }
         List<Issue> newest = select(Map.of()).stream().limit(6).toList();
@@ -447,7 +551,7 @@ public class IssueApi {
             <style>body{font:17px/1.5 system-ui;max-width:620px;margin:40px auto;padding:0 16px;color:#1f3029}button{display:block;width:100%%;margin:8px 0;padding:11px 14px;font:inherit;text-align:left;border:1px solid #b9cabf;border-radius:8px;background:#fff;cursor:pointer}button[aria-current]{background:#dff0e4;border-color:#2c7a4b;font-weight:600}</style>
             <h1>Пульт учебного сервера</h1><p>Выберите, как сервер отвечает. Режим действует на все запросы сразу, код приложения менять не нужно.</p>
             <form method="post" action="/mode">%s</form>
-            <h2>Коллега</h2><p>События слушают: %d.</p><form method="post" action="/colleague"><button name="do" value="create">Коллега создал заявку</button><button name="do" value="change">Коллега изменил статус одной из новых заявок</button><button name="do" value="many">Коллега загрузил двадцать правок сразу</button></form><form method="post" action="/hang-up"><button>Оборвать соединения с событиями</button></form>
+            <h2>Коллега</h2><p>События слушают: %d.</p><form method="post" action="/colleague"><button name="do" value="create">Коллега создал заявку</button><button name="do" value="change">Коллега изменил статус одной из новых заявок</button><button name="do" value="many">Коллега загрузил двадцать правок сразу</button><button name="do" value="steps">Коллега отметил шаг в заявке ISS-032</button></form><form method="post" action="/hang-up"><button>Оборвать соединения с событиями</button></form>
             <h2>Действия</h2><form method="post" action="/expire"><button>Завершить все сессии: следующий запрос получит 401</button></form><form method="post" action="/reset"><button>Вернуть начальные данные</button></form></html>""".formatted(buttons, listeners.size());
         send(exchange, new Answer(200, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8), Map.of()));
     }
@@ -468,6 +572,21 @@ public class IssueApi {
         if (!body.has(key)) return null;
         if (body.get(key) instanceof JsonPrimitive value && value.isString()) return value.getAsString();
         errors.put(key, List.of("Ожидается строка."));
+        return null;
+    }
+
+    /** Поле строки списка. null и отсутствие значат одно и то же: значения нет. */
+    static String text(JsonObject row, String key, Map<String, List<String>> errors, String at) {
+        if (!row.has(key) || row.get(key).isJsonNull()) return null;
+        if (row.get(key) instanceof JsonPrimitive value && value.isString()) return value.getAsString();
+        errors.put(at + key, List.of("Ожидается строка."));
+        return null;
+    }
+
+    static Integer whole(JsonObject row, String key, Map<String, List<String>> errors, String at) {
+        if (!row.has(key) || row.get(key).isJsonNull()) return null;
+        if (row.get(key) instanceof JsonPrimitive value && value.isNumber() && value.getAsDouble() == value.getAsInt()) return value.getAsInt();
+        errors.put(at + key, List.of("Ожидается целое число."));
         return null;
     }
 

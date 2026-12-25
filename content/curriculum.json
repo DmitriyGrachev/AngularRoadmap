@@ -1613,8 +1613,8 @@
       "id": "w17-02",
       "week": 17,
       "order": 92,
-      "title": "Серверные ошибки динамических строк",
-      "summary": "Сопоставьте ошибки со стабильным ID и актуальной редакцией.",
+      "title": "Строки и сервер: чей это отказ",
+      "summary": "Сохраняйте список целиком и находите строку, о которой говорит отказ, даже если её уже переставили.",
       "minutes": 180,
       "contentPath": "content/lessons/w17-02.md",
       "prerequisites": [
@@ -1622,6 +1622,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
+        "w17-02-ex1",
         "middle-08"
       ]
     },
@@ -4535,6 +4536,34 @@
         "strict-form-types"
       ],
       "targetKey": "middle-07"
+    },
+    {
+      "id": "w17-02-ex1",
+      "lessonId": "w17-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w17-02-ex1",
+      "editablePaths": [
+        "row-errors.ts",
+        "purchase-editor.ts",
+        "purchase-page.ts"
+      ],
+      "requiredCheckIds": [
+        "remember",
+        "places",
+        "homeless",
+        "forget",
+        "saves",
+        "editing",
+        "base",
+        "refusal",
+        "late",
+        "neighbour",
+        "general",
+        "unknown",
+        "focus"
+      ],
+      "targetKey": "w17-02-ex1"
     },
     {
       "id": "middle-08",

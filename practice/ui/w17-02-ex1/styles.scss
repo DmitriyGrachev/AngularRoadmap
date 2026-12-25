@@ -1,0 +1,36 @@
+purchase-editor {
+  display: block; max-width: 760px;
+  input { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid #b9c6cc; border-radius: 6px; background: #fff; }
+  [aria-invalid=true] { border-color: #b23b2e; }
+  .error { min-height: 1.4em; margin: 0; color: #8c2f25; font-size: .92rem; }
+  .items { margin: 8px 0; padding: 0; list-style: none; }
+  .item + .item { margin-top: 10px; }
+  .item fieldset { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr) minmax(0, 1fr) 110px auto; gap: 4px 12px; align-items: end; margin: 0; padding: 4px 14px 8px; border: 1px solid #dce3e6; border-radius: 8px; }
+  .item legend { padding: 0 6px; color: #526975; font-size: .85rem; }
+  .item label { font-size: .92rem; }
+  .item .error { grid-column: 1 / -1; }
+  .sum { margin: 0 0 8px; text-align: right; white-space: nowrap; }
+  .tools { display: flex; gap: 4px; margin-bottom: 4px; }
+  .tools button { min-width: 36px; min-height: 36px; margin: 0; }
+  .total { margin: 12px 0; font-weight: 700; }
+  .list-error { margin: 8px 0; padding: 10px 14px; border-radius: 8px; background: #fbeae7; color: #8c2f25; }
+  .moved { min-height: 1.6em; margin: 0; color: #526975; font-size: .92rem; }
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .actions button { margin: 0; }
+  .state { margin: 0 0 0 8px; color: #526975; }
+  .save[aria-disabled=true] { opacity: .6; cursor: progress; }
+  @media (max-width: 700px) {
+    .item fieldset { grid-template-columns: 1fr 1fr; }
+    .item .wide { grid-column: 1 / -1; }
+    .tools { justify-content: flex-end; }
+  }
+}
+.failed { margin: 12px 0 0; max-width: 760px; padding: 10px 14px; border-radius: 8px; background: #fbeae7; color: #8c2f25; box-sizing: border-box; }
+late-refusal {
+  ul { max-width: 640px; padding: 0; list-style: none; }
+  li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 6px 0; border-bottom: 1px solid #dce3e6; }
+  li button { margin: 0; }
+  .by-index { color: #8c2f25; }
+  .by-row { color: #1f6b4a; }
+}
+.later { display: block; margin: 0 0 16px; }

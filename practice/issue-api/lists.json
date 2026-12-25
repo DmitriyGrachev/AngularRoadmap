@@ -1,0 +1,23 @@
+{
+  "purchase": {
+    "title": "Рабочее место для Анны",
+    "items": [
+      { "id": "i-1", "name": "Монитор", "quantity": 2, "price": 18900 },
+      { "id": "i-2", "name": "Кабель", "quantity": 2, "price": 650 },
+      { "id": "i-3", "name": "Мышь", "quantity": 1, "price": 1200 }
+    ]
+  },
+  "steps": {
+    "ISS-032": [
+      { "id": "s-1", "title": "Повторить на старом ноутбуке", "minutes": 30, "done": true },
+      { "id": "s-2", "title": "Записать профиль прокрутки", "minutes": 60, "done": true },
+      { "id": "s-3", "title": "Рисовать только видимые строки", "minutes": 240, "done": false },
+      { "id": "s-4", "title": "Проверить с клавиатуры", "minutes": 45, "done": false }
+    ],
+    "ISS-004": [
+      { "id": "s-5", "title": "Снять план запроса", "minutes": 40, "done": true },
+      { "id": "s-6", "title": "Добавить индекс по дате", "minutes": 20, "done": false },
+      { "id": "s-7", "title": "Показать ход загрузки", "minutes": null, "done": false }
+    ]
+  }
+}

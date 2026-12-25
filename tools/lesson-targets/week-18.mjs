@@ -1,6 +1,6 @@
 import { assertUiTypes } from '../type-check.mjs';
 import { need, ok, same, tick, unchanged } from './define.mjs';
-import { component, emitted, render } from './render.mjs';
+import { component, emitted, render, testing } from './render.mjs';
 import { server } from './server.mjs';
 
 /** Any answer a server, a proxy or nobody could give. */
@@ -39,6 +39,24 @@ async function editing(solution) {
     choice: async (field, side) => { await view.click(`[data-field=${field}] .${side}`); },
   };
 }
+/** The page of ISS-032 behind the learner's interceptor. Olga is signed in; every answer is given by the check. */
+async function signedPage(solution, { known = true } = {}) {
+  need(solution, 'resumeSession', 'SignInAgain'); const { HttpClient, provideHttpClient, withInterceptors } = await import('@angular/common/http'), { TestBed } = await testing();
+  const api = await server({ spring: true, secured: true, hold: true, login: 'olga' }), view = await render(solution.IssuePage, { providers: [provideHttpClient(withInterceptors([solution.resumeSession])), ...api.providers] });
+  const http = TestBed.inject(HttpClient), session = TestBed.inject(solution.Session), again = TestBed.inject(solution.SignInAgain), shown = selector => view.all(selector).length ? view.text(selector) : '';
+  if (known) session.restore().subscribe();
+  api.waiting().forEach(entry => entry.answer()); await view.stable(); api.requests.length = 0;
+  const told = async action => { action(); await view.stable(); await tick(); await view.stable(); };
+  return {
+    view, api, http, session, again, shown, told, dialog: () => view.find('dialog').open, log: () => api.requests.map(({ method, path }) => `${method} ${path}`),
+    /** Sends a request the way any service would and remembers what came back. */
+    ask(method, path, options) { const outcome = { value: undefined, error: undefined }; outcome.subscription = http.request(method, path, options).subscribe({ next: value => { outcome.value = value; }, error: error => { outcome.error = error; } }); return outcome; },
+    async enter(password = 'olga123') { await view.type('dialog [name=password]', password); await view.click('dialog .enter'); const entry = api.last(); if (`${entry.method} ${entry.path}` !== 'POST /api/session' || entry.state !== 'pending') throw new Error('В окне нажали «Войти и продолжить», а запроса POST /api/session нет.'); return entry; },
+    async refuseAll() { api.expire(); const all = api.waiting(); await told(() => all.forEach(entry => entry.answer())); },
+  };
+}
+const TOKEN = 'x-xsrf-token', cookieToken = () => /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1];
+
 const START = ['Зависает страница со ста заявками', 'Прокрутка дёргается на старых ноутбуках.', 'HIGH'], DECIDE = 'Решите, чьи правки оставить.';
 
 export const week18 = {
@@ -233,4 +251,66 @@ merged.value.nothing;
 merge(base, base, { title: 'a' });
 void [minutes, arrived];`),
   }, 'issue-editor.ts', ['merge.ts', 'issue-editor.ts'], { timeoutMs: 60000 }),
+  'w18-03-ex1': component({
+    resumed: async solution => {
+      const { view, api, shown, told, dialog, enter, refuseAll, log } = await signedPage(solution); await view.type('#description', 'Двадцать минут работы.'); await view.click('.save'); const first = api.last(); await refuseAll();
+      ok(dialog(), 'Запись получила 401, а окно входа не открылось.'); same([view.find('#description').value, shown('.state'), shown('.failed')], ['Двадцать минут работы.', 'Сохраняем…', ''], 'Пока окно открыто: набранное, .state, .failed. Страница просто ждёт ответа.');
+      const entry = await enter(); same(entry.body, { login: 'olga', password: 'olga123' }, 'Входит тот же человек.'); await told(() => entry.answer()); ok(!dialog(), 'Вошли, а окно не закрылось.');
+      same(log(), ['PATCH /api/issues/ISS-032', 'POST /api/session', 'PATCH /api/issues/ISS-032'], 'После входа запрос отправляют ещё раз.'); same(api.last().body, first.body, 'Тело повтора');
+      await told(() => api.last().answer()); same([shown('.state'), shown('.failed'), api.model.issues.find(({ id }) => id === 'ISS-032').description], ['Сохранено.', '', 'Двадцать минут работы.'], '.state, .failed и описание на сервере. Если здесь «Страница устарела», посмотрите, какая метка ушла с повтором.');
+    },
+    token: async solution => {
+      const { api, told, enter, refuseAll, ask } = await signedPage(solution), outcome = ask('POST', '/api/issues', { body: { title: 'Новая заявка', priority: 'LOW' }, headers: { 'Idempotency-Key': 'k-7' } }), before = api.last().headers[TOKEN]; await refuseAll(); const entry = await enter(); await told(() => entry.answer());
+      same(api.last().path, '/api/issues', 'Повторяют тот же запрос.'); ok(cookieToken() !== before, 'Сервер должен был сменить метку.'); same(api.last().headers[TOKEN], cookieToken(), 'После входа метка в cookie новая, а в заголовке повтора'); same(api.last().headers['idempotency-key'], 'k-7', 'Остальные заголовки остаются.'); await told(() => api.last().answer()); same(outcome.value?.title, 'Новая заявка', 'Кто отправлял, получает ответ повтора.');
+    },
+    together: async solution => {
+      const { api, told, dialog, enter, refuseAll, ask, log, again } = await signedPage(solution), all = [ask('GET', '/api/issues/ISS-001'), ask('GET', '/api/issues/ISS-002'), ask('PATCH', '/api/issues/ISS-003', { body: { priority: 'LOW', version: 0 } })]; await refuseAll();
+      ok(dialog(), 'Три запроса получили 401, а окна нет.'); const entry = await enter(); same(log().filter(line => line === 'POST /api/session').length, 1, 'Вход один на всех. Запросов POST /api/session'); await told(() => entry.answer());
+      same(log().slice(4).sort(), ['GET /api/issues/ISS-001', 'GET /api/issues/ISS-002', 'PATCH /api/issues/ISS-003'], 'После входа повторяют всех, кто ждал.'); await told(() => api.waiting().forEach(waiting => waiting.answer())); same(all.map(({ value }) => value?.id), ['ISS-001', 'ISS-002', 'ISS-003'], 'Каждый получил свой ответ.'); same([dialog(), again.asking()], [false, false], 'Второй раз окно не открывают.');
+    },
+    wrong: async solution => {
+      const { view, api, shown, told, dialog, enter, refuseAll } = await signedPage(solution); await view.type('#description', 'Набранное.'); await view.click('.save'); await refuseAll(); const bad = await enter('забыла'); const before = api.requests.length; await view.type('dialog [name=password]', 'забыла'); await view.click('dialog .enter'); same(api.requests.length, before, 'Нажали второй раз, пока первый вход проверяют.');
+      same(shown('dialog .enter'), 'Входим…', 'Кнопка, пока вход проверяют.'); await told(() => bad.answer()); same([dialog(), shown('dialog .problem'), shown('dialog .enter')], [true, 'Неверный логин или пароль.', 'Войти и продолжить'], 'Пароль неверный: окно открыто, текст в окне, кнопка снова свободна.');
+      const good = await enter(); same(shown('dialog .problem'), '', 'Новая попытка: прежнего текста уже нет.'); await told(() => good.answer()); same(api.last().method, 'PATCH', 'Со второй попытки вошли: запрос дождался.');
+    },
+    later: async solution => {
+      const { view, api, shown, told, dialog, enter, refuseAll, log } = await signedPage(solution); await view.type('#description', 'Набранное.'); await view.click('.save'); await refuseAll(); const bad = await enter('забыла'); await told(() => bad.answer()); await view.click('dialog .later'); await tick(); await view.stable();
+      same([dialog(), log().length, shown('.failed'), view.find('#description').value], [false, 2, 'Войдите, чтобы продолжить.', 'Набранное.'], '«Не сейчас»: окно, число запросов, отказ на странице, набранное.'); ok(view.all('.ended').length, 'Входа всё ещё нет: страница должна показывать «Вход закончился», то есть needed() — true.');
+      await view.click('.save'); await refuseAll(); ok(dialog(), 'Человек снова нажал «Сохранить»: спрашивают ещё раз.'); same(shown('dialog .problem'), '', 'Окно открывается без прежних ошибок.'); const entry = await enter(); await told(() => entry.answer()); await told(() => api.last().answer()); same([shown('.state'), view.all('.ended').length], ['Сохранено.', 0], 'Вошли: .state и строка «Вход закончился».');
+    },
+    background: async solution => {
+      const { view, api, told, dialog, enter, refuseAll, log } = await signedPage(solution); view.component.refresh(); await refuseAll(); same([dialog(), view.all('.ended').length], [false, 1], 'Фоновое чтение получило 401. Окно не открывают: человек сейчас печатает. Но строка «Вход закончился» нужна.');
+      await view.click('.enter-again'); ok(dialog(), 'Нажали «Войти» в строке.'); const entry = await enter(); await told(() => entry.answer()); same([dialog(), view.all('.ended').length, log()], [false, 0, ['GET /api/summary', 'POST /api/session']], 'Вошли: окно, строка, запросы.');
+    },
+    late: async solution => {
+      const { api, told, dialog, enter, ask, log } = await signedPage(solution), quick = ask('GET', '/api/issues/ISS-001'), slow = ask('PATCH', '/api/issues/ISS-002', { body: { priority: 'LOW', version: 0 } }), [first, second] = api.waiting(), refuse = entry => entry.fail(401, 'Войдите, чтобы продолжить.', {}, { type: 'unauthorized' });
+      await told(() => refuse(first)); const entry = await enter(); await told(() => entry.answer()); await told(() => refuse(second)); same([dialog(), log().slice(-1)], [false, ['PATCH /api/issues/ISS-002']], 'Медленный запрос ушёл ещё до нового входа, а 401 на него пришёл после. Спрашивать второй раз незачем: повторяют сразу.');
+      same(api.last().headers[TOKEN], cookieToken(), 'Метка этого повтора'); await told(() => api.waiting().forEach(waiting => waiting.answer())); same([quick.value?.id, slow.value?.id], ['ISS-001', 'ISS-002'], 'Оба дождались ответов.');
+    },
+    endless: async solution => {
+      const { api, told, dialog, enter, refuseAll, ask, log } = await signedPage(solution), outcome = ask('GET', '/api/issues/ISS-001'); await refuseAll(); const entry = await enter(); await told(() => entry.answer()); await told(() => api.last().fail(401, 'Войдите, чтобы продолжить.', {}, { type: 'unauthorized' }));
+      same([dialog(), outcome.error?.status, log().length], [false, 401, 3], 'Повтор тоже получил 401. Его ошибка уходит тому, кто спрашивал: иначе страница может спрашивать без конца. Окно, статус ошибки, запросов.');
+    },
+    others: async solution => {
+      const { api, told, dialog, ask, session, log } = await signedPage(solution);
+      for (const status of [403, 404, 409, 500]) { const outcome = ask('PATCH', '/api/issues/ISS-001', { body: {} }); await told(() => api.last().fail(status, 'Отказ.', {}, { type: 'forbidden' })); same([outcome.error?.status, dialog()], [status, false], `Отказ ${status}: вход тут ни при чём.`); }
+      const lost = ask('GET', '/api/summary'); await told(() => api.last().offline()); same([lost.error?.status, dialog()], [0, false], 'Нет связи.');
+      let wrong; session.signIn('olga', 'нет').subscribe({ error: error => { wrong = error.status; } }); await told(() => api.last().answer()); same([wrong, dialog(), log().filter(line => line === 'POST /api/session').length], [401, false, 1], 'Для /api/session ответ 401 — обычный: пароль неверный.');
+      ask('GET', '/api/issues/ISS-001'); await told(() => api.last().fail(401)); ok(dialog(), 'А на 401 от остальных адресов окно открывают.');
+    },
+    nobody: async solution => {
+      const { told, dialog, ask, api, session, refuseAll } = await signedPage(solution, { known: false }), outcome = ask('GET', '/api/issues'); api.expire(); await told(() => api.last().answer()); same([outcome.error?.status, dialog()], [401, false], 'Никто ещё не входил: продолжать нечего, на вход ведёт guard. Статус ошибки, окно.');
+      session.signIn('olga', 'olga123').subscribe(); await told(() => api.last().answer()); ask('GET', '/api/issues'); await refuseAll(); ok(dialog(), 'Вошли, и вход закончился: теперь окно нужно.');
+    },
+    left: async solution => {
+      const { told, dialog, enter, refuseAll, ask, log } = await signedPage(solution), outcome = ask('GET', '/api/issues/ISS-001'); await refuseAll(); ok(dialog(), 'Окно не открылось.'); outcome.subscription.unsubscribe(); const entry = await enter(); await told(() => entry.answer()); same(log(), ['GET /api/issues/ISS-001', 'POST /api/session'], 'Человек ушёл со страницы, пока окно было открыто: ответ никому не нужен.');
+    },
+    types: (_solution, context) => assertUiTypes(context, `import type { HttpInterceptorFn } from '@angular/common/http';
+import type { Observable } from 'rxjs';
+import { resumeSession } from './resume';
+import type { SignInAgain } from './sign-in-again';
+declare const again: SignInAgain;
+const interceptor: HttpInterceptorFn = resumeSession, entered: Observable<boolean> = again.ask(), flags: boolean[] = [again.asking(), again.pending(), again.needed()], text: string = again.problem();
+void [interceptor, entered, flags, text];`),
+  }, 'resume.ts', ['sign-in-again.ts', 'resume.ts'], { timeoutMs: 60000, library: ['issue-page.ts', 'session.ts'] }),
 };

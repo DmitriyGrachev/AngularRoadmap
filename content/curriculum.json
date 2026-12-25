@@ -1696,8 +1696,8 @@
       "id": "w18-03",
       "week": 18,
       "order": 97,
-      "title": "Сессии, CSRF и границы доступа",
-      "summary": "Отделите удобство frontend от серверных гарантий безопасности.",
+      "title": "Сессия, CSRF и границы доверия",
+      "summary": "Закройте API на сервере и научите страницу переживать конец сессии: спросить пароль, повторить запрос и ничего не потерять.",
       "minutes": 180,
       "contentPath": "content/lessons/w18-03.md",
       "prerequisites": [
@@ -4817,13 +4817,27 @@
       "id": "w18-03-ex1",
       "lessonId": "w18-03",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w18-03-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w18-03-ex1",
       "editablePaths": [
-        "notes.md"
+        "sign-in-again.ts",
+        "resume.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w18-03.md#criteria"
+      "requiredCheckIds": [
+        "resumed",
+        "token",
+        "together",
+        "wrong",
+        "later",
+        "background",
+        "late",
+        "endless",
+        "others",
+        "nobody",
+        "left",
+        "types"
+      ],
+      "targetKey": "w18-03-ex1"
     },
     {
       "id": "w18-workshop-ex1",

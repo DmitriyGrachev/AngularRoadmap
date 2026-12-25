@@ -1,0 +1,16 @@
+issue-page {
+  display: block; max-width: 560px;
+  label { display: block; margin-top: 8px; font-weight: 600; }
+  textarea, input { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid #b9c6cc; border-radius: 6px; background: #fff; font: inherit; }
+  .save, .remove { margin: 12px 8px 0 0; }
+  .save[aria-disabled=true] { opacity: .6; cursor: progress; }
+  .state, .summary { min-height: 1.5em; margin: 8px 0 0; color: #526975; }
+  .ended { padding: 10px 14px; border-radius: 8px; background: #fdf3dc; }
+  .ended button { margin: 0 0 0 8px; }
+  .failed { padding: 10px 14px; border-radius: 8px; background: #fbeae7; color: #8c2f25; }
+  dialog { width: min(420px, 92vw); padding: 8px 24px 24px; border: 0; border-radius: 12px; box-shadow: 0 16px 48px rgb(20 40 50 / 30%); }
+  dialog::backdrop { background: rgb(20 40 50 / 45%); }
+  dialog input[readonly] { background: #f1f4f5; }
+  dialog .problem { min-height: 1.4em; margin: 6px 0; color: #8c2f25; }
+  dialog button { margin: 0 8px 0 0; }
+}

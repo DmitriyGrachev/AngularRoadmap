@@ -145,6 +145,11 @@ export async function prepareAngular({ zone = false } = {}) {
   await installBrowser();
   // zone.js patches the EventTarget it finds: here it has to be the one of the page.
   if (zone) { globalThis.EventTarget = window.EventTarget; await import('zone.js'); }
+  // jsdom draws nothing, so it has no modal windows either: the attribute, the focus and its return are what a check can see.
+  if (!window.HTMLDialogElement.prototype.showModal) Object.assign(window.HTMLDialogElement.prototype, {
+    showModal() { if (this.open) return; this.before = document.activeElement; this.open = true; (this.querySelector('[autofocus]') ?? this.querySelector('button, input, a[href]') ?? this).focus(); },
+    close(value) { if (!this.open) return; this.open = false; if (value !== undefined) this.returnValue = value; this.before?.focus?.(); this.dispatchEvent(new window.Event('close')); },
+  });
   // jsdom has no layout, so nothing ever changes its size; a check may install its own observer.
   globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} };
   await import('@angular/compiler');

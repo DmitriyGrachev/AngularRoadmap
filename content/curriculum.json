@@ -1745,8 +1745,8 @@
       "id": "w19-02",
       "week": 19,
       "order": 100,
-      "title": "Профилирование и большие таблицы",
-      "summary": "Измерьте работу экрана и рассчитайте виртуальное окно.",
+      "title": "Медленная страница: измерить, найти, исправить",
+      "summary": "Найдите по записи браузера, что тормозит журнал на три тысячи строк, и докажите числом каждую правку.",
       "minutes": 180,
       "contentPath": "content/lessons/w19-02.md",
       "prerequisites": [
@@ -1754,6 +1754,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
+        "w19-02-ex1",
         "middle-12"
       ]
     },
@@ -5013,6 +5014,31 @@
         "rejects-role-and-ownership-mutants"
       ],
       "targetKey": "middle-11"
+    },
+    {
+      "id": "w19-02-ex1",
+      "lessonId": "w19-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w19-02-ex1",
+      "editablePaths": [
+        "journal-page.ts",
+        "journal-page.html",
+        "journal-page.css"
+      ],
+      "requiredCheckIds": [
+        "search",
+        "window",
+        "end",
+        "idle",
+        "hover",
+        "formatter",
+        "report",
+        "offline",
+        "closed",
+        "reader"
+      ],
+      "targetKey": "w19-02-ex1"
     },
     {
       "id": "middle-12",

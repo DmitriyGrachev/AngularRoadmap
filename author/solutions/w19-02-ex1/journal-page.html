@@ -1,0 +1,34 @@
+<header>
+  <h1>Журнал действий</h1>
+  <p class="clock">Открыт {{ seconds() }} с</p>
+  <button #toggle type="button" class="report-toggle" [attr.aria-expanded]="reportOpen()" (click)="reportOpen.set(!reportOpen())">Сводка за месяц</button>
+</header>
+
+@defer (when reportOpen(); prefetch on hover(toggle)) {
+  @if (reportOpen()) {
+    <day-report [entries]="entries()" />
+  }
+} @loading {
+  <p class="report-wait">Готовим сводку…</p>
+} @error {
+  <p class="report-failed" role="alert">Сводка не загрузилась. Обновите страницу.</p>
+}
+
+<p class="tools">
+  <label>Поиск <input type="search" class="query" #field [value]="query()" (input)="search(field.value)" /></label>
+  <span class="found" role="status">{{ rows().length > 0 ? 'Записей: ' + rows().length : 'Ничего не найдено' }}</span>
+</p>
+
+<div class="table" role="table" aria-label="Журнал действий" [attr.aria-rowcount]="rows().length + 1">
+  <div class="head" role="row" aria-rowindex="1">
+    <span role="columnheader">Когда</span><span role="columnheader">Кто</span><span role="columnheader">Что</span><span role="columnheader">Где</span>
+  </div>
+  <cdk-virtual-scroll-viewport class="rows" role="rowgroup" tabindex="0" itemSize="37">
+    <div *cdkVirtualFor="let row of rows(); let index = index" class="row" role="row" [attr.aria-rowindex]="index + 2">
+      <span role="cell" class="when">{{ when(row.at) }}</span>
+      <span role="cell" class="who">{{ row.who }}</span>
+      <span role="cell" class="action">{{ row.action }}</span>
+      <span role="cell" class="object">{{ row.object }}</span>
+    </div>
+  </cdk-virtual-scroll-viewport>
+</div>

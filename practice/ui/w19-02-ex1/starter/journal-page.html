@@ -1,0 +1,30 @@
+<header>
+  <h1>Журнал действий</h1>
+  <p class="clock">Открыт {{ seconds() }} с</p>
+  <button type="button" class="report-toggle" [attr.aria-expanded]="reportOpen()" (click)="reportOpen.set(!reportOpen())">Сводка за месяц</button>
+</header>
+
+@if (reportOpen()) {
+  <day-report [entries]="entries()" />
+}
+
+<p class="tools">
+  <label>Поиск <input type="search" class="query" #field [value]="query()" (input)="search(field.value)" /></label>
+  <span class="found" role="status">{{ rows().length > 0 ? 'Записей: ' + rows().length : 'Ничего не найдено' }}</span>
+</p>
+
+<div class="table" role="table" aria-label="Журнал действий">
+  <div class="head" role="row">
+    <span role="columnheader">Когда</span><span role="columnheader">Кто</span><span role="columnheader">Что</span><span role="columnheader">Где</span>
+  </div>
+  <div class="rows" role="rowgroup" tabindex="0" #area>
+    @for (row of rows(); track row) {
+      <div class="row" role="row" [class.hovered]="hovered() === row.id" (mouseenter)="hovered.set(row.id)" (mouseleave)="hovered.set(null)">
+        <span role="cell" class="when">{{ row.when }}</span>
+        <span role="cell" class="who">{{ row.who }}</span>
+        <span role="cell" class="action">{{ row.action }}</span>
+        <span role="cell" class="object">{{ row.object }}</span>
+      </div>
+    }
+  </div>
+</div>

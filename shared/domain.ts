@@ -17,7 +17,7 @@ const lessonTargetKeys = [
   'w12-01', 'w12-02', 'w12-03', 'w12-04', 'w12-05', 'w12-workshop', 'w13-01', 'w13-02', 'w13-03', 'w13-04', 'w13-05', 'w13-workshop',
   'w14-01', 'w14-02', 'w14-03', 'w14-workshop', 'w15-01', 'w15-02', 'w15-03', 'w15-workshop',
   'w16-01', 'w16-02', 'w16-03', 'w16-workshop', 'w17-01', 'w17-02', 'w17-03', 'w17-workshop',
-  'w18-01', 'w18-02', 'w18-03', 'w18-workshop', 'w19-01'
+  'w18-01', 'w18-02', 'w18-03', 'w18-workshop', 'w19-01', 'w19-02'
 ].map(id => `${id}-ex1`);
 export const targetKeys: readonly string[] = [
   'foundations-w2-03',

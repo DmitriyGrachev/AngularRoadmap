@@ -8,15 +8,16 @@ import { compileSolution } from '../solution-loader.mjs';
 /**
  * `source` is the folder of the application, `main` the file that starts it, `out` an empty folder for the result.
  * Libraries are published half-compiled and finish in the browser, so the compiler goes there too.
+ * `production` turns off the second pass and the other help Angular gives a developer; names stay readable unless `minify` is set.
  */
-export async function bundle({ source, main = 'src/main.ts', index = 'src/index.html', styles = 'src/styles.css', out, minify = false }) {
+export async function bundle({ source, main = 'src/main.ts', index = 'src/index.html', styles = 'src/styles.css', out, minify = false, production = minify }) {
   const compiled = join(out, 'compiled'), pages = join(out, 'pages');
   await mkdir(pages, { recursive: true });
   const [entry] = await compileSolution(source, [main], compiled);
   await writeFile(join(compiled, 'package.json'), '{"type":"module"}');
   const common = { bundle: true, target: 'es2022', logLevel: 'silent' };
   await Promise.all([
-    build({ ...common, entryPoints: { main: entry }, outdir: pages, splitting: true, format: 'esm', minify, chunkNames: '[name]-[hash]', ...(minify ? { define: { ngDevMode: 'false' } } : {}) }),
+    build({ ...common, entryPoints: { main: entry }, outdir: pages, splitting: true, format: 'esm', minify, chunkNames: '[name]-[hash]', ...(production ? { define: { ngDevMode: 'false' } } : {}) }),
     // Libraries look for the compiler as soon as they are evaluated, so it has to be there before any of them.
     build({ ...common, stdin: { contents: "import '@angular/compiler';\nimport '@angular/localize/init';", resolveDir: import.meta.dirname }, outfile: join(pages, 'compiler.js'), format: 'iife', minify: true }),
   ]);

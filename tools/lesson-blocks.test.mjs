@@ -47,7 +47,7 @@ test('headings are numbered across code blocks and images follow the lesson file
 test('every lesson is divided without loss', async () => {
   for (const file of await readdir(join(root, 'content/lessons'))) {
     const source = await readFile(join(root, 'content/lessons', file), 'utf8'), { blocks } = lessonBlocks(source, at);
-    const fences = [...source.matchAll(/^```[^\n]*\n([\s\S]*?)\n?```$/gm)].map(([, text]) => text);
+    const fences = [...source.replaceAll('\r\n', '\n').matchAll(/^```[^\n]*\n([\s\S]*?)\n?```$/gm)].map(([, text]) => text);
     assert.deepEqual(blocks.filter(block => block.kind === 'code').map(block => block.source), fences, file);
     for (const block of blocks) if (block.kind === 'prose') for (const tag of ['details', 'table', 'ul', 'ol', 'div']) {
       assert.equal(block.html.split(`<${tag}`).length, block.html.split(`</${tag}>`).length, `${file}: <${tag}> открыт в одном куске, закрыт в другом`);

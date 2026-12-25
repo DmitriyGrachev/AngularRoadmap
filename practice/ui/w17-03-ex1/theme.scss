@@ -1,0 +1,10 @@
+// Готовый файл: тема Material для второго блока страницы.
+@use '@angular/material' as mat;
+
+html {
+  @include mat.theme((
+    color: mat.$azure-palette,
+    typography: system-ui,
+    density: 0,
+  ));
+}

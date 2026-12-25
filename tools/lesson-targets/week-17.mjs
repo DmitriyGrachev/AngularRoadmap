@@ -1,6 +1,7 @@
+import { assertUiTypes } from '../type-check.mjs';
 import { violations } from './axe.mjs';
 import { need, same } from './define.mjs';
-import { component, emitted, render } from './render.mjs';
+import { component, emitted, host, render } from './render.mjs';
 import { server, startingLists } from './server.mjs';
 
 const PURCHASE = Object.freeze({ title: 'Рабочее место', items: Object.freeze([
@@ -45,6 +46,16 @@ async function page(solution) {
   /** The last save. */
   const put = () => { const last = api.last(); if (last.method !== 'PUT') throw new Error('«Сохранить» нажали, а запрос PUT /api/purchase не ушёл.'); return last; };
   return { view, api, put, state: () => view.text('.state'), failed: () => view.texts('.failed').join(' '), async enter(index, name, quantity, price) { await view.enter(index, '.name', name); await view.enter(index, '.quantity', quantity); await view.enter(index, '.price', price); } };
+}
+
+/** The learner's directive on a plain input with a real FormControl. */
+async function durationField(solution, value = null, rules = () => null, { state = value } = {}) {
+  need(solution, 'DurationInput'); const forms = await import('@angular/forms'), control = new forms.FormControl(state, rules(forms)), view = await host('<input durationInput [formControl]="control" />', { imports: [solution.DurationInput, forms.ReactiveFormsModule], fields: { control } });
+  return { control, view, input: view.find('input') };
+}
+async function prioritySwitch(solution, value) {
+  need(solution, 'PrioritySwitch'); const forms = await import('@angular/forms'), control = new forms.FormControl(value), view = await host('<priority-switch aria-label="Срочность" [formControl]="control" /><button type="button">Дальше</button>', { imports: [solution.PrioritySwitch, forms.ReactiveFormsModule], fields: { control } });
+  const radios = () => view.all('priority-switch input[type=radio]'); return { control, view, radios, chosen: () => radios().filter(({ checked }) => checked).map(radio => radio.closest('label').textContent.trim()) };
 }
 
 export const week17 = {
@@ -177,4 +188,61 @@ export const week17 = {
       await view.press(null, '.save'); view.inRow(2, '.name').focus(); put().answer(); await view.stable(); same([view.focus(), view.wrong()], ['name 3', ['quantity', '', '']], 'Человек уже печатает в третьей строке: поле отмечено, но фокус из-под рук не забрали.');
     },
   }, 'purchase-page.ts', ['row-errors.ts', 'purchase-editor.ts', 'purchase-page.ts'], { library: ['purchase-form.ts'] }),
+  'w17-03-ex1': component({
+    types: (solution, context) => assertUiTypes(context, `
+      import { readDuration } from './duration';
+      const reading = readDuration('90');
+      // @ts-expect-error непонятный текст минут не даёт: сначала спросите ok
+      reading.minutes;
+      if (reading.ok) { const minutes: number | null = reading.minutes; void minutes; }
+    `),
+    read: async solution => {
+      need(solution, 'readDuration'); const minutes = text => { const reading = solution.readDuration(text); return reading.ok ? reading.minutes : 'непонятно'; }, all = (...texts) => Object.fromEntries(texts.map(text => [text, minutes(text)])), every = (value, ...texts) => Object.fromEntries(texts.map(text => [text, value]));
+      const ninety = ['90', '90 мин', '90м', '1:30', '01:30', '1 ч 30 мин', '1ч30м', '1 Ч 30 МИН', ' 1,5 ч ', '1.5 ч']; same(all(...ninety), every(90, ...ninety), 'Всё это — девяносто минут.');
+      same(all('2 ч', '0', '10:05', '1,33 ч', '0,5ч'), { '2 ч': 120, 0: 0, '10:05': 605, '1,33 ч': 80, '0,5ч': 30 }, 'Часы, ноль, двузначные часы, округление до минуты.'); same(all('', '   '), every(null, '', '   '), 'Пусто — это не ошибка, а отсутствие значения.');
+      const strange = ['1:5', '1:75', '-5', 'ч', 'мин', 'полтора часа', '1:30:00', '1 ч 30 мин!', '90 90', '1,5', '1e2']; same(all(...strange), every('непонятно', ...strange), 'Не угадывайте: «1:5» — это и 1:05, и 1:50.');
+    },
+    format: async solution => {
+      need(solution, 'formatDuration', 'readDuration'); same([90, 120, 45, 0, 61, 605, null].map(solution.formatDuration), ['1 ч 30 мин', '2 ч', '45 мин', '0 мин', '1 ч 1 мин', '10 ч 5 мин', ''], 'Минуты словами.');
+      const lost = Array.from({ length: 1501 }, (_, minutes) => minutes).filter(minutes => solution.readDuration(solution.formatDuration(minutes)).minutes !== minutes); same(lost.slice(0, 5), [], 'Эти минуты после «напечатать и прочитать» изменились.');
+    },
+    shows: async solution => {
+      const { control, input, view } = await durationField(solution, 90); same([input.value, control.dirty, control.touched, control.valid], ['1 ч 30 мин', false, false, true], 'Начальное значение формы видно, и форма нетронута.');
+      control.setValue(45); same([input.value, control.dirty], ['45 мин', false], 'setValue: значение дала форма, а не человек.'); await view.type(input, 'что-то'); control.reset(120); same([input.value, control.dirty, control.errors], ['2 ч', false, null], 'reset убирает и непонятный текст, и его ошибку.'); control.reset(); same([input.value, control.errors], ['', null], 'Пустая форма — пустое поле.');
+    },
+    typing: async solution => {
+      const { control, input, view } = await durationField(solution), seen = []; input.focus(); for (const text of ['1', '1:', '1:3', '1:30', '1:30 ']) { await view.type(input, text); seen.push([input.value, control.value]); }
+      same(seen, [['1', 1], ['1:', null], ['1:3', null], ['1:30', 90], ['1:30 ', 90]], 'Пока человек печатает, форма узнаёт минуты сразу, а текст остаётся таким, каким его набрали.'); same([control.dirty, control.touched], [true, false], 'Набрал — dirty. Не вышел — не touched.');
+      input.dispatchEvent(new Event('blur')); await view.stable(); same([input.value, control.value, control.touched], ['1 ч 30 мин', 90, true], 'Вышел — текст приведён к одному виду.');
+    },
+    unreadable: async solution => {
+      const { control, input, view } = await durationField(solution, null, forms => forms.Validators.required); await view.type(input, 'полтора часа'); input.dispatchEvent(new Event('blur')); await view.stable();
+      same([input.value, control.value, control.errors?.duration, control.valid], ['полтора часа', null, true, false], 'Непонятное: значения нет, ошибка duration, а текст остался. Стирать его нельзя: исправить легче, чем набрать заново.'); await view.type(input, ''); same([control.value, control.errors], [null, { required: true }], 'Пусто — это не «непонятно». Обязательно ли поле, решает форма.');
+      const free = await durationField(solution); await free.view.type(free.input, '1:7'); same(free.control.valid, false, 'Поле необязательное, но «1:7» — не пустота: молча потерять набранное нельзя.'); await free.view.type(free.input, '1:70'); same([free.control.value, free.control.errors], [null, { duration: true }], '«1:70» — всё ещё непонятно.'); await free.view.type(free.input, '1:07'); same([free.control.value, free.control.errors], [67, null], 'Исправили.');
+    },
+    returned: async solution => {
+      const { control, input, view } = await durationField(solution, 60); control.valueChanges.subscribe(minutes => { if (minutes !== 60) control.setValue(60); }); await view.type(input, '2 ч'); same([control.value, input.value], [60, '1 ч'], 'Форма в ответ на набранное вернула прежнее значение. Привязка [value] этого не заметит: для неё ничего не изменилось.');
+    },
+    disabled: async solution => {
+      const { control, input } = await durationField(solution, 90); control.disable(); const off = input.disabled; control.enable(); same([off, input.disabled, input.value], [true, false, '1 ч 30 мин'], 'disable и enable формы видны на поле.');
+      const late = await durationField(solution, 90, undefined, { state: { value: 90, disabled: true } }); same(late.input.disabled, true, 'Форма была выключена ещё до появления поля.');
+    },
+    switchShows: async solution => {
+      const { control, radios, chosen, view } = await prioritySwitch(solution, 'HIGH'), group = view.find('priority-switch'); same([group.getAttribute('role'), view.all('priority-switch label').map(label => [label.textContent.trim(), label.querySelector('input')?.type])], ['radiogroup', [['Низкая', 'radio'], ['Средняя', 'radio'], ['Высокая', 'radio']]], 'Группа из трёх точек с подписями.');
+      same([chosen(), control.dirty], [['Высокая'], false], 'Начальное значение отмечено, форма нетронута.'); control.setValue('LOW'); same([chosen(), control.dirty], [['Низкая'], false], 'Значение дала форма: это не правка человека.'); control.reset(null); same(chosen(), [], 'null: не отмечено ничего.');
+      const { control: second, radios: others } = await prioritySwitch(solution, 'LOW'); same([new Set(radios().map(({ name }) => name)).size, radios()[0].name !== '', others().at(-1).name !== radios()[0].name, second.value], [1, true, true, 'LOW'], 'Имя name есть на самом элементе, у трёх точек одно, у соседнего переключателя другое. Без него стрелки не ходят по группе, а с общим два переключателя станут одним.');
+    },
+    switchChoice: async solution => {
+      const { control, radios, chosen, view } = await prioritySwitch(solution, 'MEDIUM'); await view.click(radios()[2]); same([control.value, control.dirty, chosen()], ['HIGH', true, ['Высокая']], 'Выбор человека ушёл в форму.'); const seen = []; control.valueChanges.subscribe(value => seen.push(value)); await view.click(radios()[0]); control.setValue('MEDIUM'); same([seen, chosen()], [['LOW', 'MEDIUM'], ['Средняя']], 'Одно изменение — одно событие.');
+    },
+    switchLeave: async solution => {
+      const { control, radios, view } = await prioritySwitch(solution, 'MEDIUM'), go = async (from, to) => { from.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: to })); from.dispatchEvent(new FocusEvent('blur', { relatedTarget: to })); await view.stable(); };
+      await go(radios()[1], radios()[2]); same(control.touched, false, 'С точки на точку — ещё внутри.'); await go(radios()[2], view.find('button')); same(control.touched, true, 'Фокус ушёл из группы.'); control.markAsUntouched(); await go(radios()[2], null); same(control.touched, true, 'Ушёл в никуда: переключились на другое окно.');
+      control.disable(); same(radios().map(({ disabled }) => disabled), [true, true, true], 'Форму выключили.'); control.enable(); same([radios().map(({ disabled }) => disabled), control.dirty], [[false, false, false], false], 'Включили обратно.');
+    },
+    together: async solution => {
+      need(solution, 'TimeNote'); const view = await render(solution.TimeNote), input = view.find('.spent'); await view.type(input, 'час'); input.dispatchEvent(new Event('blur')); await view.stable(); same([view.text('#spent-error'), input.getAttribute('aria-invalid')], ['Не понимаю. Напишите «90», «1:30» или «1 ч 30 мин».', 'true'], 'Готовая форма time-note.ts с вашими полями.');
+      same(await violations(view.element), [], 'Нарушения доступности.'); await view.click('.load'); same([input.value, view.all('priority-switch input').map(({ checked }) => checked)], ['1 ч 35 мин', [false, false, true]], '«Загрузить».');
+    },
+  }, 'duration-input.ts', ['duration.ts', 'duration-input.ts', 'priority-switch.ts'], { library: ['time-note.ts'] }),
 };

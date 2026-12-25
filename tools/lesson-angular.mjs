@@ -43,11 +43,12 @@ if (process.argv[2] === '--render' && resolve(process.argv[1]) === thisFile) {
   resolveCompiled(); await prepareAngular();
   const { TestBed } = await import('@angular/core/testing'), results = [];
   for (const { file, name, clicks, wait, url, server: withServer } of JSON.parse(process.argv[3])) {
+    // The previous example says goodbye before the output of this one is collected.
+    TestBed.resetTestingModule(); document.body.replaceChildren();
     const printed = [];
     console.log = (...values) => { printed.push(format(...values)); };
     try {
       const example = await import(pathToFileURL(file).href);
-      TestBed.resetTestingModule(); document.body.replaceChildren();
       const providers = example.providers ? [...example.providers] : [];
       if (withServer) {
         // The teaching server answers from memory; every request and answer is printed.

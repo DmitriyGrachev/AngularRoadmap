@@ -1,0 +1,20 @@
+@use './theme';
+
+time-note, amount-demo {
+  display: block; max-width: 460px;
+  input:not([type=radio]):not([matInput]) { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid #b9c6cc; border-radius: 6px; background: #fff; }
+  input[aria-invalid=true] { border-color: #b23b2e; }
+  .error { min-height: 1.5em; margin: 2px 0 8px; color: #8c2f25; }
+  p { margin-block: 12px; }
+  mat-form-field { width: 100%; margin-top: 8px; }
+}
+priority-switch {
+  display: inline-flex; border: 1px solid #b9c6cc; border-radius: 8px; overflow: hidden;
+  label { padding: 7px 14px; cursor: pointer; }
+  label + label { border-left: 1px solid #b9c6cc; }
+  label:has(input:checked) { background: #dcebf3; }
+  label:has(input:focus-visible) { outline: 3px solid #d58500; outline-offset: -3px; }
+  input:focus-visible { outline: none; }
+  label:has(input:disabled) { opacity: .55; cursor: default; }
+}
+#urgency { margin-bottom: 4px; }

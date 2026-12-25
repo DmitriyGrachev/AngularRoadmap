@@ -1630,8 +1630,8 @@
       "id": "w17-03",
       "week": 17,
       "order": 93,
-      "title": "Собственный контрол и доступный диалог",
-      "summary": "Проверьте CVA, disabled, клавиатуру и возврат фокуса.",
+      "title": "Своё поле: текст для человека, значение для формы",
+      "summary": "Научите форму понимать «1 ч 30 мин» и сделайте переключатель, который дружит с любой формой.",
       "minutes": 180,
       "contentPath": "content/lessons/w17-03.md",
       "prerequisites": [
@@ -4585,13 +4585,28 @@
       "id": "w17-03-ex1",
       "lessonId": "w17-03",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w17-03-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w17-03-ex1",
       "editablePaths": [
-        "notes.md"
+        "duration.ts",
+        "duration-input.ts",
+        "priority-switch.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w17-03.md#criteria"
+      "requiredCheckIds": [
+        "types",
+        "read",
+        "format",
+        "shows",
+        "typing",
+        "unreadable",
+        "returned",
+        "disabled",
+        "switchShows",
+        "switchChoice",
+        "switchLeave",
+        "together"
+      ],
+      "targetKey": "w17-03-ex1"
     },
     {
       "id": "w17-workshop-ex1",

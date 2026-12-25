@@ -1,0 +1,17 @@
+@let draft = this.draft();
+<form class="comment-form" (submit)="$event.preventDefault(); send()">
+  <label for="comment">Новый комментарий</label>
+  <textarea #field id="comment" name="comment" rows="3" [value]="draft.text" [readonly]="draft.sending" [attr.aria-invalid]="wrong() !== ''" aria-describedby="comment-error comment-left"
+    (input)="drafts.type(issue(), field.value)" (keydown.control.enter)="$event.preventDefault(); send()"></textarea>
+  <p class="field-error" id="comment-error" role="alert">{{ wrong() }}</p>
+  <p class="comment-left" id="comment-left">{{ counter() }}</p>
+  @if (draft.failure; as failure) {
+    @if (failure.kind === 'refused') {
+      <p class="problem" role="alert">{{ failure.text }}</p>
+    } @else {
+      <p class="unknown" role="alert">Не удалось узнать, отправлен ли комментарий. Нажмите «Отправить» ещё раз: второй не появится.{{ failure.note }}</p>
+    }
+  }
+  <button type="submit" [attr.aria-disabled]="draft.sending">{{ draft.sending ? 'Отправляем…' : 'Отправить' }}</button>
+  <span class="comment-hint">Ctrl + Enter</span>
+</form>

@@ -24,9 +24,9 @@ export async function trackerServer({ pages, change = (name, text) => text, dela
   };
   /** One request to the API. Whoever listens learns about a successful write, no matter who made it. */
   const respond = request => {
-    const [, , area, id] = request.path.split('/'), known = model.issues.length, answer = model.respond(request);
+    const [, , area, id, part] = request.path.split('/'), known = model.issues.length, answer = model.respond(request);
     if (request.method !== 'GET' && area === 'issues' && answer.status < 300) {
-      if (request.method === 'DELETE') publish('removed', id); else if (id) publish('changed', id); else if (model.issues.length > known) publish('created', answer.body.id);
+      if (request.method === 'DELETE' && !part) publish('removed', id); else if (id) publish('changed', id); else if (model.issues.length > known) publish('created', answer.body.id);
     }
     return answer;
   };

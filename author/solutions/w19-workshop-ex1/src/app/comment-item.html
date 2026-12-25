@@ -1,0 +1,13 @@
+@let comment = this.comment();
+@let written = (comment.createdAt | date: 'd MMMM y, HH:mm') ?? '';
+<p class="comment-head">
+  <span class="comment-author">{{ comment.author.name }}</span>
+  <time [attr.datetime]="comment.createdAt">{{ written }}</time>
+  @if (removable()) {
+    <button type="button" class="secondary remove-comment" [attr.aria-disabled]="removing()" [attr.aria-label]="'Удалить комментарий: ' + comment.author.name + ', ' + written" (click)="remove()">{{ removing() ? 'Удаляем…' : 'Удалить' }}</button>
+  }
+</p>
+<p class="comment-text">{{ comment.text }}</p>
+@if (failure(); as failure) {
+  <p class="problem" role="alert">{{ failure.kind === 'refused' ? failure.text : 'Не удалось узнать, удалён ли комментарий. Нажмите ещё раз: повтор безопасен.' + failure.note }}</p>
+}

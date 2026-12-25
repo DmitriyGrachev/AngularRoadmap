@@ -29,7 +29,7 @@ export const live = action => solution => withEvents(async events => {
         /** The connection is open and everything on the page is read. */
         async online(...paths) { events.last().accept(); await settle(); for (const path of [...paths, '/api/summary']) if (view.asks(path).length) await view.answer(path); await settle(); },
         /** Somebody else has changed the data; the server tells about it. */
-        colleague: (method, path, body) => view.http.colleague(method, path, body),
+        colleague: (...given) => view.http.colleague(...given),
         async tell(id = 'ISS-001', kind = 'changed') { events.last().send('issue', { kind, id }); await settle(5); },
         reply: async (entry, given) => { entry.answer(given); await settle(5); },
       });

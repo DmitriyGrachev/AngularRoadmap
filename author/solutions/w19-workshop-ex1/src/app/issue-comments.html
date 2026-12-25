@@ -1,0 +1,25 @@
+<section class="panel comments">
+  <h2 #head tabindex="-1">Комментарии</h2>
+  @let current = state();
+  @if (current.kind === 'loading') {
+    <p class="comments-loading" role="status">Загружаем комментарии…</p>
+  } @else if (current.kind === 'failed' || current.kind === 'outdated') {
+    <p class="comments-failed" role="alert">
+      {{ current.kind === 'failed' ? 'Комментарии не загрузились.' : 'Комментарии могли устареть.' }} {{ current.message }}
+      @if (current.canRetry) { <button type="button" class="secondary comments-retry" (click)="attempt.set(attempt() + 1); head.focus()">Повторить</button> }
+    </p>
+  }
+  @if (comments(); as comments) {
+    <!-- log: программа чтения с экрана произнесёт новые комментарии, но не весь список. -->
+    <div #listed role="log" aria-label="Комментарии">
+      @if (comments.length) {
+        <ol class="comment-list">
+          @for (comment of comments; track comment.id) { <li class="comment"><app-comment-item [issue]="id()" [comment]="comment" /></li> }
+        </ol>
+      } @else {
+        <p class="comments-empty">Пока никто ничего не написал.</p>
+      }
+    </div>
+  }
+  <app-comment-form [issue]="id()" />
+</section>

@@ -19,7 +19,9 @@ test('a report of surefire is read with Russian names and texts', () => {
 });
 
 test('every Java file that the learner edits can be taken back, and the contract names it', async () => {
-  const solved = await files(author), starter = await files(join(springFolder, 'starter')), readme = await readFile(join(springFolder, 'README.md'), 'utf8');
+  const starter = await files(join(springFolder, 'starter')), readme = await readFile(join(springFolder, 'README.md'), 'utf8');
+  // The comments of the last workshop are designed by the learner: neither the starter nor the README names their classes.
+  const solved = (await files(author)).filter(file => !file.includes('/comments/'));
   assert.deepEqual(solved.filter(file => !starter.includes(file)).sort(), ['crashes/Crash.java', 'crashes/CrashController.java', 'problems/Conflict.java'].map(file => `src/main/java/tracker/${file}`));
   assert.deepEqual(starter.filter(file => !solved.includes(file)), []);
   for (const file of solved) assert.ok(readme.includes(file.split('/').at(-1).slice(0, -5)), `${file} нет в README`);

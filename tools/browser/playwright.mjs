@@ -9,6 +9,7 @@ import { ok } from '../lesson-targets/define.mjs';
 
 const root = resolve(import.meta.dirname, '../..'), cli = join(root, 'node_modules/@playwright/test/cli.js');
 const NO_BROWSER = 'Браузера для тестов ещё нет. Поставьте его один раз: npx.cmd playwright install chromium. Не скачивается — возьмите установленный Edge: $env:BROWSER = \'msedge\'.';
+const EMPTY = /^$|No tests found/;
 const plain = text => text.replace(/\u001b\[[\d;]*m/g, '');
 
 /** At most a few browsers at once: every one of them wants a core. */
@@ -38,7 +39,8 @@ export async function runSpec({ folder, spec, pages, change, delay, only, list =
     const reasonOf = ({ errors = [], error }) => plain(errors[0]?.message ?? error?.message ?? '').split('\n').filter(line => line.trim() && !/^\s*(>\s*)?\d+ \||^\s*\|/.test(line)).slice(0, 4).map(line => line.trim()).join(' ');
     const failed = tests.flatMap(({ title, results }) => results.filter(({ status }) => !['passed', 'skipped'].includes(status)).slice(0, 1).map(result => ({ title, reason: reasonOf(result) })));
     const missing = JSON.stringify(report).includes('Executable doesn\'t exist');
-    return { titles: tests.map(({ title, line }) => ({ title, line })), passed: tests.filter(({ results }) => results.some(({ status }) => status === 'passed')).length, failed, stopped: missing ? NO_BROWSER : tests.length ? '' : plain(report.errors?.[0]?.message ?? 'В файле нет ни одного теста.').split('\n').slice(0, 3).join('\n') };
+    const trouble = plain(report.errors?.[0]?.message ?? '').split('\n').slice(0, 3).join('\n');
+    return { titles: tests.map(({ title, line }) => ({ title, line })), passed: tests.filter(({ results }) => results.some(({ status }) => status === 'passed')).length, failed, stopped: missing ? NO_BROWSER : tests.length ? '' : EMPTY.test(trouble) ? `В файле ${spec} нет ни одного теста.` : trouble };
   } finally { await close(); await rm(directory, { recursive: true, force: true }); }
 }
 

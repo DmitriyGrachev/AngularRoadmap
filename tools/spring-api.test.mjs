@@ -40,7 +40,7 @@ test('the twin answers like the Spring server', { skip: !jar && 'нужен SPRI
   try {
     for (let left = 200; ; left--) { try { await fetch(`${origin}/api/session`); break; } catch (error) { if (!left || app.exitCode !== null) throw error; await new Promise(done => setTimeout(done, 150)); } }
     const real = visitor(), copy = twin(), step = (id, title, minutes = null, done = false) => ({ id, title, minutes, done });
-    const steps = '/api/issues/ISS-032/steps', empty = '/api/issues/ISS-001/steps', issue = '/api/issues/ISS-032';
+    const steps = '/api/issues/ISS-032/steps', empty = '/api/issues/ISS-001/steps', issue = '/api/issues/ISS-032', comments = `${issue}/comments`, spoken = '/api/issues/ISS-004/comments';
     const requests = [
       ['GET', '/api/issues'], ['GET', '/api/session'], ['POST', '/api/session', { login: 'ivan', password: 'нет' }], ['POST', '/api/session', { login: 'ivan', password: 'ivan123' }], ['GET', '/api/session'],
       ['GET', '/api/issues?size=100'], ['GET', '/api/issues?status=OPEN&sort=title&size=5'], ['GET', '/api/issues?status=NOPE'], ['GET', '/api/issues?page=x&size=0&sort=up'], ['GET', issue], ['GET', '/api/issues/ISS-777'], ['GET', '/api/nothing'], ['GET', '/api/summary'],
@@ -51,7 +51,10 @@ test('the twin answers like the Spring server', { skip: !jar && 'нужен SPRI
       ['GET', steps], ['GET', empty], ['GET', '/api/issues/ISS-777/steps'], ['PUT', steps, { version: 0, items: [step('s-1', 'Первый', 5), step('s-3', 'Третий', 240)] }], ['PUT', steps, { version: 0, items: [step(null, 'Опоздали')] }], ['PUT', steps, { version: 1, items: [step('s-1', 'Первый', 5), step('s-3', 'Третий', 240)] }],
       ['GET', steps], ['PUT', steps, { version: 2, items: [step('s-2', 'Удалённый'), step(null, 'Новый')] }], ['PUT', steps, { version: 2, items: [step(null, '', 0), step(null, 'Долго', 481)] }], ['PUT', steps, { version: 2 }], ['PUT', steps, { version: 2, items: [] }], ['PUT', steps, { version: 3, items: [step(null, 'Снова')] }],
       ['PUT', empty, { items: [step(null, 'Первый план')] }], ['PUT', empty, { version: null, items: [step(null, 'Второй')] }], ['PUT', empty, { version: 0, items: Array.from({ length: 31 }, () => step(null, 'Много')) }], ['GET', empty], ['GET', issue],
-      ['POST', '/api/session', { login: 'olga', password: 'olga123' }], ['DELETE', '/api/issues/ISS-004'], ['GET', '/api/issues/ISS-004'], ['DELETE', '/api/session'], ['GET', '/api/summary'], ['DELETE', '/api/issues/ISS-005'],
+      ['GET', comments], ['GET', '/api/issues/ISS-777/comments'], ['POST', '/api/issues/ISS-777/comments', { text: 'Есть кто?' }], ['POST', '/api/issues/ISS-777/comments', { text: '' }], ['POST', comments, { text: ' ' }], ['POST', comments, {}], ['POST', comments, { text: 'я'.repeat(1001) }], ['POST', comments, '{'],
+      ['POST', comments, { text: '  Вижу то же.\nВторой день. ', author: { login: 'olga', name: 'Ольга Климова' } }, { 'idempotency-key': 'c-1' }], ['POST', comments, { text: 'Вижу то же.' }, { 'idempotency-key': 'c-1' }], ['POST', comments, { text: 'Без ключа' }], ['POST', comments, { text: 'Без ключа' }], ['POST', spoken, { text: 'О другой заявке' }], ['GET', comments], ['GET', issue],
+      ['DELETE', `${spoken}/1`], ['DELETE', `${comments}/2`], ['DELETE', `${comments}/2`], ['GET', comments], ['PUT', comments, { text: 'x' }], ['PATCH', `${comments}/1`, { text: 'x' }],
+      ['POST', '/api/session', { login: 'olga', password: 'olga123' }], ['POST', comments, { text: 'От Ольги' }], ['DELETE', `${comments}/1`], ['GET', comments], ['DELETE', '/api/issues/ISS-004'], ['GET', spoken], ['POST', '/api/session', { login: 'ivan', password: 'ivan123' }], ['DELETE', `${comments}/5`], ['GET', comments], ['GET', '/api/issues/ISS-004'], ['DELETE', '/api/session'], ['GET', '/api/summary'], ['DELETE', '/api/issues/ISS-005'],
     ];
     const differences = [];
     for (const [method, path, body, headers] of requests) {

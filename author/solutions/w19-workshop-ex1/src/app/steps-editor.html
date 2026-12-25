@@ -1,0 +1,30 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <ol class="step-rows">
+    @for (row of form.controls.items.controls; track row) {
+      @let title = problem(row.controls.title);
+      @let minutes = problem(row.controls.minutes);
+      <li class="step-row">
+        <fieldset [formGroup]="row">
+          <legend>Шаг {{ $index + 1 }}</legend>
+          <label class="wide">Что сделать <input class="step-title" formControlName="title" [attr.aria-invalid]="title !== ''" [attr.aria-describedby]="'title-error-' + $index" /></label>
+          <label>Сколько займёт <input class="step-minutes" durationInput placeholder="1 ч 30 мин" formControlName="minutes" [attr.aria-invalid]="minutes !== ''" [attr.aria-describedby]="'minutes-error-' + $index" /></label>
+          <label class="check"><input type="checkbox" class="step-done" formControlName="done" /> Сделано</label>
+          <div class="step-tools">
+            <button type="button" class="secondary up" [attr.aria-label]="'Поднять шаг ' + ($index + 1)" [disabled]="$first" (click)="move($index, -1)">↑</button>
+            <button type="button" class="secondary down" [attr.aria-label]="'Опустить шаг ' + ($index + 1)" [disabled]="$last" (click)="move($index, 1)">↓</button>
+            <button type="button" class="secondary remove" [attr.aria-label]="'Удалить шаг ' + ($index + 1)" (click)="remove($index)">×</button>
+          </div>
+          <p class="field-error" [id]="'title-error-' + $index">{{ title }}</p>
+          <p class="field-error" [id]="'minutes-error-' + $index">{{ minutes }}</p>
+        </fieldset>
+      </li>
+    }
+  </ol>
+  <button type="button" class="secondary add-step" (click)="add()">Добавить шаг</button>
+  <p class="moved" role="status">{{ moved() }}</p>
+  <p class="plan-total">{{ total() }}</p>
+  <div class="actions">
+    <button type="submit" class="save-plan" [attr.aria-disabled]="saving()">Сохранить</button>
+    <p class="plan-state" role="status">{{ saving() ? 'Сохраняем…' : changed() ? 'Есть несохранённые правки.' : 'Всё сохранено.' }}</p>
+  </div>
+</form>

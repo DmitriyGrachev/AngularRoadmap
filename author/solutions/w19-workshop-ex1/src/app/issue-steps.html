@@ -1,0 +1,27 @@
+<section class="panel steps">
+  <h2 #head tabindex="-1">Шаги</h2>
+  @let current = state();
+  @if (current.kind === 'loading') {
+    <p class="steps-loading" role="status">Загружаем шаги…</p>
+  } @else if (current.kind === 'failed' || current.kind === 'outdated') {
+    <p class="steps-failed" role="alert">
+      {{ current.kind === 'failed' ? 'Шаги не загрузились.' : 'Шаги могли устареть.' }} {{ current.message }}
+      @if (current.canRetry) { <button type="button" class="secondary steps-retry" (click)="attempt.set(attempt() + 1); head.focus()">Повторить</button> }
+    </p>
+  }
+  @if (steps(); as steps) {
+    @if (steps.length) {
+      <ol class="step-list">
+        @for (step of steps; track step.id) {
+          <li class="step" [class.done]="step.done">
+            <label class="check"><input #check type="checkbox" class="step-check" [checked]="step.done" (change)="marks.change(id(), step.id, check.checked)" /> {{ step.title }}</label>
+            <span class="step-time">{{ formatDuration(step.minutes) || 'без оценки' }}</span>
+          </li>
+        }
+      </ol>
+    }
+    <p class="steps-total" role="status">{{ progress() }}</p>
+  }
+  <app-save-mark [id]="id()" [queue]="marks" trouble="Отметки не сохранены." restore="Вернуть прежние отметки" />
+  <a class="edit-steps" [routerLink]="['/issues', id(), 'steps']" queryParamsHandling="preserve">Изменить шаги</a>
+</section>

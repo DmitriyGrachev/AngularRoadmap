@@ -23,6 +23,7 @@ npm.cmd run practice:spring
 | w18-03 | `session/SecurityConfig.java`, `problems/Problems.java` | `SecurityTest` |
 | w18-workshop | `plans/`: `Plan`, `PlanView`, `PlanChange`, `PlanService`, `PlanController`; `pages/Pages.java` | `PlansTest`, `PagesTest` |
 | w19-03 | `pages/Pages.java`, `session/SecurityConfig.java`, новая папка `crashes/`: `Crash`, `CrashController` | `DeliveryTest` |
+| w19-workshop | новая папка `comments/`, классы выбираете вы | `CommentsTest` из `acceptance/` |
 
 ```powershell
 npm.cmd run practice:spring -- test ProblemsTest
@@ -76,6 +77,7 @@ npm.cmd run practice:spring -- test ProblemsTest
 | --- | --- |
 | `GET`, `POST`, `DELETE /api/session` | всем |
 | `DELETE /api/issues/ISS-032` | администратору |
+| `DELETE /api/issues/ISS-032/comments/12` | автору и администратору (w19-workshop) |
 | остальное в `/api/` | вошедшим |
 | страница, скрипты, стили | всем |
 
@@ -132,3 +134,33 @@ npx.cmd ng build issue-tracker
 - Доступен всем, без входа и без метки: сбой бывает и на странице входа, а `navigator.sendBeacon` своих заголовков не добавляет.
 - `message` обязателен, до 300 знаков, `stack` — до 4000, `where` — до 200, `release` — до 20. Иначе 400.
 - В журнал попадает одна запись уровня WARN. Прислать текст мог кто угодно: перевод строки в нём не должен начинать новую запись журнала.
+
+## Комментарии (практикум недели 19)
+
+Заготовки нет. Таблицу, классы и границы между ними решаете вы, пакет — `tracker.comments`. Приёмочный тест лежит отдельно, в `acceptance/`: скопируйте его к остальным, когда начнёте этот практикум.
+
+```powershell
+Copy-Item practice\spring-api\acceptance\CommentsTest.java practice\spring-api\src\test\java\tracker
+```
+
+```powershell
+npm.cmd run practice:spring -- test CommentsTest
+```
+
+| Запрос | Ответ |
+| --- | --- |
+| `GET /api/issues/ISS-032/comments` | 200, `{ "items": […] }`, старые первыми |
+| `POST /api/issues/ISS-032/comments` с телом `{ "text": "…" }` | 201 и сам комментарий |
+| `DELETE /api/issues/ISS-032/comments/12` | 204 |
+
+```json
+{ "id": 12, "author": { "login": "ivan", "name": "Иван Серов" }, "text": "Вижу то же.\nВторой день.", "createdAt": "2026-12-01T08:00:00Z" }
+```
+
+- Автора называет сессия. Что написано об авторе в теле запроса, значения не имеет.
+- Пробелы по краям текста срезают. Остаться должно от 1 до 1000 знаков, иначе 400, `urn:tracker:invalid`, поле `text`.
+- `Idempotency-Key`: повтор с тем же ключом отвечает 201 и тем же комментарием, даже если восемь одинаковых запросов пришли в один миг. Другой ключ — другой комментарий, хотя бы текст и совпал.
+- Удаляет автор или администратор, остальным — 403. Комментария уже нет или он от другой заявки — 404 «Комментарий уже удалён.». Заявки нет — 404 «Заявка не найдена.».
+- Добавили или удалили — все получают событие `changed` с номером заявки. Отказ никого не беспокоит.
+- Версия заявки от комментариев не растёт: разговор не должен мешать тому, кто её правит.
+- Заявку удалили — исчезли и её комментарии: следующая может получить тот же номер. «Вернуть начальные данные» на пульте убирает все.

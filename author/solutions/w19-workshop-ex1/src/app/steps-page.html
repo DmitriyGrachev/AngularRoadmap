@@ -1,0 +1,30 @@
+<a class="back" [routerLink]="['/issues', id()]" queryParamsHandling="preserve">← К заявке</a>
+
+@let current = state();
+@if (current.kind === 'loading') {
+  <p class="notice loading" role="status">Загружаем шаги…</p>
+} @else if (current.kind === 'failed') {
+  <section class="notice error failed" role="alert">
+    <h1>Не удалось загрузить шаги</h1>
+    <p>{{ current.message }}</p>
+    @if (current.canRetry) { <button type="button" class="secondary retry" (click)="attempt.set(attempt() + 1)">Повторить</button> }
+  </section>
+} @else if (opened(); as plan) {
+  <h1 #title tabindex="-1">Шаги заявки {{ id() }}</h1>
+  @if (changedByOthers()) {
+    <p class="changed" role="status">Шаги изменили, пока вы их правили. Если сохранить, останется ваш вариант. <button type="button" class="secondary take" (click)="take(); title.focus()">Взять новый</button></p>
+  }
+  <app-steps-editor [steps]="plan.items" [confirmed]="(confirmed() ?? plan).items" [saving]="saving()" (saved)="save($event)" />
+  @if (failure(); as failure) {
+    @if (failure.kind === 'refused') {
+      <p class="problem" role="alert">{{ failure.text }}</p>
+    } @else {
+      <p class="unknown" role="alert">Не удалось узнать, сохранены ли шаги. Нажмите «Сохранить» ещё раз: повтор безопасен.{{ failure.note }}</p>
+    }
+  }
+} @else {
+  <section class="notice">
+    <h1>Заявка {{ id() }} не найдена</h1>
+    <p>Проверьте номер в адресе или вернитесь к списку.</p>
+  </section>
+}

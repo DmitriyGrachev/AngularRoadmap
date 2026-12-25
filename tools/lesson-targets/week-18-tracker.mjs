@@ -7,28 +7,29 @@ import { inWorld } from './tracker.mjs';
 import { app, issue, live, lost } from './week-16-tracker.mjs';
 import { stage9 } from './week-17-tracker.mjs';
 
-const spec = { depth: 2 }, SPRING = { spring: true, secured: true, login: 'olga', typed: true };
+const spec = { depth: 2 };
+export const SPRING = { spring: true, secured: true, login: 'olga', typed: true };
 const LIST = '/api/issues', SESSION = '/api/session', EVENTS = '/api/events', PATH = issue(32), PAGE = '/issues/ISS-032', EDIT = `${PAGE}/edit`, STEPS = `${PATH}/steps`;
 const NOBODY = { status: 401, body: { type: 'urn:tracker:unauthorized', title: 'Unauthorized', status: 401, detail: 'Войдите, чтобы продолжить.' } };
 
-const waiting = (view, method, path) => view.http.waiting().filter(entry => entry.method === method && entry.path === path);
+export const waiting = (view, method, path) => view.http.waiting().filter(entry => entry.method === method && entry.path === path);
 /** The request that has to be on its way now. */
-const sent = (view, method, path, why = '') => waiting(view, method, path).at(-1) ?? (() => { throw new Error(`${why}Нет запроса ${method} ${path}, который ждёт ответа. Сейчас ждут: ${view.http.waiting().map(entry => `${entry.method} ${entry.path}`).join(', ') || 'никакие'}.`); })();
-const all = (view, method, path) => view.http.requests.filter(entry => entry.method === method && entry.path === path);
-const reply = async (view, method, path, given) => { sent(view, method, path).answer(given); await view.settle(5); };
+export const sent = (view, method, path, why = '') => waiting(view, method, path).at(-1) ?? (() => { throw new Error(`${why}Нет запроса ${method} ${path}, который ждёт ответа. Сейчас ждут: ${view.http.waiting().map(entry => `${entry.method} ${entry.path}`).join(', ') || 'никакие'}.`); })();
+export const all = (view, method, path) => view.http.requests.filter(entry => entry.method === method && entry.path === path);
+export const reply = async (view, method, path, given) => { sent(view, method, path).answer(given); await view.settle(5); };
 /** Answers all readings that are on their way, and the ones they cause. */
-const reads = async view => { for (let round = 0; round < 12; round++) { const next = view.http.waiting().find(({ method, path }) => method === 'GET' && path !== SESSION); if (!next) return; await view.reply(next); } };
+export const reads = async view => { for (let round = 0; round < 12; round++) { const next = view.http.waiting().find(({ method, path }) => method === 'GET' && path !== SESSION); if (!next) return; await view.reply(next); } };
 const conflict = current => ({ status: 409, body: { type: 'urn:tracker:conflict', title: 'Conflict', status: 409, detail: 'Пока вы правили, это изменил кто-то другой.', current } });
 
-const box = view => [...view.element.querySelectorAll('dialog')].find(({ open }) => open) ?? null;
-const inBox = (view, selector) => { const open = box(view); if (!open) throw new Error('Окно входа не открыто: ни у одного dialog нет open.'); return open.querySelector(selector) ?? (() => { throw new Error(`В окне входа нет ${selector}.`); })(); };
+export const box = view => [...view.element.querySelectorAll('dialog')].find(({ open }) => open) ?? null;
+export const inBox = (view, selector) => { const open = box(view); if (!open) throw new Error('Окно входа не открыто: ни у одного dialog нет open.'); return open.querySelector(selector) ?? (() => { throw new Error(`В окне входа нет ${selector}.`); })(); };
 /** The person answers the window. */
-const enter = async (view, password = 'olga123') => { await view.type(inBox(view, '[name=password]'), password); await view.click(inBox(view, '.enter')); await view.settle(5); await reply(view, 'POST', SESSION); };
+export const enter = async (view, password = 'olga123') => { await view.type(inBox(view, '[name=password]'), password); await view.click(inBox(view, '.enter')); await view.settle(5); await reply(view, 'POST', SESSION); };
 /** The person fills in the page of sign-in. */
-const introduceAs = async (view, login, password = `${login}123`) => { await view.type('main [name=login]', login); await view.type('main [name=password]', password); await view.click('main button[type=submit]'); await view.settle(5); await reply(view, 'POST', SESSION); };
-const leave = async view => { await view.click('.leave'); await view.settle(5); };
+export const introduceAs = async (view, login, password = `${login}123`) => { await view.type('main [name=login]', login); await view.type('main [name=password]', password); await view.click('main button[type=submit]'); await view.settle(5); await reply(view, 'POST', SESSION); };
+export const leave = async view => { await view.click('.leave'); await view.settle(5); };
 const place = view => { const { pathname, searchParams } = new URL(view.url(), 'http://x'); return [pathname, searchParams.get('returnUrl')]; };
-const token = entry => entry.headers['x-xsrf-token'] ?? null, cookie = () => /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1];
+export const token = entry => entry.headers['x-xsrf-token'] ?? null, cookie = () => /XSRF-TOKEN=([^;]+)/.exec(document.cookie)?.[1];
 
 /** The page of editing with everything loaded and typed text in it. */
 const MINE = 'Моё описание, над которым я работаю.';

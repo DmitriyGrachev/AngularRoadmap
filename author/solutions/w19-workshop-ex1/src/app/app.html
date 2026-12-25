@@ -1,0 +1,25 @@
+<!-- href="#main" сам по себе увёл бы на главную: адреса считаются от <base href="/">. -->
+<a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus()">К содержанию</a>
+<header class="site-header">
+  <a class="brand" routerLink="/issues">Трекер заявок</a>
+  @if (session.user(); as user) {
+    <a class="views-link" routerLink="/views">Подборки</a>
+    <a class="saved-link" routerLink="/saved">Избранное: {{ saved.ids().length }}</a>
+    <span class="open-count">Открыто: {{ service.openCount() ?? '—' }}</span>
+    @if (again.needed()) {
+      <p class="ended" role="status">Вход закончился. <button type="button" class="secondary enter-again" (click)="enterAgain()">Войти</button></p>
+    } @else {
+      <span class="live" role="status" [class.lost]="connection() === 'lost'">{{ connectionText[connection()] }}</span>
+    }
+    <span class="user">{{ user.name }}</span>
+    <button type="button" class="secondary leave" (click)="leave()">Выйти</button>
+    @if (troubled().length) {
+      <p class="unsaved">Не сохранено: @for (id of troubled(); track id) { <a [routerLink]="['/issues', id]">{{ id }}</a> }</p>
+    }
+    @if (stuck()) { <p class="leave-problem" role="alert">{{ stuck() }}</p> }
+  }
+</header>
+<app-release-notice />
+
+<main #main id="main" tabindex="-1"><router-outlet /></main>
+<app-sign-in-dialog />

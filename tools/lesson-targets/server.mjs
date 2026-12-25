@@ -1,6 +1,6 @@
 // The teaching server in memory. createModel() keeps the contract of practice/issue-api/IssueApi.java (tools/java-api.test.mjs compares
 // them), server() puts it behind HttpClient and lets a check decide when each answer arrives.
-// `spring: true` is the contract of practice/spring-api after week 18: versions, Problem Details, creation keys (tools/spring-api.test.mjs);
+// `spring: true` is the contract of practice/spring-api: versions, Problem Details, creation keys, comments (tools/spring-api.test.mjs);
 // `secured: true` adds its sign-in rules.
 import { readFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -29,10 +29,10 @@ const notAllowed = () => new Refusal(405, 'Метод не поддержива�
 /** `session` is what the browser would keep in its HttpOnly cookie, `csrf` is readable. `file` is the uploaded File. */
 export function createModel(issues = startingIssues(), lists = startingLists(), { spring = false, secured = false } = {}) {
   if (spring) { issues = issues.map(issue => ({ version: 0, ...issue })); lists.versions = Object.fromEntries(Object.keys(lists.steps).map(id => [id, 0])); }
-  const created = new Map();
-  let lastIssue = issues.length, lastFile = 0, lastItem = lists.purchase.items.length, lastStep = Object.values(lists.steps).flat().length;
+  const created = new Map(), said = new Map(), comments = [];
+  let lastIssue = issues.length, lastFile = 0, lastItem = lists.purchase.items.length, lastStep = Object.values(lists.steps).flat().length, lastComment = 0;
   const sessions = new Map(), files = new Map();
-  const model = { issues, lists, files, sessions, expire: () => sessions.clear(), open(login = 'olga') { const key = randomUUID(); sessions.set(key, { user: ACCOUNTS[login].user, csrf: randomUUID() }); return { session: key, csrf: sessions.get(key).csrf }; } };
+  const model = { issues, lists, files, sessions, comments, expire: () => sessions.clear(), open(login = 'olga') { const key = randomUUID(); sessions.set(key, { user: ACCOUNTS[login].user, csrf: randomUUID() }); return { session: key, csrf: sessions.get(key).csrf }; } };
 
   const signedIn = request => sessions.get(request.session) ?? (() => { throw new Refusal(401, 'Войдите, чтобы продолжить.', {}, { type: 'unauthorized' }); })();
   /** Spring compares the header with the cookie, so a token exists before anybody signs in, and signing in needs it too. */
@@ -161,6 +161,28 @@ export function createModel(issues = startingIssues(), lists = startingLists(), 
     lists.steps[issueId] = saved.map(step => ({ ...step, id: step.id ?? `s-${++lastStep}` }));
     return { status: 200, body: { items: lists.steps[issueId] } };
   }
+  /** Comments of week 19. The author is whoever has signed in, whatever the body says. */
+  function commentsOf(request, issueId, commentId) {
+    const { method, body } = request, known = () => { if (!issues.some(({ id }) => id === issueId)) throw new Refusal(404, 'Заявка не найдена.', {}, { type: 'not-found' }); };
+    const { login, name, role } = (secured ? signedIn(request) : ACCOUNTS.olga).user, view = ({ issue, ...comment }) => comment;
+    if (commentId !== undefined) {
+      if (method !== 'DELETE') throw notAllowed();
+      const at = comments.findIndex(({ id, issue }) => String(id) === commentId && issue === issueId);
+      if (at < 0) throw new Refusal(404, 'Комментарий уже удалён.', {}, { type: 'not-found' });
+      if (comments[at].author.login !== login && role !== 'ADMIN') throw new Refusal(403, 'Недостаточно прав.', {}, { type: 'forbidden' });
+      comments.splice(at, 1); return { status: 204 };
+    }
+    if (method === 'GET') { known(); return { status: 200, body: { items: comments.filter(({ issue }) => issue === issueId).map(view) } }; }
+    if (method !== 'POST') throw notAllowed();
+    if (!body || typeof body !== 'object' || Array.isArray(body)) throw invalid();
+    const text = typeof body.text === 'string' ? body.text.trim() : '', key = request.headers?.['idempotency-key'];
+    if (!text || text.length > 1000) throw new Refusal(400, 'Проверьте поля.', { text: ['От 1 до 1000 символов.'] });
+    const earlier = key && comments.find(({ id }) => id === said.get(key));
+    if (earlier) return { status: 201, body: view(earlier) };
+    known(); const comment = { id: ++lastComment, issue: issueId, author: { login, name }, text, createdAt: new Date().toISOString() };
+    comments.push(comment); if (key) said.set(key, comment.id);
+    return { status: 201, body: view(comment) };
+  }
   const described = ({ content, ...file }) => file;
   const download = (name, type, content) => ({ status: 200, body: content, type, headers: { 'content-disposition': `attachment; filename*=UTF-8''${encodeURIComponent(name)}` } });
 
@@ -180,7 +202,7 @@ export function createModel(issues = startingIssues(), lists = startingLists(), 
       if (!issue) throw new Refusal(404, 'Заявка не найдена.', {}, { type: 'not-found' });
       if (method === 'GET') return { status: 200, body: issue };
       if (method === 'PATCH') return save(request, issue);
-      if (method === 'DELETE') { issues.splice(issues.indexOf(issue), 1); delete lists.steps[id]; return { status: 204 }; }
+      if (method === 'DELETE') { issues.splice(issues.indexOf(issue), 1); delete lists.steps[id]; for (let at = comments.length; at--;) if (comments[at].issue === id) comments.splice(at, 1); return { status: 204 }; }
       throw notAllowed();
     },
     purchase,
@@ -242,6 +264,7 @@ export function createModel(issues = startingIssues(), lists = startingLists(), 
       const [area, id, ...rest] = request.path.replace(/^\/api\//, '').split('/');
       if (secured) guarded(request, [area, id, ...rest]);
       if (request.path.startsWith('/api/issues/') && rest.length === 1 && rest[0] === 'steps') return steps(request, decodeURIComponent(id));
+      if (spring && request.path.startsWith('/api/issues/') && rest[0] === 'comments' && rest.length <= 2) return commentsOf(request, decodeURIComponent(id), rest[1]);
       if (!request.path.startsWith('/api/') || !Object.hasOwn(areas, area) || rest.length) throw new Refusal(404, 'Такого адреса в API нет.');
       return areas[area](request, id && decodeURIComponent(id));
     } catch (error) {
@@ -307,16 +330,16 @@ export async function server({ hold = false, delay = 0, issues, login, log, spri
       return () => { clearTimeout(timer); finish('cancelled'); };
     }),
   };
-  /** Another person at another computer: signed in, up to date, never seen by the page. Changes are made in the current version. */
-  const other = secured ? model.open('olga') : null;
-  const ask = (method, path, { query = {}, body } = {}) => model.respond({ method, path, query, body, ...(other && { ...other, headers: { 'x-xsrf-token': other.csrf } }) });
+  /** Other people at other computers: signed in, up to date, never seen by the page. Changes are made in the current version. */
+  const others = {}, other = who => secured ? others[who] ??= model.open(who) : null; other('olga');
+  const ask = (method, path, { query = {}, body } = {}, who = 'olga') => { const me = other(who); return model.respond({ method, path, query, body, ...(me && { ...me, headers: { 'x-xsrf-token': me.csrf } }) }); };
   return {
-    model, requests, expire() { model.expire(); if (other) model.sessions.set(other.session, { user: ACCOUNTS.olga.user, csrf: other.csrf }); },
+    model, requests, expire() { model.expire(); for (const [who, { session: key, csrf }] of Object.entries(others)) model.sessions.set(key, { user: ACCOUNTS[who].user, csrf }); },
     /** What the server would answer now. */
     peek(path, query) { const { status, body } = ask('GET', path, { query }); if (status >= 400) throw new Error(`Проверка устарела: ${path} — ${status}.`); return structuredClone(body); },
     /** Somebody else changes the data. Returns what is saved now. */
-    colleague(method, path, body) {
-      const version = spring && body && method !== 'POST' ? { version: ask('GET', path).body.version } : {}, answer = ask(method, path, { body: body && { ...version, ...body } });
+    colleague(method, path, body, who) {
+      const version = spring && body && method !== 'POST' ? { version: ask('GET', path).body.version } : {}, answer = ask(method, path, { body: body && { ...version, ...body } }, who);
       if (answer.status >= 400) throw new Error(`Проверка устарела: сервер отказал коллеге: ${JSON.stringify(answer.body)}.`); return structuredClone(answer.body);
     },
     get signedIn() { return session !== null && model.sessions.has(session); },

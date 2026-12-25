@@ -22,11 +22,13 @@ export async function withTimers(action) { const timers = watchTimers(); try { r
 /**
  * Plays a scenario in virtual time. `request(name, ms, answer)` describes a request, an Error instead of an answer makes it fail; `at([ms, value], …)`
  * emits values at given moments. Returns what was requested and what the learner's stream emitted, both with the millisecond.
+ * Date.now() and performance.now() follow the same virtual clock.
  */
 export async function play(scenario, limit = 5000) {
   const [{ TestScheduler }, rx] = await Promise.all([import('rxjs/testing'), import('rxjs')]);
-  const requests = [], seen = [], scheduler = new TestScheduler(() => {});
-  scheduler.run(({ flush }) => {
+  const requests = [], seen = [], scheduler = new TestScheduler(() => {}), real = Date.now, began = real();
+  Date.now = () => began + scheduler.now(); performance.now = () => scheduler.now();
+  try { scheduler.run(({ flush }) => {
     const now = () => scheduler.now();
     const request = (name, ms, answer = name) => new rx.Observable(observer => {
       requests.push(`→ ${name} ${now()}`); let open = true;
@@ -37,6 +39,6 @@ export async function play(scenario, limit = 5000) {
     const subscription = scenario({ request, at, rx }).subscribe({ next: value => seen.push([now(), value]), error: error => seen.push([now(), `ошибка потока: ${error?.message ?? error}`]), complete: () => seen.push([now(), 'конец']) });
     rx.timer(limit).subscribe(() => subscription.unsubscribe());
     flush();
-  });
+  }); } finally { Date.now = real; delete performance.now; }
   return { requests, seen, values: seen.map(([, value]) => value) };
 }

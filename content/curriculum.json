@@ -1530,8 +1530,8 @@
       "id": "w16-01",
       "week": 16,
       "order": 87,
-      "title": "RxJS-кэш и инвалидация",
-      "summary": "Разделите ленивое чтение и защитите новый кэш от cleanup старого запроса.",
+      "title": "Кэш: показать сразу, обновить незаметно",
+      "summary": "Запомните ответы сервера так, чтобы экран не ждал зря и не показывал то, что уже изменилось.",
       "minutes": 180,
       "contentPath": "content/lessons/w16-01.md",
       "prerequisites": [
@@ -1539,6 +1539,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
+        "w16-01-ex1",
         "middle-05"
       ]
     },
@@ -4284,6 +4285,32 @@
         "catches-config"
       ],
       "targetKey": "w15-workshop-ex1"
+    },
+    {
+      "id": "w16-01-ex1",
+      "lessonId": "w16-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w16-01-ex1",
+      "editablePaths": [
+        "read-cache.ts",
+        "issue-reader.ts"
+      ],
+      "requiredCheckIds": [
+        "once",
+        "age",
+        "failure",
+        "leave",
+        "forget",
+        "expire",
+        "put",
+        "limit",
+        "page",
+        "change",
+        "clear",
+        "desk"
+      ],
+      "targetKey": "w16-01-ex1"
     },
     {
       "id": "middle-05",

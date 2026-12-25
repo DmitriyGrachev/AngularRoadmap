@@ -39,8 +39,11 @@ test('ready files are the same in the exercise, its starter and the author solut
       for (const entry of await readdir(copy, { recursive: true, withFileTypes: true })) {
         const path = relative(copy, join(entry.parentPath, entry.name)).replaceAll('\\', '/');
         if (!entry.isFile() || target.editablePaths.includes(path) || target.creates?.includes(path)) continue;
-        assert.ok(await exists(join(folder, path)), `${id}: лишний файл ${path} в ${relative(root, copy)}`);
-        assert.equal(await readFile(join(copy, path), 'utf8'), await readFile(join(folder, path), 'utf8'), `${id}: готовый файл ${path} отличается в ${relative(root, copy)}`);
+        // A stage may bring ready files of its own: the previous stage does not have them, the exercise does.
+        const original = [folder, join(root, exercise.workspacePath)].map(place => join(place, path));
+        const ready = await exists(original[0]) ? original[0] : original[1];
+        assert.ok(await exists(ready), `${id}: лишний файл ${path} в ${relative(root, copy)}`);
+        assert.equal(await readFile(join(copy, path), 'utf8'), await readFile(ready, 'utf8'), `${id}: готовый файл ${path} отличается в ${relative(root, copy)}`);
       }
     }
   }

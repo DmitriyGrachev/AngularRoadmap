@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, writeFile, readFile, rm, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-import { deriveOutcome, runExercise, verifyAuthor } from './learn.mjs';
+import { deriveOutcome, runExercise, split, verifyAuthor } from './learn.mjs';
 import { validateReport } from '../shared/domain.ts';
 
 const exercise = { id: 'w2-03-ex1', lessonId: 'w2-03', assessmentRevision: 1, mode: 'automated', workspacePath: 'practice/foundations/w2-03-ex1', editablePaths: ['solution.mjs'], requiredCheckIds: ['filter-open', 'immutable-input', 'empty-list', 'labels'], targetKey: 'foundations-w2-03' };
@@ -37,6 +37,15 @@ test('complete solution writes a valid unique report and leaves source intact', 
   assert.deepEqual(JSON.parse(await readFile(first.reportPath, 'utf8')), first.report); assert.equal(await readFile(sourceFile, 'utf8'), correct);
   assert.equal((await readdir(join(root, 'practice/reports'))).length, 2);
 }));
+test('a long list of checks is divided between processes and put together in its own order', async () => {
+  assert.deepEqual(split(['a', 'own', 'b', 'accepts', 'c', 'catches-x', 'd'], 3), [['a', 'c'], ['b', 'd'], ['own', 'accepts', 'catches-x']], 'checks of the learner’s tests share one process');
+  assert.deepEqual([split(['a', 'b'], 1), split(['a'], 3), split(['own'], 2)], [[['a', 'b']], [['a']], [['own']]]);
+  await fixture(correct, async root => {
+    const { report } = await runExercise(exercise.id, { root, curriculum, parts: 3 }); assert.equal(report.outcome, 'passed'); assert.deepEqual(report.checks.map(({ id }) => id), exercise.requiredCheckIds);
+    const { partial, checks, total } = await runExercise(exercise.id, { root, curriculum, only: name => name.includes('list') }); assert.deepEqual([partial, checks.map(({ id }) => id), total], [true, ['empty-list'], 4]);
+    assert.equal((await readdir(join(root, 'practice/reports'))).length, 1, 'a part of the checks leaves no report'); await assert.rejects(runExercise(exercise.id, { root, curriculum, only: name => name === 'nothing' }), /Есть: filter-open/);
+  });
+});
 test('syntax errors and missing runner are errors, while unfinished process is interrupted', async () => {
   await fixture('export const = ;', async root => { const { report } = await runExercise(exercise.id, { root, curriculum }); assert.equal(report.outcome, 'error'); assert.equal(report.checks.length, 0); });
   await fixture(correct, async root => { const { report } = await runExercise(exercise.id, { root, curriculum, executable: join(root, 'missing-node') }); assert.equal(report.outcome, 'error'); });

@@ -1,8 +1,9 @@
 // Exercises where the learner writes tests: the tests must accept the right code and reject broken code.
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { access, cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
-import { basename, dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, posix, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { compileSolution } from '../solution-loader.mjs';
 import { ok, runFile } from './define.mjs';
@@ -37,6 +38,8 @@ export function suite({ exercise, test, minimum, promises }) {
   };
 }
 
+/** An application may bring its own file that runs before the tests, as `setupFiles` in angular.json. */
+const SETUP = 'src/test-setup.ts', compiled = file => file.replace(/\.ts$/, '.js');
 const setup = zone => `${zone ? "import 'zone.js';\nimport 'zone.js/testing';\n" : ''}import '@angular/compiler';
 import '@angular/localize/init';
 import { NgModule, provideZoneChangeDetection } from '@angular/core';
@@ -52,10 +55,12 @@ TestBed.initTestEnvironment([BrowserTestingModule, TestModule], platformBrowserT
  * Returns { folder: { passed, failed: [{ title, reason }], message } }.
  */
 async function runSpecs(directory, folders, specs, { zone = false } = {}) {
-  await compileSolution(join(directory, 'source'), folders.flatMap(folder => specs.map(spec => `${folder}/${spec}`)), join(directory, 'out'), { describe: file => file.replace(/^\w+\//, '') });
+  const prepared = folders.filter(folder => existsSync(join(directory, 'source', folder, SETUP)));
+  await compileSolution(join(directory, 'source'), [...folders.flatMap(folder => specs.map(spec => `${folder}/${spec}`)), ...prepared.map(folder => `${folder}/${SETUP}`)], join(directory, 'out'), { describe: file => file.replace(/^\w+\//, '') });
+  for (const folder of prepared) for (const spec of specs) { const path = join(directory, 'out', folder, compiled(spec)); await writeFile(path, `import '${posix.relative(posix.dirname(spec), compiled(SETUP)).replace(/^(?!\.)/, './')}';\n${await readFile(path, 'utf8')}`); }
   await writeFile(join(directory, 'out/package.json'), '{"type":"module"}');
   await writeFile(join(directory, 'out/setup.js'), setup(zone));
-  await writeFile(join(directory, 'out/vitest.config.js'), `export default { test: { environment: 'jsdom', globals: true, include: ${JSON.stringify(specs.map(spec => `*/${spec.replace(/\.ts$/, '.js')}`))}, setupFiles: ['./setup.js'], testTimeout: 4000 } };`);
+  await writeFile(join(directory, 'out/vitest.config.js'), `export default { test: { environment: 'jsdom', globals: true, include: ${JSON.stringify(specs.map(spec => `*/${compiled(spec)}`))}, setupFiles: ['./setup.js'], testTimeout: 4000 } };`);
   await promisify(execFile)(process.execPath, [join(root, 'node_modules/vitest/vitest.mjs'), 'run', '--root', join(directory, 'out'), '--reporter=json', '--outputFile', join(directory, 'report.json')], { timeout: 45000, maxBuffer: 1 << 24, env: { ...process.env, NO_COLOR: '1' } }).catch(() => {});
   const report = JSON.parse(await readFile(join(directory, 'report.json'), 'utf8')), results = Object.fromEntries(folders.map(folder => [folder, { passed: 0, failed: [], message: '' }]));
   for (const { name, assertionResults, message } of report.testResults) {

@@ -1,4 +1,5 @@
-// The learner's tracker for the checks of its stages (weeks 9, 11 and 13).
+// The learner's tracker for the checks of its stages.
+import { tick } from './define.mjs';
 import { openApp } from './render.mjs';
 import { server } from './server.mjs';
 
@@ -26,6 +27,7 @@ export async function tracker(solution, url) {
     writes: () => http.requests.filter(entry => entry.method !== 'GET').map(({ method, path, body }) => [method, path, body]),
     /** Queries of all list requests. The usual order may be sent or left out: the server understands both. */
     asked: () => http.requests.filter(entry => entry.path === '/api/issues').map(({ query: { sort, ...query } }) => sort && sort !== 'new' ? { ...query, sort } : query),
-    press: label => view.click(view.all('main button').find(button => button.textContent.trim() === label) ?? `button «${label}»`),
+    /** From stage 8 on a press goes through the queue of writes: the request leaves a moment later. */
+    async press(label) { await view.click(view.all('main button').find(button => button.textContent.trim() === label) ?? `button «${label}»`); await tick(5); await view.stable(); },
   });
 }

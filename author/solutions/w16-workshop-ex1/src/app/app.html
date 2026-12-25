@@ -1,0 +1,14 @@
+<!-- href="#main" сам по себе увёл бы на главную: адреса считаются от <base href="/">. -->
+<a class="skip-link" href="#main" (click)="$event.preventDefault(); main.focus()">К содержанию</a>
+<header class="site-header">
+  <a class="brand" routerLink="/issues">Трекер заявок</a>
+  <a class="views-link" routerLink="/views">Подборки</a>
+  <a class="saved-link" routerLink="/saved">Избранное: {{ saved.ids().length }}</a>
+  <span class="open-count">Открыто: {{ service.openCount() ?? '—' }}</span>
+  <span class="live" role="status" [class.lost]="connection() === 'lost'">{{ connectionText[connection()] }}</span>
+  @if (autosave.troubled().length) {
+    <p class="unsaved">Не сохранено: @for (id of autosave.troubled(); track id) { <a [routerLink]="['/issues', id]">{{ id }}</a> }</p>
+  }
+</header>
+
+<main #main id="main" tabindex="-1"><router-outlet /></main>

@@ -109,6 +109,7 @@
           "options": {
             "buildTarget": "issue-tracker:build:development",
             "tsConfig": "practice/issue-tracker/tsconfig.spec.json",
+            "setupFiles": ["practice/issue-tracker/src/test-setup.ts"],
             "runner": "vitest"
           }
         },
@@ -179,17 +180,17 @@
     "issue-demo": {
       "projectType": "application",
       "root": "author/demo",
-      "sourceRoot": "author/solutions/w15-workshop-ex1/src",
+      "sourceRoot": "author/solutions/w16-workshop-ex1/src",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
           "options": {
             "outputPath": "dist/issue-demo",
-            "browser": "author/solutions/w15-workshop-ex1/src/main.ts",
-            "index": "author/solutions/w15-workshop-ex1/src/index.html",
+            "browser": "author/solutions/w16-workshop-ex1/src/main.ts",
+            "index": "author/solutions/w16-workshop-ex1/src/index.html",
             "tsConfig": "author/demo/tsconfig.app.json",
             "styles": [
-              "author/solutions/w15-workshop-ex1/src/styles.css"
+              "author/solutions/w16-workshop-ex1/src/styles.css"
             ]
           },
           "configurations": {
@@ -220,6 +221,7 @@
           "options": {
             "buildTarget": "issue-demo:build:development",
             "tsConfig": "author/demo/tsconfig.spec.json",
+            "setupFiles": ["author/solutions/w16-workshop-ex1/src/test-setup.ts"],
             "runner": "vitest"
           }
         }

@@ -33,11 +33,19 @@ export function deriveOutcome(exercise, checks, execution = 'completed') {
   return checks.every(check => check.status === 'passed') ? 'passed' : 'failed';
 }
 
-async function execute(solutionFile, targetKey, executable, timeoutMs) {
+/** Divides a long list of checks between processes. The learner's tests are checked by one shared run of Vitest, so those checks stay together. */
+export function split(ids, count) {
+  const tests = ids.filter(id => /^(own|accepts|catches-.+)$/.test(id)), rest = ids.filter(id => !tests.includes(id)), size = tests.length ? count - 1 : count;
+  if (size < 1 || count < 2) return [ids];
+  return [...Array.from({ length: size }, (_, part) => rest.filter((id, index) => index % size === part)), tests].filter(part => part.length);
+}
+
+/** `only` lists the checks to run; an empty list means all of them. */
+async function execute(solutionFile, targetKey, executable, timeoutMs, only) {
   let pid;
   try { return await new Promise(resolveResult => {
     let payload, stderr = '', output = '', timedOut = false, finished = false; const started = [];
-    const child = fork(thisFile, ['--worker', solutionFile, targetKey], { execPath: executable, execArgv: ['--experimental-strip-types', '--disable-warning=ExperimentalWarning'], stdio: ['ignore', 'pipe', 'pipe', 'ipc'], windowsHide: true });
+    const child = fork(thisFile, ['--worker', solutionFile, targetKey, ...only], { execPath: executable, execArgv: ['--experimental-strip-types', '--disable-warning=ExperimentalWarning'], stdio: ['ignore', 'pipe', 'pipe', 'ipc'], windowsHide: true });
     pid = child.pid;
     const timer = setTimeout(() => { timedOut = true; child.kill(); }, timeoutMs);
     const finish = value => { if (!finished) { finished = true; clearTimeout(timer); resolveResult(value); } };
@@ -71,7 +79,15 @@ export async function runExercise(id, options = {}) {
   const target = Object.hasOwn(targets, exercise.targetKey) ? targets[exercise.targetKey] : undefined;
   if (!target) throw new Error(`Неизвестный targetKey ${exercise.targetKey}.`);
   const source = options.solutionPath ?? join(root, exercise.workspacePath, target.solutionFile);
-  const run = await execute(resolve(source), exercise.targetKey, options.executable ?? process.execPath, options.timeoutMs ?? target.timeoutMs ?? 20000);
+  const ids = Object.keys(target.checks), only = options.only ? ids.filter(options.only) : [];
+  if (options.only && !only.length) throw new Error(`Такой проверки нет. Есть: ${ids.join(', ')}.`);
+  const parts = split(only.length ? only : ids, Math.min(options.parts ?? target.parts ?? 1, availableParallelism() - 1));
+  const runs = await Promise.all(parts.map(part => execute(resolve(source), exercise.targetKey, options.executable ?? process.execPath, options.timeoutMs ?? target.timeoutMs ?? 20000, parts.length > 1 || only.length ? part : [])));
+  const run = {
+    execution: runs.find(({ execution }) => execution !== 'completed')?.execution ?? 'completed', detail: runs.map(({ detail }) => detail).filter(Boolean).join('\n'), output: runs.map(({ output = '' }) => output).join(''),
+    checks: runs.flatMap(({ checks }) => checks).sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id)),
+  };
+  if (only.length) return { partial: true, total: ids.length, checks: run.checks, output: run.output, detail: run.detail };
   let report = { schemaVersion: 1, runId: randomUUID(), exerciseId: id, assessmentRevision: exercise.assessmentRevision, finishedAt: new Date().toISOString(), outcome: deriveOutcome(exercise, run.checks, run.execution), checks: run.checks };
   const validation = validateReport(report, curriculum);
   if (!validation.ok) report = { ...report, outcome: 'error', checks: [] };
@@ -102,7 +118,7 @@ export async function verifyAuthor(options = {}) {
       if (!target) throw new Error(`Неизвестный targetKey ${exercise.targetKey}.`);
       const destination = join(temporary, exercise.id);
       await assemble(root, exercise, join(root, 'author/solutions', exercise.id), destination, target.optional);
-      const result = await runExercise(exercise.id, { root, curriculum, solutionPath: join(destination, target.solutionFile), writeReport: false });
+      const result = await runExercise(exercise.id, { root, curriculum, solutionPath: join(destination, target.solutionFile), writeReport: false, parts: 1 });
       if (result.report.outcome !== 'passed') throw new Error(`Эталон ${exercise.id} не прошёл: ${JSON.stringify(result.report.checks)} ${result.detail}`);
       return result.report;
     }));
@@ -120,7 +136,7 @@ if (process.argv[1] && resolve(process.argv[1]) === thisFile) {
     // A forgotten await in the solution is a finding for the current check, not a crash of the tool.
     for (const event of ['unhandledRejection', 'uncaughtException']) process.on(event, error => unhandled.push(error));
     try {
-      const checks = await runTarget(process.argv[4], await loadSolution(targets[process.argv[4]], process.argv[3]), { solutionFile: process.argv[3], unhandled, progress: id => send({ started: id }) });
+      const checks = await runTarget(process.argv[4], await loadSolution(targets[process.argv[4]], process.argv[3]), { solutionFile: process.argv[3], unhandled, only: process.argv.slice(5), progress: id => send({ started: id }) });
       await send({ checks });
     } catch (error) { await send({ error: `Ошибка загрузки решения: ${error.message}` }); }
     // A timer left by the solution must not turn a finished check into a timeout.
@@ -128,13 +144,16 @@ if (process.argv[1] && resolve(process.argv[1]) === thisFile) {
   } else {
     try {
       if (process.argv[2] === 'verify-author') { const reports = await verifyAuthor(); console.log(`Эталоны проверены: ${reports.length}. Файлы ученика сохранены.`); }
-      else if (process.argv[2] === 'check' && process.argv.length === 4) {
-        const id = /^w\d+-(\d\d|workshop)$/.test(process.argv[3]) ? `${process.argv[3]}-ex1` : process.argv[3];
-        const { report, reportPath, detail, output } = await runExercise(id);
+      else if (process.argv[2] === 'check' && [4, 5].includes(process.argv.length)) {
+        const [, , , given, part] = process.argv, id = /^w\d+-(\d\d|workshop)$/.test(given) ? `${given}-ex1` : given;
+        const { report, reportPath, detail, output, partial, total, checks = report?.checks } = await runExercise(id, part ? { only: name => name.includes(part) } : {});
+        const passed = partial ? checks.length > 0 && checks.every(({ status }) => status === 'passed') : report.outcome === 'passed';
         if (output.trim()) console.log(`Вывод console.log из решения:\n${output.trimEnd()}\n`);
-        console.log(`Результат: ${report.outcome}`); for (const check of report.checks) console.log(`${check.status}: ${check.id} — ${check.message}`);
-        if (detail) console.log(detail); console.log(`Отчёт: ${reportPath}`); process.exitCode = report.outcome === 'passed' ? 0 : 1;
-      } else throw new Error('Команды: npm.cmd run learn -- check <exerciseId> | npm.cmd run learn -- verify-author');
+        if (!partial) console.log(`Результат: ${report.outcome}`);
+        for (const check of checks) console.log(`${check.status}: ${check.id} — ${check.message}`);
+        if (detail) console.log(detail);
+        console.log(partial ? `Часть проверок: ${checks.length} из ${total}. Отчёт появится после полной проверки.` : `Отчёт: ${reportPath}`); process.exitCode = passed ? 0 : 1;
+      } else throw new Error('Команды: npm.cmd run learn -- check <exerciseId> [часть имени проверки] | npm.cmd run learn -- verify-author');
     } catch (error) { console.error(error.message); process.exitCode = 1; }
   }
 }

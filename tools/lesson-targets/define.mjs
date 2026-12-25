@@ -5,9 +5,9 @@ import { inspect, isDeepStrictEqual } from 'node:util';
 
 /** Registers one exercise. `kind` tells the loader how to run the learner's file; `library` names ready files whose exports the checks also need.
  * A stage of an application continues the author's previous stage (`startFrom`) and may add files (`creates`). `optional` files belong
- * only to some of the stages. `zone` loads zone.js first, the way an old application does. */
-export const target = (checks, { file = 'solution.mjs', kind = 'module', editablePaths = [file], library, timeoutMs, startFrom, creates, optional, zone } = {}) =>
-  Object.freeze({ solutionFile: file, kind, editablePaths, checks: Object.freeze(checks), ...(library ? { library } : {}), ...(timeoutMs ? { timeoutMs } : {}), ...(startFrom ? { startFrom } : {}), ...(creates ? { creates } : {}), ...(optional ? { optional } : {}), ...(zone ? { zone } : {}) });
+ * only to some of the stages. `zone` loads zone.js first, the way an old application does. `parts` splits a long list of checks between several processes. */
+export const target = (checks, { file = 'solution.mjs', kind = 'module', editablePaths = [file], library, timeoutMs, startFrom, creates, optional, zone, parts } = {}) =>
+  Object.freeze({ solutionFile: file, kind, editablePaths, checks: Object.freeze(checks), ...(library ? { library } : {}), ...(timeoutMs ? { timeoutMs } : {}), ...(startFrom ? { startFrom } : {}), ...(creates ? { creates } : {}), ...(optional ? { optional } : {}), ...(zone ? { zone } : {}), ...(parts ? { parts } : {}) });
 
 const show = value => inspect(value, { depth: 6, breakLength: 100, maxArrayLength: 12, maxStringLength: 240 });
 

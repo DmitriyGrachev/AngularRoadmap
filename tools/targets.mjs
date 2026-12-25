@@ -49,8 +49,9 @@ async function inTime(action, ms) {
 export async function runTarget(key, solution, context = {}) {
   const target = Object.hasOwn(targets, key) ? targets[key] : undefined;
   if (!target) throw new Error(`Неизвестный targetKey ${key}.`);
-  const checks = [], { unhandled = [], progress = () => {} } = context;
+  const checks = [], { unhandled = [], progress = () => {}, only = [] } = context;
   for (const [id, check] of Object.entries(target.checks)) {
+    if (only.length && !only.includes(id)) continue;
     await progress(id); // an endless loop stops the whole process, and only this message survives
     try {
       await inTime(() => check(solution, context), target.timeoutMs ? target.timeoutMs - 5000 : 8000);

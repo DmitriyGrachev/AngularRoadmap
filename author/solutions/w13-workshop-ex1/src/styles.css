@@ -103,3 +103,38 @@ main:focus { outline: none; }
 .view-list { display: grid; gap: 12px; margin: 16px 0; padding: 0; list-style: none; }
 .view-item { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
 .view-name { flex: 1 1 240px; width: auto; margin: 0; }
+
+/* Этап 8: живой список. */
+.live { padding: 2px 12px; border-radius: 12px; background: #e6eee4; font-size: .85rem; }
+.live.lost { background: #fff4dc; color: #6b4a00; }
+.unsaved { margin: 0; color: #8c2f25; font-size: .9rem; }
+.updating { margin: 0; color: #6b4a00; font-size: .9rem; }
+.news, .outdated, .changed { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; margin: 0; padding: 4px 4px 4px 16px; border-radius: 8px; background: #e6eee4; }
+.outdated { background: #fff5f2; color: #8c2f25; }
+.changed { max-width: 680px; margin-bottom: 12px; background: #fff4dc; color: #6b4a00; }
+.news button, .outdated button, .changed button, .save-state button { padding: 4px 12px; }
+/* Место под сообщения есть всегда: появившись, они не сдвигают строки. */
+.list-head { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; min-height: 44px; margin: 12px 0 8px; }
+.list-head .found { margin: 0; }
+h1:focus, .save-state:focus { outline: none; }
+
+.issue-line { position: relative; }
+.quick-status { width: auto; min-height: 44px; margin: 0; font-size: .85rem; }
+.save-state { margin: 12px 0 0; color: #6b4a00; font-size: .9rem; }
+.save-state.problem { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; color: #8c2f25; }
+/* Короткие пометки — под названием, в отступе строки: её высота не меняется. */
+.issue-line .moved, .issue-line .save-state { position: absolute; bottom: 1px; left: 116px; margin: 0; color: var(--muted); font-size: .75rem; line-height: 14px; }
+.issue-line .save-state { left: 320px; color: #6b4a00; }
+.issue-line app-save-mark { display: contents; }
+/* Отказу нужно место для причины и кнопок. */
+.issue-line:has(.save-state.problem) { flex-wrap: wrap; }
+.issue-line .save-state.problem { position: static; flex-basis: 100%; padding: 0 0 10px 116px; color: #8c2f25; font-size: .9rem; }
+
+@media (max-width: 700px) {
+  .list-head { align-content: flex-start; min-height: 84px; }
+  .issue-line { flex-wrap: wrap; justify-content: flex-end; padding-bottom: 18px; }
+  .issue-line > :first-child { flex-basis: 100%; }
+  .issue-line .moved { left: 14px; }
+  .issue-line .save-state { right: 14px; left: auto; }
+  .issue-line .save-state.problem { padding-left: 14px; }
+}

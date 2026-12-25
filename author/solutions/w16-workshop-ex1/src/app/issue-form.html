@@ -1,0 +1,19 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  @let title = problem('title');
+  <label for="title">Название</label>
+  <input id="title" formControlName="title" [attr.aria-invalid]="title !== ''" aria-describedby="title-error" />
+  <p class="field-error" id="title-error">{{ title }}</p>
+  @if (form.controls.title.pending) { <p class="checking" role="status">Проверяем название…</p> }
+
+  <label for="priority">Приоритет</label>
+  <select id="priority" formControlName="priority">
+    @for (item of priorities; track item) { <option [value]="item">{{ priorityLabels[item] }}</option> }
+  </select>
+
+  @let description = problem('description');
+  <label for="description">Описание</label>
+  <textarea id="description" rows="6" formControlName="description" [attr.aria-invalid]="description !== ''" aria-describedby="description-error"></textarea>
+  <p class="field-error" id="description-error">{{ description }}</p>
+
+  <button type="submit">{{ issue() ? 'Сохранить' : 'Создать' }}</button>
+</form>

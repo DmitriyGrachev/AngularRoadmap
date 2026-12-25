@@ -67,6 +67,35 @@ test('the Java API and the model behind the automated checks give the same answe
   } finally { await api.stop(); }
 });
 
+test('the Java API tells listeners about every change and repeats what they missed', { timeout: 30000 }, async () => {
+  const api = await startJavaApi({ port: 8081, quiet: true });
+  /** Reads the stream the way a browser does: blocks end with an empty line. */
+  const listen = async headers => {
+    const response = await fetch(`${api.url}/api/events`, { headers }), reader = response.body.pipeThrough(new TextDecoderStream()).getReader(); let text = '', ended = false;
+    const next = async (pings = false) => {
+      while (!text.includes('\n\n')) { const { value, done } = await reader.read(); if (done) { ended = true; return null; } text += value; }
+      const block = text.slice(0, text.indexOf('\n\n')); text = text.slice(block.length + 2);
+      const fields = Object.fromEntries(block.split('\n').map(line => [line.slice(0, line.indexOf(':')), line.slice(line.indexOf(':') + 2)]));
+      return fields.event === 'ping' && !pings ? next(pings) : fields;
+    };
+    return { response, next, close: () => reader.cancel(), get ended() { return ended; } };
+  };
+  const send = (method, path, body) => fetch(`${api.url}${path}`, { method, redirect: 'manual', headers: { 'Content-Type': body?.startsWith('{') ? 'application/json' : 'application/x-www-form-urlencoded' }, body });
+  try {
+    const first = await listen(); assert.equal(first.response.headers.get('content-type'), 'text/event-stream; charset=utf-8'); assert.deepEqual(await first.next(), { retry: '1000' });
+    await send('PATCH', '/api/issues/ISS-004', '{"status":"DONE"}'); await send('POST', '/api/issues', '{"title":"Новая заявка","priority":"LOW"}'); await send('DELETE', '/api/issues/ISS-033');
+    const events = [await first.next(), await first.next(), await first.next()]; assert.deepEqual(events.map(({ event, data }) => [event, JSON.parse(data)]), [['issue', { kind: 'changed', id: 'ISS-004' }], ['issue', { kind: 'created', id: 'ISS-033' }], ['issue', { kind: 'removed', id: 'ISS-033' }]]);
+    await send('PATCH', '/api/issues/ISS-004', '{"status":"WRONG"}'); await send('POST', '/colleague', 'do=change'); assert.equal(JSON.parse((await first.next()).data).kind, 'changed', 'a refused change is not an event');
+    assert.deepEqual(await first.next(true), { event: 'ping', data: 'ok' }, 'silence is not a lost connection');
+    await send('POST', '/hang-up'); assert.deepEqual([await first.next(), first.ended], [null, true]);
+    await send('POST', '/colleague', 'do=create'); await send('POST', '/colleague', 'do=many');
+    const again = await listen({ 'Last-Event-ID': events[2].id }); await again.next(); const missed = []; while (missed.length < 22) missed.push(JSON.parse((await again.next()).data).kind);
+    assert.deepEqual(missed, ['changed', 'created', ...Array(20).fill('changed')], 'everything after the last known event');
+    await send('POST', '/reset'); assert.deepEqual(JSON.parse((await again.next()).data), { kind: 'reset' }); await again.close();
+    await send('POST', '/mode', 'mode=gateway'); assert.equal((await fetch(`${api.url}/api/events`)).status, 502);
+  } finally { await api.stop(); }
+});
+
 test('the local data of week 8 are the first issues of the server', async context => {
   // In week 9 the learner deletes this file.
   const { ISSUES } = await import('../practice/issue-tracker/src/app/issues-data.ts').catch(() => ({}));

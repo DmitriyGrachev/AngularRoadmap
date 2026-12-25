@@ -23,6 +23,7 @@ public class IssueApi {
     record StoredFile(String id, String name, String type, long size, String createdAt, byte[] bytes) {}
     record Request(String method, String path, Map<String, String> query, Headers headers, HttpExchange exchange) {}
     record Answer(int status, String type, byte[] body, Map<String, List<String>> headers) {}
+    record Event(long id, String data) {}
 
     /** Отказ с договорным телом: { message, fieldErrors }. */
     static class ApiError extends RuntimeException {
@@ -56,7 +57,11 @@ public class IssueApi {
     static final Map<String, Session> sessions = new ConcurrentHashMap<>();
     static final AtomicInteger requests = new AtomicInteger();
     static final Semaphore places = new Semaphore(3);
-    static int lastIssue, lastFile;
+    static final Deque<Event> recent = new ArrayDeque<>();
+    static final Set<BlockingQueue<Event>> listeners = ConcurrentHashMap.newKeySet();
+    static final Event HANG_UP = new Event(-1, "");
+    static int lastIssue, lastFile, colleague;
+    static long lastEvent;
     static volatile String mode = "normal";
 
     public static void main(String[] args) throws IOException {
@@ -74,7 +79,8 @@ public class IssueApi {
         issues.clear(); files.clear(); sessions.clear(); mode = "normal"; requests.set(0);
         List<Issue> initial = JSON.fromJson(Files.readString(Path.of("practice/issue-api/issues.json")), new TypeToken<List<Issue>>() {}.getType());
         for (Issue issue : initial) issues.put(issue.id(), issue);
-        lastIssue = initial.size(); lastFile = 0;
+        lastIssue = initial.size(); lastFile = 0; colleague = 0;
+        publish("reset", null);
     }
 
     // ---------- Путь запроса ----------
@@ -85,6 +91,7 @@ public class IssueApi {
         try {
             Request request = new Request(exchange.getRequestMethod(), exchange.getRequestURI().getRawPath(), query(exchange.getRequestURI().getRawQuery()), exchange.getRequestHeaders(), exchange);
             obstacles(request.query().getOrDefault("scenario", ""));
+            if (request.path().equals("/api/events") && !mode.equals("gateway")) { events(request); return; }
             answer = mode.equals("gateway") ? new Answer(502, "text/html; charset=utf-8", "<html><body><h1>502 Bad Gateway</h1></body></html>".getBytes(StandardCharsets.UTF_8), Map.of()) : route(request);
         } catch (ApiError error) {
             answer = json(error.status, body("message", error.getMessage(), "fieldErrors", error.fieldErrors));
@@ -151,7 +158,7 @@ public class IssueApi {
         return switch (request.method()) {
             case "GET" -> json(200, issue);
             case "PATCH" -> save(request, issue);
-            case "DELETE" -> { issues.remove(id); yield empty(204); }
+            case "DELETE" -> { issues.remove(id); publish("removed", id); yield empty(204); }
             default -> throw notAllowed();
         };
     }
@@ -207,8 +214,13 @@ public class IssueApi {
         Issue saved = old == null
             ? new Issue("ISS-%03d".formatted(++lastIssue), title, Objects.requireNonNullElse(description, ""), "OPEN", priority, Instant.now().toString())
             : new Issue(old.id(), Objects.requireNonNullElse(title, old.title()), Objects.requireNonNullElse(description, old.description()), Objects.requireNonNullElse(status, old.status()), Objects.requireNonNullElse(priority, old.priority()), old.createdAt());
-        issues.put(saved.id(), saved);
+        store(saved, old == null ? "created" : "changed");
         return json(old == null ? 201 : 200, saved);
+    }
+
+    static synchronized void store(Issue issue, String kind) {
+        issues.put(issue.id(), issue);
+        publish(kind, issue.id());
     }
 
     static synchronized boolean taken(String title, Issue except) {
@@ -227,6 +239,61 @@ public class IssueApi {
         Map<String, Object> counts = new LinkedHashMap<>();
         for (String status : STATUSES) counts.put(status, issues.values().stream().filter(issue -> issue.status().equals(status)).count());
         return json(200, counts);
+    }
+
+    // ---------- События ----------
+
+    /** Сообщает всем, кто слушает: на сервере что-то изменилось. Событие называет заявку, но не пересказывает её. */
+    static synchronized void publish(String kind, String issueId) {
+        Event event = new Event(++lastEvent, JSON.toJson(body("kind", kind, "id", issueId)));
+        recent.addLast(event);
+        if (recent.size() > 100) recent.removeFirst();
+        for (BlockingQueue<Event> listener : listeners) listener.add(event);
+    }
+
+    /** Ответ, который не заканчивается: поток запроса ждёт событий и дописывает их в открытое соединение. */
+    static void events(Request request) throws IOException, InterruptedException {
+        if (!request.method().equals("GET")) throw notAllowed();
+        BlockingQueue<Event> mine = new LinkedBlockingQueue<>();
+        synchronized (IssueApi.class) {
+            // После обрыва браузер сам присылает номер последнего события, которое получил.
+            long seen = Long.parseLong(Objects.requireNonNullElse(request.headers().getFirst("Last-Event-ID"), String.valueOf(lastEvent)));
+            recent.stream().filter(event -> event.id() > seen).forEach(mine::add);
+            listeners.add(mine);
+        }
+        OUT.println("GET /api/events: соединение открыто, слушают " + listeners.size());
+        Headers headers = request.exchange().getResponseHeaders();
+        headers.set("Content-Type", "text/event-stream; charset=utf-8");
+        headers.set("Cache-Control", "no-store");
+        try (HttpExchange exchange = request.exchange()) {
+            exchange.sendResponseHeaders(200, 0);
+            OutputStream output = exchange.getResponseBody();
+            for (String text = "retry: 1000\n\n"; text != null; ) {
+                output.write(text.getBytes(StandardCharsets.UTF_8));
+                output.flush();
+                Event event = mine.poll(5, TimeUnit.SECONDS);
+                // Без ping клиент не отличит тишину от обрыва, сервер не узнает, что клиент ушёл, а посредник закроет молчащее соединение.
+                if (event == null) text = "event: ping\ndata: ok\n\n";
+                else text = event == HANG_UP ? null : "id: %d\nevent: issue\ndata: %s\n\n".formatted(event.id(), event.data());
+            }
+        } catch (IOException gone) { /* клиент ушёл сам */ } finally {
+            listeners.remove(mine);
+            OUT.println("GET /api/events: соединение закрыто, слушают " + listeners.size());
+        }
+    }
+
+    /** Кнопки пульта: заявку создаёт или меняет кто-то другой. */
+    static synchronized void colleague(String action) {
+        if (action.equals("create")) {
+            int number = ++lastIssue;
+            store(new Issue("ISS-%03d".formatted(number), "Заявка от коллеги " + number, "", "OPEN", PRIORITIES.get(number % 3), Instant.now().toString()), "created");
+            return;
+        }
+        List<Issue> newest = select(Map.of()).stream().limit(6).toList();
+        for (int left = newest.isEmpty() ? 0 : action.equals("many") ? 20 : 1; left > 0; left--) {
+            Issue issue = issues.get(newest.get(colleague++ % newest.size()).id());
+            store(new Issue(issue.id(), issue.title(), issue.description(), STATUSES.get((STATUSES.indexOf(issue.status()) + 1) % 3), issue.priority(), issue.createdAt()), "changed");
+        }
     }
 
     // ---------- Вход ----------
@@ -359,8 +426,17 @@ public class IssueApi {
             String form = new String(exchange.getRequestBody().readNBytes(1000), StandardCharsets.UTF_8);
             if (path.equals("/reset")) reset();
             if (path.equals("/expire")) sessions.clear();
+            if (path.equals("/colleague")) colleague(form.replace("do=", ""));
+            if (path.equals("/hang-up")) for (BlockingQueue<Event> listener : listeners) listener.add(HANG_UP);
             if (path.equals("/mode") && MODES.containsKey(form.replace("mode=", ""))) { mode = form.replace("mode=", ""); requests.set(0); }
-            OUT.println("Пульт: " + (path.equals("/mode") ? MODES.get(mode) : path.equals("/reset") ? "начальные данные" : "сессии завершены"));
+            OUT.println("Пульт: " + switch (path) {
+                case "/mode" -> MODES.get(mode);
+                case "/reset" -> "начальные данные";
+                case "/expire" -> "сессии завершены";
+                case "/colleague" -> "коллега меняет заявки";
+                case "/hang-up" -> "соединения с событиями оборваны";
+                default -> "такого действия нет";
+            });
             exchange.getResponseHeaders().set("Location", "/");
             exchange.sendResponseHeaders(303, -1); exchange.close(); return;
         }
@@ -371,7 +447,8 @@ public class IssueApi {
             <style>body{font:17px/1.5 system-ui;max-width:620px;margin:40px auto;padding:0 16px;color:#1f3029}button{display:block;width:100%%;margin:8px 0;padding:11px 14px;font:inherit;text-align:left;border:1px solid #b9cabf;border-radius:8px;background:#fff;cursor:pointer}button[aria-current]{background:#dff0e4;border-color:#2c7a4b;font-weight:600}</style>
             <h1>Пульт учебного сервера</h1><p>Выберите, как сервер отвечает. Режим действует на все запросы сразу, код приложения менять не нужно.</p>
             <form method="post" action="/mode">%s</form>
-            <h2>Действия</h2><form method="post" action="/expire"><button>Завершить все сессии: следующий запрос получит 401</button></form><form method="post" action="/reset"><button>Вернуть начальные данные</button></form></html>""".formatted(buttons);
+            <h2>Коллега</h2><p>События слушают: %d.</p><form method="post" action="/colleague"><button name="do" value="create">Коллега создал заявку</button><button name="do" value="change">Коллега изменил статус одной из новых заявок</button><button name="do" value="many">Коллега загрузил двадцать правок сразу</button></form><form method="post" action="/hang-up"><button>Оборвать соединения с событиями</button></form>
+            <h2>Действия</h2><form method="post" action="/expire"><button>Завершить все сессии: следующий запрос получит 401</button></form><form method="post" action="/reset"><button>Вернуть начальные данные</button></form></html>""".formatted(buttons, listeners.size());
         send(exchange, new Answer(200, "text/html; charset=utf-8", html.getBytes(StandardCharsets.UTF_8), Map.of()));
     }
 

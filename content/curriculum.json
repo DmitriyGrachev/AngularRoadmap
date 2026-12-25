@@ -1564,8 +1564,8 @@
       "id": "w16-03",
       "week": 16,
       "order": 89,
-      "title": "Отмена, ошибки и потоки событий",
-      "summary": "Разделите чтение, повтор и запись, проверив загрузку и завершение подписок.",
+      "title": "События сервера: экран, который обновляется сам",
+      "summary": "Узнавайте о чужих изменениях сразу, переживайте обрывы связи и не заваливайте сервер запросами.",
       "minutes": 180,
       "contentPath": "content/lessons/w16-03.md",
       "prerequisites": [
@@ -4375,13 +4375,29 @@
       "id": "w16-03-ex1",
       "lessonId": "w16-03",
       "assessmentRevision": 1,
-      "mode": "manual",
-      "workspacePath": "practice/middle/w16-03-ex1",
+      "mode": "automated",
+      "workspacePath": "practice/ui/w16-03-ex1",
       "editablePaths": [
-        "notes.md"
+        "event-stream.ts",
+        "reread.ts",
+        "live-wall.ts"
       ],
-      "requiredCheckIds": [],
-      "rubricPath": "content/lessons/w16-03.md#criteria"
+      "requiredCheckIds": [
+        "open",
+        "drop",
+        "refuse",
+        "silence",
+        "leave",
+        "first",
+        "burst",
+        "flow",
+        "slow",
+        "failed",
+        "quit",
+        "wall",
+        "hidden"
+      ],
+      "targetKey": "w16-03-ex1"
     },
     {
       "id": "w16-workshop-ex1",

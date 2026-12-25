@@ -20,6 +20,27 @@ function watchTimers() {
 export async function withTimers(action) { const timers = watchTimers(); try { return await action(timers); } finally { timers.restore(); } }
 
 /**
+ * Time stands still until the check calls pass(ms). Works for setTimeout and setInterval of any code, RxJS included, which play() below cannot do.
+ * `waiting` is the number of timers that are still running. Nothing in the action may wait for real time.
+ */
+export async function withClock(action) {
+  const real = Object.fromEntries(['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'].map(name => [name, globalThis[name]])), realNow = Date.now, began = realNow(), timers = new Map(); let now = 0, last = 0;
+  const start = repeated => (run, ms = 0, ...args) => { const wait = Math.max(Number(ms) || 0, repeated ? 1 : 0); timers.set(++last, { at: now + wait, every: repeated ? wait : 0, run: () => run(...args) }); return last; }, stop = id => { timers.delete(id); };
+  const install = tools => { for (const place of [globalThis, globalThis.window]) if (place) Object.assign(place, tools); };
+  install({ setTimeout: start(false), setInterval: start(true), clearTimeout: stop, clearInterval: stop }); Date.now = () => began + now; performance.now = () => now;
+  const pass = ms => {
+    const until = now + ms;
+    for (;;) {
+      const [id, timer] = [...timers].filter(([, { at }]) => at <= until).sort((a, b) => a[1].at - b[1].at || a[0] - b[0])[0] ?? [];
+      if (!timer) break;
+      now = timer.at; if (timer.every) timer.at += timer.every; else timers.delete(id); timer.run();
+    }
+    now = until;
+  };
+  try { return await action({ pass, now: () => now, get waiting() { return timers.size; } }); } finally { install(real); Date.now = realNow; delete performance.now; }
+}
+
+/**
  * Plays a scenario in virtual time. `request(name, ms, answer)` describes a request, an Error instead of an answer makes it fail; `at([ms, value], …)`
  * emits values at given moments. Returns what was requested and what the learner's stream emitted, both with the millisecond.
  * Date.now() and performance.now() follow the same virtual clock.

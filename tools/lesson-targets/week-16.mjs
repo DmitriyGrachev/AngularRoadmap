@@ -1,6 +1,7 @@
 import { need, ok, same, tick } from './define.mjs';
+import { showTab, withEvents } from './events.mjs';
 import { component, render, service } from './render.mjs';
-import { listen, play } from './rx.mjs';
+import { listen, play, withClock } from './rx.mjs';
 import { server } from './server.mjs';
 
 /**
@@ -54,6 +55,34 @@ async function issueAutosave(solution, options = {}) {
   return { autosave: await service(solution.IssueAutosave, provideHttpClient(), http.providers), http, after: ms => new Promise(done => setTimeout(done, ms)), to: id => http.waiting().find(({ path }) => path.endsWith(id)) };
 }
 const leaving = () => { const event = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented; };
+
+/** One subscriber of the server's events; time and connections belong to the check. */
+const streamed = (solution, action) => { need(solution, 'eventStream'); return withEvents(events => withClock(clock => { const seen = listen(solution.eventStream('/api/events', 'issue', 12_000), ({ kind, data }) => data === undefined ? kind : `${kind} ${data}`); return action({ events, clock, seen }); })); };
+
+/** Runs reread with reasons at the given moments. `started` are the moments when a read began, `values` — what came out and when, `most` — reads at the same time, `cancelled` — reads interrupted by a reason, `quit` — what the end of the subscription leaves. */
+const reread = (solution, reasons, { took = 100, broken = [], until = 8000 } = {}) => { need(solution, 'reread'); return withClock(async clock => {
+  const { Subject, Observable, timer, map } = await import('rxjs'), reason$ = new Subject(), started = [], values = []; let running = 0, most = 0, cancelled = 0, happened = 0;
+  const read = () => new Observable(observer => {
+    const number = started.push(clock.now()), knows = happened; most = Math.max(most, ++running); let open = true;
+    const work = timer(took).pipe(map(() => { if (broken.includes(number)) throw new Error('503'); return knows; })).subscribe({ next: value => { open = false; running--; observer.next(value); observer.complete(); }, error: error => { open = false; running--; observer.error(error); } });
+    return () => { if (open) { cancelled++; running--; } work.unsubscribe(); };
+  });
+  // The runner may have a timer of its own.
+  const idle = clock.waiting, subscription = solution.reread(reason$, read, 500).subscribe({ next: result => values.push(`${clock.now()} ${result.kind === 'ready' ? `учтено ${result.value}` : `отказ ${result.error?.message}`}`), error: error => values.push(`ошибка потока: ${error.message}`), complete: () => values.push('конец') });
+  for (const at of reasons) { clock.pass(at - clock.now()); happened++; reason$.next(); }
+  clock.pass(until - clock.now()); const result = { started, values, most, cancelled }; subscription.unsubscribe(); return { ...result, quit: { cancelled: cancelled - result.cancelled, timers: clock.waiting - idle } };
+}); };
+const every = (ms, count) => Array.from({ length: count }, (_, index) => index * ms);
+
+/** The wall on the teaching server. Requests are answered by the check, events come from it too. */
+async function wall(solution, action) {
+  need(solution, 'Wall'); const { provideHttpClient } = await import('@angular/common/http'); showTab(true);
+  await withEvents(async events => {
+    const http = await server({ hold: true }), view = await render(solution.Wall, { providers: [provideHttpClient(), http.providers] }), after = ms => new Promise(done => setTimeout(done, ms));
+    const answer = async (say = entry => entry.answer()) => { for (const entry of http.waiting()) say(entry); await view.stable(); };
+    await view.stable(); await action({ http, view, events, answer, after, reads: () => http.requests.filter(({ path }) => path === '/api/summary').length, first: () => view.text('.totals li') });
+  }).finally(() => showTab(true));
+}
 
 export const week16 = {
   'w16-01-ex1': component({
@@ -214,4 +243,68 @@ export const week16 = {
       await new Promise(done => setTimeout(done, 500)); await view.stable(); same([view.text('.total'), view.texts('.state')[0], http.requests.slice(count).map(({ body }) => body), title().value], ['Всё сохранено', 'Сохранено', [{ title: 'Новое название' }], 'Новое название'], 'Пауза прошла: одна запись, поле на месте.');
     },
   }, 'autosave.ts', ['autosave.ts', 'issue-autosave.ts'], { library: ['board.ts'] }),
+  'w16-03-ex1': component({
+    open: async solution => {
+      need(solution, 'eventStream'); await withEvents(async events => { solution.eventStream('/api/events', 'issue', 12_000); same(events.sources.length, 0, 'До подписки соединения нет.'); });
+      await streamed(solution, ({ events, seen }) => {
+        same(events.sources.map(({ url }) => url), ['/api/events'], 'Подписались — одно соединение с этим адресом.'); events.last().accept(); events.last().send('issue', { kind: 'changed', id: 'ISS-001' }); events.last().send('message', 'чужое'); events.last().send('ping');
+        same(seen.values, ['open', 'message {"kind":"changed","id":"ISS-001"}'], 'Соединение открылось — open, событие issue — message с его текстом. Остальные имена не ваши.');
+        seen.unsubscribe(); same([events.alive, events.sources.length], [0, 1], 'Отписались — соединение закрыто.');
+      });
+    },
+    drop: solution => streamed(solution, ({ events, clock, seen }) => {
+      events.last().accept(); events.last().drop(); clock.pass(1000); events.last().drop(); clock.pass(1000); events.last().drop(); clock.pass(1000); same(events.sources.length, 1, 'Обрыв сети браузер чинит сам: второе соединение не нужно.');
+      events.last().accept(); same(seen.values, ['open', 'lost', 'open'], 'Три неудачные попытки — один обрыв: lost приходит один раз.');
+    }),
+    refuse: solution => streamed(solution, ({ events, clock, seen }) => {
+      const moments = [];
+      for (let attempt = 0; attempt < 7; attempt++) { const count = events.sources.length, from = clock.now(); events.last().refuse(); for (let ms = 0; ms < 40_000 && events.sources.length === count; ms += 100) clock.pass(100); moments.push(clock.now() - from); }
+      same(moments, [1000, 2000, 4000, 8000, 16000, 30000, 30000], 'Сервер отказал, и браузер сдался. Новое соединение — через 1, 2, 4… секунды, но не позже чем через 30.');
+      same(seen.values, ['lost'], 'Пока связи нет, lost приходит один раз.'); events.last().accept(); events.last().refuse(); clock.pass(1000); same([seen.values, events.sources.length], [['lost', 'open', 'lost'], 9], 'Удачное соединение возвращает паузу к секунде.');
+      same(events.alive, 1, 'Прежние соединения закрыты.');
+    }),
+    silence: solution => streamed(solution, ({ events, clock, seen }) => {
+      events.last().accept(); for (let beat = 0; beat < 6; beat++) { clock.pass(5000); events.last().send('ping'); } clock.pass(10_000); events.last().send('issue', 'важно'); clock.pass(11_000);
+      same([events.sources.length, seen.values], [1, ['open', 'message важно']], 'ping или событие приходят раньше чем через 12 секунд: связь жива.');
+      clock.pass(1000); same([seen.values.at(-1), events.alive], ['lost', 0], 'Двенадцать секунд тишины: браузер молчит, но связи нет. Старое соединение закрыто.'); clock.pass(1000); same(events.sources.length, 2, 'Через секунду — новое.');
+      clock.pass(12_000); clock.pass(2000); same(events.sources.length, 3, 'Соединение, которое не открылось за 12 секунд, тоже бесполезно.');
+    }),
+    leave: solution => streamed(solution, ({ events, clock, seen }) => {
+      events.last().refuse(); clock.pass(500); seen.unsubscribe(); clock.pass(60_000); same([events.sources.length, clock.waiting], [1, 0], 'Отписались во время паузы: новых соединений нет, таймеров тоже.');
+      same(seen.values, ['lost'], 'Поток не закончился и не упал.');
+    }),
+    first: async solution => {
+      const { started, values } = await reread(solution, [200]); same([started, values], [[200], ['300 учтено 1']], 'Первый повод — чтение сразу, без паузы.'); same((await reread(solution, [])).started, [], 'Без повода читать незачем.');
+    },
+    burst: async solution => {
+      const { started, values } = await reread(solution, every(40, 12)); same([started, values.at(-1)], [[0, 500], '600 учтено 12'], 'Двенадцать поводов за 440 мс: первое чтение сразу, второе — через полсекунды, и оно видит все.');
+    },
+    flow: async solution => {
+      const { started, values } = await reread(solution, every(100, 31)); ok(started.length >= 5 && started.length <= 8, `Поводы идут три секунды без остановки. Чтений должно быть около семи, а их ${started.length}: ${started.join(', ')}.`);
+      ok(started.every((at, index) => !index || at - started[index - 1] >= 500), `Между чтениями не меньше 500 мс, а они начались так: ${started.join(', ')}.`); same(values.at(-1)?.split(' ').slice(1).join(' '), 'учтено 31', 'Последнее чтение видит последний повод.');
+    },
+    slow: async solution => {
+      const { started, values, most, cancelled } = await reread(solution, every(100, 31), { took: 1300 }); same([most, cancelled], [1, 0], 'Сервер отвечает 1,3 секунды, поводы идут каждые 0,1. Чтение всегда одно, и его не отменяют: иначе экран не обновится никогда.');
+      ok(values.length >= 3 && started.at(-1) >= 3000, `После последнего повода нужно ещё одно чтение. Чтения начались так: ${started.join(', ')}.`); same(values.at(-1)?.split(' ').slice(1).join(' '), 'учтено 31', 'Последнее чтение видит последний повод.');
+      same((await reread(solution, [0, 600, 1200], { took: 3000 })).started, [0, 3000], 'Три повода, но два последних случились во время первого чтения. Им хватит одного.');
+    },
+    failed: async solution => {
+      const { values, started } = await reread(solution, [0, 1000, 2000], { broken: [2] }); same([values, started.length], [['100 учтено 1', '1100 отказ 503', '2100 учтено 3'], 3], 'Отказ — такой же результат. Поток жив, следующий повод читает снова.');
+      const { Subject } = await import('rxjs'), reason$ = new Subject(), seen = listen(solution.reread(reason$, () => { throw new Error('сломан адрес'); }, 500), ({ kind, error }) => `${kind} ${error?.message}`); reason$.next(); seen.unsubscribe(); same(seen.values, ['failed сломан адрес'], 'read бросил ошибку, не вернув поток. Это такой же отказ.');
+    },
+    quit: async solution => {
+      const { quit } = await reread(solution, [0, 100], { took: 5000, until: 300 }); same(quit, { cancelled: 1, timers: 0 }, 'Отписались: чтение отменено, таймеров не осталось.');
+    },
+    wall: solution => wall(solution, async ({ http, view, events, answer, after, reads, first }) => {
+      same([reads(), events.sources.length, view.text('.connection')], [1, 1, 'Соединяемся…'], 'Стена читает данные сразу и не ждёт, пока откроется соединение. Соединение одно.'); await answer(); same(first(), '15 Открыта', 'Данные на экране.');
+      http.model.respond({ method: 'PATCH', path: '/api/issues/ISS-001', query: {}, body: { status: 'DONE' } }); events.last().accept(); await after(600); await view.stable(); same([reads(), first(), view.text('.connection')], [2, '15 Открыта', 'Экран обновляется сам'], 'Соединение открылось. Пока его не было, данные могли измениться: читаем ещё раз, прежние остаются на экране.'); await answer(); same(first(), '14 Открыта', 'Новые данные.');
+      http.model.respond({ method: 'PATCH', path: '/api/issues/ISS-003', query: {}, body: { status: 'DONE' } }); await after(550); events.last().send('issue', { kind: 'changed', id: 'ISS-003' }); await after(50); same(reads(), 3, 'Событие — ещё одно чтение.');
+      await answer(entry => entry.fail(503)); ok(view.text('.at').startsWith('Обновить не вышло. Данные на'), 'Чтение не удалось: видна причина.'); same(first(), '14 Открыта', 'Прежние данные остались.'); await after(550); events.last().send('issue', { kind: 'changed', id: 'ISS-003' }); await after(50); await answer(); same([first(), view.text('.at').startsWith('Данные на')], ['13 Открыта', true], 'Следующее чтение удалось, пометка об отказе исчезла.');
+      events.last().drop(); await view.stable(); same(view.text('.connection'), 'Связь потеряна, пробуем соединиться', 'Обрыв виден.'); view.destroy(); same(events.alive, 0, 'Стену закрыли — соединения нет.');
+    }),
+    hidden: solution => wall(solution, async ({ view, events, answer, after, reads }) => {
+      await answer(); events.last().accept(); await after(550); await answer(); showTab(false); same(events.alive, 0, 'Вкладку спрятали: соединение закрыто.'); const before = reads(); await after(550); same(reads(), before, 'Спрятанная вкладка ничего не читает.');
+      showTab(true); same([events.alive, events.sources.length], [1, 2], 'Вернулись: соединение открыто снова.'); events.last().accept(); await after(50); same(reads(), before + 1, 'И данные перечитаны.'); view.destroy();
+    }),
+  }, 'event-stream.ts', ['event-stream.ts', 'reread.ts', 'live-wall.ts'], { library: ['wall.ts'] }),
 };

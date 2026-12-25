@@ -30,6 +30,31 @@ async function reader(solution) {
   return { issues, http, asked: () => http.requests.filter(entry => entry.method === 'GET').map(({ path, query: { size, ...query } }) => `${path.slice(5)}${Object.keys(query).length ? `?${new URLSearchParams(query)}` : ''}`), kinds: reading$ => listen(reading$, ({ kind, value }) => `${kind} ${value.status ?? value.total}`) };
 }
 
+/**
+ * Autosave in virtual time: a pause of 300 ms, repeats after 500 and 1000 ms, a request takes 100 ms. `answers` lists the failures of the first requests:
+ * '503' passes by itself, '400' does not, '' is a success. A step is [ms, id, patch], [ms, autosave => …] or [ms, 'сколько'] to note the counter.
+ * `sent` tells when a request left and with what, `states` — when the state of a record changed.
+ */
+async function autosaved(solution, steps, { answers = [], took = 100, limit, options } = {}) {
+  need(solution, 'Autosave'); const errors = [], fields = patch => JSON.stringify(Object.fromEntries(Object.entries(patch).sort()));
+  const { requests, values } = await play(({ request, rx }) => new rx.Observable(log => {
+    const now = () => rx.asyncScheduler.now(), start = now(), left = [...answers], last = new Map();
+    const autosave = new solution.Autosave((id, patch) => rx.defer(() => { const failure = left.shift(); return request(`${id} ${fields(patch)}`, took, failure ? new Error(failure) : patch); }), { pause: 300, retries: [500, 1000], temporary: error => error?.message === '503', ...options });
+    const look = (late = 0) => { for (const [id, state] of autosave.states()) if (last.get(id) !== state.kind) { last.set(id, state.kind); if (state.error) errors.push(state.error.message); log.next(`${now() - start - late} ${id}: ${state.kind}`); } };
+    const work = [rx.interval(1).subscribe(() => look(1)), ...steps.map(([ms, what, patch]) => rx.timer(ms).subscribe(() => { if (typeof what === 'function') what(autosave); else if (what === 'сколько') log.next(`${now() - start} не сохранено ${autosave.unsaved()}`); else autosave.change(what, patch); look(); }))];
+    return () => { for (const part of work) part.unsubscribe(); };
+  }), limit).catch(error => { throw /^\d{3}$/.test(error?.message) ? new Error(`Отказ ${error.message} никто не обработал. Он должен стать состоянием записи, а очередь — работать дальше.`) : error; });
+  return { sent: requests.filter(line => line.startsWith('→')).map(line => line.slice(2)), requests, states: values, errors };
+}
+
+/** The learner's service on the teaching server; `after(ms)` lets the pause pass. */
+async function issueAutosave(solution, options = {}) {
+  need(solution, 'IssueAutosave'); const { provideHttpClient } = await import('@angular/common/http'), http = await server({ hold: true, ...options });
+  // Timers of equal length may swap by a millisecond, so a request is found by its address.
+  return { autosave: await service(solution.IssueAutosave, provideHttpClient(), http.providers), http, after: ms => new Promise(done => setTimeout(done, ms)), to: id => http.waiting().find(({ path }) => path.endsWith(id)) };
+}
+const leaving = () => { const event = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(event); return event.defaultPrevented; };
+
 export const week16 = {
   'w16-01-ex1': component({
     once: async solution => {
@@ -123,4 +148,70 @@ export const week16 = {
       ok(http.requests.filter(entry => entry.method === 'PATCH').length === 1, 'Запись одна.');
     },
   }, 'read-cache.ts', ['read-cache.ts', 'issue-reader.ts'], { library: ['desk.ts'] }),
+  'w16-02-ex1': component({
+    pause: async solution => {
+      const { sent, states } = await autosaved(solution, [[0, 'А', { title: 'п' }], [100, 'А', { title: 'пи' }], [200, 'А', { status: 'DONE' }], [350, 'А', { title: 'письмо' }]]);
+      same(sent, ['А {"status":"DONE","title":"письмо"} 650'], 'Четыре правки, между ними меньше 300 мс. Уходит одна запись со всеми полями, через 300 мс после последней.');
+      same(states, ['0 А: saving', '750 А: saved'], 'saving видно с первой правки, saved — только после ответа.');
+      const empty = await autosaved(solution, [[0, autosave => { ok(autosave.unsaved() === 0 && autosave.states().size === 0, 'Пока ничего не меняли, записей нет.'); }]]); same(empty.sent, [], 'Без правок нет и запросов.');
+    },
+    order: async solution => {
+      const { requests, states } = await autosaved(solution, [[0, 'А', { title: 'пис' }], [400, 'А', { title: 'письмо' }]], { took: 1000 });
+      same(requests, ['→ А {"title":"пис"} 300', '← А {"title":"пис"} 1300', '→ А {"title":"письмо"} 1300', '← А {"title":"письмо"} 2300'], 'Второй запрос той же заявки ждёт конца первого, иначе на сервере может остаться прежнее.');
+      same(states, ['0 А: saving', '2300 А: saved'], 'saved — когда принято последнее, что набрал человек.');
+    },
+    apart: async solution => {
+      const { requests } = await autosaved(solution, [[0, 'А', { title: 'письмо' }], [50, 'Б', { title: 'счёт' }], [100, 'В', { title: 'акт' }]], { took: 1000 });
+      same(requests.slice(0, 3), ['→ А {"title":"письмо"} 300', '→ Б {"title":"счёт"} 350', '→ В {"title":"акт"} 400'], 'Разные заявки сохраняются одновременно, и пауза у каждой своя.');
+    },
+    merge: async solution => {
+      const other = await autosaved(solution, [[0, 'А', { title: 'письмо', priority: 'LOW' }], [350, 'А', { status: 'DONE' }], [500, 'А', { priority: 'HIGH' }]], { took: 1000 });
+      same(other.sent, ['А {"priority":"LOW","title":"письмо"} 300', 'А {"priority":"HIGH","status":"DONE"} 1300'], 'Пока запрос шёл, изменили статус и срочность. Вторым уходит только то, чего сервер ещё не принял: название он уже знает.');
+      const back = await autosaved(solution, [[0, 'А', { title: 'письмо' }], [350, 'А', { title: 'пись' }], [400, 'А', { title: 'письмо' }]], { took: 1000 });
+      same([back.sent.length, back.states], [1, ['0 А: saving', '1300 А: saved']], 'Поправили и вернули как было. На сервере уже то, что нужно: второй запрос ни к чему.');
+    },
+    retry: async solution => {
+      const { sent, states } = await autosaved(solution, [[0, 'А', { title: 'письмо' }], [600, 'А', { status: 'DONE' }], [700, 'Б', { title: 'счёт' }]], { answers: ['503', '503'] });
+      same(sent, ['А {"title":"письмо"} 300', 'А {"status":"DONE","title":"письмо"} 900', 'Б {"title":"счёт"} 1000', 'А {"status":"DONE","title":"письмо"} 2000'], 'Повторы через 500 и 1000 мс. Каждый отправляет всё, что не сохранено сейчас, вместе с правкой, сделанной за время паузы. Б не ждёт А.');
+      same(states.filter(line => line.includes('А')).filter(line => !line.includes('saving')), ['400 А: retrying', '1000 А: retrying', '2100 А: saved'], 'Во время паузы — retrying, повтор удался — saved. Лишних запросов после этого нет.');
+    },
+    failed: async solution => {
+      const once = await autosaved(solution, [[0, 'А', { title: 'x' }], [1000, 'А', { status: 'DONE' }], [1050, 'Б', { title: 'счёт' }]], { answers: ['400'] });
+      same([once.sent, once.states, once.errors], [['А {"title":"x"} 300', 'А {"status":"DONE","title":"x"} 1300', 'Б {"title":"счёт"} 1350'], ['0 А: saving', '400 А: failed', '1000 А: saving', '1050 Б: saving', '1400 А: saved', '1450 Б: saved'], ['400']], 'Такой отказ сам не пройдёт: повторов нет, причина в состоянии. Следующая правка отправляет и прежнее, очередь жива.');
+      const out = await autosaved(solution, [[0, 'А', { title: 'письмо' }]], { answers: ['503', '503', '503'] });
+      same([out.sent.length, out.states.at(-1), out.errors.at(-1)], [3, '2100 А: failed', '503'], 'Первая попытка и два повтора. Дальше — failed: ждать больше нечего.');
+    },
+    again: async solution => {
+      const { sent, states } = await autosaved(solution, [[0, 'А', { title: 'письмо' }], [350, 'А', { status: 'DONE' }], [1500, autosave => { autosave.retry('А'); autosave.retry('А'); }], [2500, autosave => { autosave.retry('А'); autosave.retry('Б'); }]], { answers: ['400', '400'] });
+      same(sent, ['А {"title":"письмо"} 300', 'А {"status":"DONE","title":"письмо"} 650', 'А {"status":"DONE","title":"письмо"} 1800'], 'retry отправляет всё несохранённое, двойное нажатие — один запрос. Нечего отправлять — запроса нет.');
+      same([states.at(-1), states.some(line => line.includes('Б'))], ['1900 А: saved', false], 'retry для сохранённой или незнакомой записи состояния не меняет.');
+    },
+    unsaved: async solution => {
+      const { states } = await autosaved(solution, [[0, 'А', { title: 'x' }], [10, 'Б', { title: 'счёт' }], [20, 'сколько'], [405, 'сколько'], [600, 'сколько'], [700, 'Б', { title: 'счета' }], [710, 'сколько']], { answers: ['400'] });
+      same(states.filter(line => line.includes('не сохранено')), ['20 не сохранено 2', '405 не сохранено 2', '600 не сохранено 1', '710 не сохранено 2'], 'Считаются записи, которые сервер не подтвердил: и saving, и failed.');
+    },
+    statuses: async solution => {
+      const { autosave, http, after, to } = await issueAutosave(solution), refusals = [0, 502, 503, 504, 400, 403, 404, 500], id = status => `ISS-${String(refusals.indexOf(status) + 1).padStart(3, '0')}`;
+      for (const status of refusals) autosave.change(id(status), { title: `Отказ ${status}` }); same(http.requests.length, 0, 'Сразу после правки запроса ещё нет.'); await after(450);
+      same(http.requests.map(({ method, path, body }) => [method, path, body]).sort((a, b) => a[1].localeCompare(b[1])), refusals.map(status => ['PATCH', `/api/issues/${id(status)}`, { title: `Отказ ${status}` }]), 'Каждая заявка — свой PATCH с изменёнными полями.');
+      for (const status of refusals) { const entry = to(id(status)); if (status) entry.fail(status, 'отказ'); else entry.offline(); }
+      same(refusals.map(status => [status, autosave.states().get(id(status))?.kind]), refusals.map(status => [status, [0, 502, 503, 504].includes(status) ? 'retrying' : 'failed']), 'Связь и перегруженный сервер — временное. Остальное само не пройдёт.');
+    },
+    leave: async solution => {
+      const { autosave, http, after } = await issueAutosave(solution); same(leaving(), false, 'Ничего не меняли: вкладка закрывается без вопросов.');
+      autosave.change('ISS-001', { status: 'DONE' }); same(leaving(), true, 'Правка ещё не ушла: браузер должен переспросить.'); await after(450); same(leaving(), true, 'Запрос идёт — тоже.');
+      http.last().fail(400, 'отказ'); same(leaving(), true, 'Не сохранилось — тем более.'); autosave.retry('ISS-001'); await after(450); http.last().answer(); same(leaving(), false, 'Всё принято: спрашивать не о чем.');
+    },
+    online: async solution => {
+      const { autosave, http, after, to } = await issueAutosave(solution); autosave.change('ISS-001', { title: 'Первая правка' }); autosave.change('ISS-002', { title: 'Вторая правка' }); await after(450);
+      to('ISS-002').answer(); to('ISS-001').fail(404, 'отказ'); same([autosave.states().get('ISS-001')?.kind, autosave.states().get('ISS-002')?.kind], ['failed', 'saved'], 'Одна заявка не сохранилась, вторая сохранена.');
+      window.dispatchEvent(new Event('online')); await after(450); same(http.waiting().map(({ path, body }) => [path, body]), [['/api/issues/ISS-001', { title: 'Первая правка' }]], 'Связь вернулась: несохранённое уходит само, сохранённое — нет.');
+    },
+    board: async solution => {
+      need(solution, 'Board'); const { provideHttpClient } = await import('@angular/common/http'), http = await server(), view = await render(solution.Board, { providers: [provideHttpClient(), http.providers] }), title = () => view.all('tbody input')[0];
+      await tick(); await view.stable(); same([view.text('.total'), view.all('tbody tr').length], ['Всё сохранено', 6], 'Доска загрузилась.'); const count = http.requests.length;
+      for (const text of ['Но', 'Нов', 'Новое название']) await view.type(title(), text); same([view.text('.total'), view.texts('.state')[0], http.requests.length], ['Не сохранено: 1', 'Сохраняем…', count], 'Набираем название: видно, что оно ещё не сохранено.');
+      await new Promise(done => setTimeout(done, 500)); await view.stable(); same([view.text('.total'), view.texts('.state')[0], http.requests.slice(count).map(({ body }) => body), title().value], ['Всё сохранено', 'Сохранено', [{ title: 'Новое название' }], 'Новое название'], 'Пауза прошла: одна запись, поле на месте.');
+    },
+  }, 'autosave.ts', ['autosave.ts', 'issue-autosave.ts'], { library: ['board.ts'] }),
 };

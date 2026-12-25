@@ -1547,8 +1547,8 @@
       "id": "w16-02",
       "week": 16,
       "order": 88,
-      "title": "Очередь записи и обработка отказов",
-      "summary": "Сохраните порядок команд и продолжите работу после синхронных и асинхронных ошибок.",
+      "title": "Очередь записи: автосохранение без потерь",
+      "summary": "Сохраняйте правки сами: по порядку, без лишних запросов и так, чтобы ни одна не пропала молча.",
       "minutes": 180,
       "contentPath": "content/lessons/w16-02.md",
       "prerequisites": [
@@ -1556,6 +1556,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
+        "w16-02-ex1",
         "middle-06"
       ]
     },
@@ -4327,6 +4328,32 @@
         "last-unsubscribe-cancels"
       ],
       "targetKey": "middle-05"
+    },
+    {
+      "id": "w16-02-ex1",
+      "lessonId": "w16-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w16-02-ex1",
+      "editablePaths": [
+        "autosave.ts",
+        "issue-autosave.ts"
+      ],
+      "requiredCheckIds": [
+        "pause",
+        "order",
+        "apart",
+        "merge",
+        "retry",
+        "failed",
+        "again",
+        "unsaved",
+        "statuses",
+        "leave",
+        "online",
+        "board"
+      ],
+      "targetKey": "w16-02-ex1"
     },
     {
       "id": "middle-06",

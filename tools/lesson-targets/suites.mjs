@@ -9,6 +9,8 @@ import { compileSolution } from '../solution-loader.mjs';
 import { ok, runFile } from './define.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
+/** A defect may span several lines, and a file may come with the line endings of Windows. */
+const textOf = async path => (await readFile(path, 'utf8')).replaceAll('\r\n', '\n');
 
 /** `exercise` names the author solution to test, `test` is the learner's test file, `minimum` is the least number of tests. */
 export function suite({ exercise, test, minimum, promises }) {
@@ -19,7 +21,7 @@ export function suite({ exercise, test, minimum, promises }) {
       await cp(join(root, 'author/solutions', exercise), directory, { recursive: true });
       await cp(join(project.directory, test), join(directory, test));
       if (change) {
-        const path = join(directory, change.file), source = await readFile(path, 'utf8');
+        const path = join(directory, change.file), source = await textOf(path);
         if (!source.includes(change.from)) throw new Error(`Проверка устарела: в ${change.file} нет «${change.from}».`);
         await writeFile(path, source.replace(change.from, change.to));
       }
@@ -107,7 +109,7 @@ export function specSuite({ exercise, application, spec, minimum, broken, zone =
         if (name === 'right') continue;
         const [, ...edits] = broken[name];
         for (let at = 0; at < edits.length; at += 3) {
-          const [file, from, to] = edits.slice(at, at + 3), path = join(source, name, file), text = await readFile(path, 'utf8');
+          const [file, from, to] = edits.slice(at, at + 3), path = join(source, name, file), text = await textOf(path);
           if (!text.includes(from)) throw new Error(`Проверка устарела: в ${file} нет «${from}».`);
           await writeFile(path, text.replace(from, to));
         }

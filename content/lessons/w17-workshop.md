@@ -222,4 +222,4 @@ npm.cmd run practice:test -- --watch=false
 - [Angular: NG0950](https://angular.dev/errors/NG0950) — обязательный вход прочитали слишком рано.
 - [Angular: NG0956](https://angular.dev/errors/NG0956) — все строки созданы заново.
 - [MDN: PUT](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Methods/PUT) — почему повтор безопасен.
-- [Hibernate: orphanRemoval](https://docs.jboss.org/hibernate/orm/6.6/userguide/html_single/Hibernate_User_Guide.html#pc-remove-orphan) — что удаляется вместе со списком.
+- [Hibernate: orphanRemoval](https://docs.hibernate.org/orm/7.4/userguide/html_single/#associations-one-to-many-bidirectional) — что удаляется вместе со списком.

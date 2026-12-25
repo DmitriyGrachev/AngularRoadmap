@@ -22,5 +22,6 @@ import { stage9 } from './week-17-tracker.mjs';
 import { week17 } from './week-17.mjs';
 import { week18 } from './week-18.mjs';
 import { stage10 } from './week-18-tracker.mjs';
+import { week19 } from './week-19.mjs';
 
-export const lessonTargets = Object.freeze({ ...week01, ...week02, ...week03, ...week04, ...week05, ...week06, ...week07, ...week08, ...week09, ...week10, ...week11, ...week12, ...week13, ...features, ...week14, ...stage6, ...week15, ...stage7, ...week16, ...stage8, ...week17, ...stage9, ...week18, ...stage10 });
+export const lessonTargets = Object.freeze({ ...week01, ...week02, ...week03, ...week04, ...week05, ...week06, ...week07, ...week08, ...week09, ...week10, ...week11, ...week12, ...week13, ...features, ...week14, ...stage6, ...week15, ...stage7, ...week16, ...stage8, ...week17, ...stage9, ...week18, ...stage10, ...week19 });

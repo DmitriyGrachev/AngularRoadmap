@@ -114,9 +114,9 @@
     },
     {
       "number": 19,
-      "title": "Самостоятельность и доставка",
-      "description": "Подтвердить навык новой функцией, инцидентом и защитой.",
-      "focus": "Поведенческие тесты, профилирование, CI, наблюдаемость и перенос"
+      "title": "Выпуск",
+      "description": "Проверить трекер целиком, ускорить его, отдать людям и защитить последнюю функцию, которую вы сделаете сами.",
+      "focus": "Сквозные тесты Playwright, профилирование, доставка и разбор сбоя, самостоятельная функция"
     }
   ],
   "lessons": [
@@ -1728,8 +1728,8 @@
       "id": "w19-01",
       "week": 19,
       "order": 99,
-      "title": "Тесты, которые находят дефекты",
-      "summary": "Напишите проверки контракта и отвергните ошибочные реализации.",
+      "title": "Сквозные тесты в настоящем браузере",
+      "summary": "Проверьте трекер так, как им пользуется человек: в браузере, с сервером, вдвоём и с телефона.",
       "minutes": 180,
       "contentPath": "content/lessons/w19-01.md",
       "prerequisites": [
@@ -1737,6 +1737,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
+        "w19-01-ex1",
         "middle-11"
       ]
     },
@@ -4970,6 +4971,32 @@
         "catches-key"
       ],
       "targetKey": "w18-workshop-ex1"
+    },
+    {
+      "id": "w19-01-ex1",
+      "lessonId": "w19-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/e2e",
+      "editablePaths": [
+        "tracker.spec.ts"
+      ],
+      "requiredCheckIds": [
+        "honest",
+        "accepts",
+        "slow",
+        "alone",
+        "catches-return",
+        "catches-list",
+        "catches-live",
+        "catches-session",
+        "catches-modal",
+        "catches-covered",
+        "catches-wide",
+        "catches-closing",
+        "catches-nagging"
+      ],
+      "targetKey": "w19-01-ex1"
     },
     {
       "id": "middle-11",

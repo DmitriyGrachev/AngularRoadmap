@@ -24,6 +24,7 @@
     "practice:legacy:test": "ng test legacy-desk",
     "practice:api": "node tools/java-api.mjs",
     "practice:spring": "node tools/spring.mjs",
+    "practice:e2e": "playwright test --config practice/e2e/playwright.config.ts",
     "test:e2e": "playwright test",
     "test:demo": "ng test issue-demo --watch=false",
     "test:author": "node tools/learn.mjs verify-author",

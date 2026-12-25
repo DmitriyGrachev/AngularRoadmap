@@ -14,6 +14,7 @@ export const routes: Routes = [
   { path: 'journal', loadComponent: () => import('./features/journal').then(m => m.Journal), title: 'Журнал ошибок — Angular Практикум' },
   { path: 'mechanisms', loadComponent: () => import('./features/mechanisms').then(m => m.Mechanisms), title: 'Механизмы — Angular Практикум' },
   { path: 'mechanisms/:id', loadComponent: () => import('./features/mechanisms').then(m => m.Mechanisms), title: 'Механизмы — Angular Практикум' },
+  { path: 'reference', loadComponent: () => import('./features/reference').then(m => m.Reference), title: 'Справочник — Angular Практикум' },
   { path: '', pathMatch: 'full', redirectTo: 'today' },
   { path: '**', redirectTo: 'roadmap' }
 ];

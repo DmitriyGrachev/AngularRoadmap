@@ -68,11 +68,13 @@ test('explicit cleared mastery survives stale backup import as a visible conflic
   assert.equal(preview.snapshot.lessonRecords['w1-01'].masteredAt, null); assert.equal(preview.conflicts.length, 1);
   assert.equal(recommendNext(curriculum(), local)?.id, 'w1-01');
 });
-test('recommendation resumes started lesson then chooses ready eligible content', () => {
+test('recommendation follows the route: a lesson opened ahead does not count, a read one is behind', () => {
   const value = curriculum(), progress = emptyProgress(); assert.equal(recommendNext(value, progress)?.id, 'w1-01');
   value.lessons[1].readiness = 'ready'; progress.lessonRecords['w1-03'] = { startedAt: '2026-10-20T11:00:00Z' };
+  assert.equal(recommendNext(value, progress)?.id, 'w1-01');
+  progress.lessonRecords['w1-01'] = { startedAt: '2026-10-20T11:00:00Z', readAt: '2026-10-20T12:00:00Z' };
   assert.equal(recommendNext(value, progress)?.id, 'w1-03');
-  progress.lessonRecords['w1-01'] = { masteredAt: '2026-10-20T12:00:00Z' }; progress.lessonRecords['w1-03'].masteredAt = '2026-10-20T12:00:00Z';
+  progress.lessonRecords['w1-03'].masteredAt = '2026-10-20T12:00:00Z';
   assert.equal(recommendNext(value, progress), null); value.lessons.forEach(l => l.readiness = 'planned'); assert.equal(recommendNext(value, emptyProgress()), null);
 });
 test('failed recall returns an already mastered lesson to the next session', () => {

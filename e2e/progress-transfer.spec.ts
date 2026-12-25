@@ -2,14 +2,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { mkdtemp, readFile, rmdir, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { runExercise, verifyAuthor } from '../tools/learn.mjs';
+import { runExercise } from '../tools/learn.mjs';
 
 const storageKey = 'angular-practicum.progress.v1';
 let passedReport: Record<string, unknown>;
 let failedReport: Record<string, unknown>;
 
 test.beforeAll(async () => {
-  [passedReport] = await verifyAuthor();
+  ({ report: passedReport } = await runExercise('w2-03-ex1', { solutionPath: join(process.cwd(), 'author/solutions/w2-03-ex1/solution.mjs'), writeReport: false }));
   const directory = await mkdtemp(join(tmpdir(), 'angular-transfer-reports-'));
   const solutionPath = join(directory, 'incorrect.mjs');
   try {

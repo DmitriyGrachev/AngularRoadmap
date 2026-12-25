@@ -146,11 +146,12 @@ export function mergeProgress(current: ProgressSnapshot, incoming: ProgressSnaps
   snapshot.attempts.sort((a, b) => Date.parse(a.finishedAt) - Date.parse(b.finishedAt));
   return { snapshot, conflicts };
 }
+/** A topic marked «repeat» first, then the route in its order: a lesson opened ahead of time does not move the learner there. */
 export function recommendNext(curriculum: Curriculum, progress: ProgressSnapshot): LessonMeta | null {
   const ready = curriculum.lessons.filter(lesson => lesson.readiness === 'ready').sort((a, b) => a.week - b.week || a.order - b.order);
-  const unfinished = ready.filter(lesson => !progress.lessonRecords[lesson.id]?.masteredAt);
-  const repeat = ready.find(lesson => [...(progress.lessonRecords[lesson.id]?.reviews ?? [])].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1)?.result === 'repeat');
-  return repeat ?? unfinished.find(lesson => progress.lessonRecords[lesson.id]?.startedAt) ?? unfinished.find(lesson => lesson.prerequisites.every(id => progress.lessonRecords[id]?.masteredAt)) ?? null;
+  const record = (lesson: LessonMeta) => progress.lessonRecords[lesson.id];
+  const repeat = ready.find(lesson => [...(record(lesson)?.reviews ?? [])].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).at(-1)?.result === 'repeat');
+  return repeat ?? ready.find(lesson => !record(lesson)?.readAt && !record(lesson)?.masteredAt) ?? null;
 }
 export function getReviewDue(curriculum: Curriculum, progress: ProgressSnapshot, now: Date): LessonMeta[] {
   return curriculum.lessons.filter(lesson => {

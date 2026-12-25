@@ -2,6 +2,27 @@ import type { Curriculum, LessonMeta } from './domain';
 
 export interface CourseWeek { number: number; title: string; description: string; minutes: number; lessons: LessonMeta[] }
 
+export interface CourseStage { id: string; from: number; to: number; title: string; topics: string; result: string }
+
+/** Three stages of the route. Together they cover every week once. */
+export const courseStages: CourseStage[] = [
+  {
+    id: 'base', from: 1, to: 5, title: 'База с нуля',
+    topics: 'HTML и CSS, язык JavaScript, работа со страницей, запросы к серверу, тесты, TypeScript.',
+    result: 'список заявок с Java API без фреймворка и слой данных на TypeScript.',
+  },
+  {
+    id: 'angular', from: 6, to: 13, title: 'Angular',
+    topics: 'Компоненты, сервисы и DI, маршруты, HTTP и RxJS, формы, Material и Bootstrap, чтение чужого кода.',
+    result: 'трекер заявок, собранный по этапам, и первая функция, сделанная по требованиям.',
+  },
+  {
+    id: 'middle', from: 14, to: 19, title: 'Задачи Middle',
+    topics: 'Нагрузка и доступность, состояние, живой экран, сложные формы, Spring Boot, сквозные тесты и выпуск.',
+    result: 'собственная функция от таблицы в базе до браузера и защита решения.',
+  },
+];
+
 export function courseWeeks(curriculum: Curriculum | null): CourseWeek[] {
   if (!curriculum) return [];
   const numbers = [...new Set(curriculum.lessons.map(lesson => lesson.week))].sort((a, b) => a - b);

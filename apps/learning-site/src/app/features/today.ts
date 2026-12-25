@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CourseService } from '../course.service';
 import { Icon } from '../icon';
@@ -36,7 +36,7 @@ import { TrainingService } from '../training.service';
             <div class="next-bottom"><span class="duration"><app-icon name="clock" />{{ course.hours(next.minutes) }}</span><a class="button primary" [routerLink]="['/lessons', next.id]">Перейти к уроку <app-icon name="arrow" /></a></div>
           </article>
         } @else {
-          <article class="panel next-lesson"><h3>Ты прошёл доступный маршрут</h3><p>Вернись к темам для повторения или проверь себя на новой задаче.</p><a routerLink="/roadmap" class="text-link">Вернуться к темам <app-icon name="arrow" /></a></article>
+          <article class="panel next-lesson"><h3>Весь маршрут пройден</h3><p>Вернись к темам для повторения или проверь себя на новой задаче.</p><a routerLink="/roadmap" class="text-link">Вернуться к темам <app-icon name="arrow" /></a></article>
         }
       </section>
       <section><h2>Как проходит занятие</h2><div class="study-cycle panel">
@@ -56,10 +56,10 @@ import { TrainingService } from '../training.service';
         <a routerLink="/journal" class="text-link">Открыть журнал ошибок →</a>
       </section>
     }
-    <section class="training-promo panel"><div><span class="eyebrow">После теории — попробуй сам</span><h2>Практика, похожая на работу</h2><p>Проверки кода — {{ training.count('check') }}, задачи отладки — {{ training.count('bug') }}, рабочие тикеты — {{ training.count('ticket') }}, ревью — {{ training.count('review') }}. Дополнительно — практикумы в уроках и пять механизмов по шагам.</p></div><a routerLink="/training" class="button primary">Открыть лабораторию <app-icon name="arrow" /></a></section>
+    <section class="training-promo panel"><div><span class="eyebrow">Сверх уроков, по желанию</span><h2>Практика, похожая на работу</h2><p>Проверки кода — {{ training.count('check') }}, задачи отладки — {{ training.count('bug') }}, рабочие тикеты — {{ training.count('ticket') }}, ревью — {{ training.count('review') }}. Отдельно — пять механизмов по шагам: предскажи результат и проверь.</p></div><a routerLink="/training" class="button primary">Открыть лабораторию <app-icon name="arrow" /></a></section>
     <section class="route-preview"><div class="section-title"><h2>Твой маршрут</h2><a routerLink="/roadmap" class="text-link">Весь роадмап <app-icon name="arrow" /></a></div>
       <div class="week-list">
-        @for (week of course.weeks().slice(0, 3); track week.number) {
+        @for (week of ahead(); track week.number) {
           <a class="week-row" routerLink="/roadmap" [fragment]="'week-' + week.number"><span class="week-number">{{ course.weekLabel(week.number) }}</span><div><h3>{{ week.title }}</h3><p>{{ week.description }}</p></div><span class="duration"><app-icon name="clock" />{{ course.hours(week.minutes) }}</span><app-icon name="chevron" /></a>
         }
       </div>
@@ -69,6 +69,11 @@ import { TrainingService } from '../training.service';
 export class Today {
   course = inject(CourseService);
   training = inject(TrainingService);
+  /** This week and the two after it; near the end — the last three. */
+  ahead = computed(() => {
+    const weeks = this.course.weeks(), current = weeks.findIndex(week => week.number === this.course.next()?.week);
+    return weeks.slice(Math.min(Math.max(current, 0), Math.max(weeks.length - 3, 0))).slice(0, 3);
+  });
   steps = [
     { title: 'Разобраться', text: 'Понять механизм на примере и связать его с Java.', icon: 'file', tone: 'blue' },
     { title: 'Предсказать', text: 'Предположить результат до запуска кода.', icon: 'flask', tone: 'violet' },

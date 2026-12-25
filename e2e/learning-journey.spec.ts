@@ -72,8 +72,11 @@ test('clipboard denial keeps the lesson and completion controls visible', async 
   });
   await page.goto('/lessons/w2-03');
   await expect(page.locator('.lesson-prose')).not.toBeEmpty();
-  await page.getByRole('button', { name: 'Копировать', exact: true }).click();
+  await page.locator('.command-box').getByRole('button', { name: 'Копировать', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('скопируй текст вручную');
+  const block = page.locator('.code-block:not(.answer)').first();
+  await block.getByRole('button').click();
+  await expect(block.getByRole('button')).toHaveText('Не вышло: выдели текст');
   await expect(page.locator('.lesson-prose')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Отметить прочитанным' })).toBeAttached();
 });
@@ -125,4 +128,44 @@ test('local teaching illustrations load relative to the lesson source', async ({
   const diagram = page.getByRole('img', { name: 'original и alias ссылаются на один объект, copy — на другой' });
   await expect(diagram).toHaveAttribute('src', /\/content\/assets\/object-references\.svg$/);
   await expect.poll(() => diagram.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBeGreaterThan(0);
+});
+
+test('code is coloured, labelled and copied exactly, its output cannot be copied by mistake', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/lessons/w9-04');
+  const source = page.locator('.code-block:not(.answer)').filter({ hasText: 'text$.next' }).first();
+  await expect(source.locator('figcaption')).toContainText('TypeScript');
+  await expect(source.locator('.hljs-keyword').first()).toHaveText('import');
+  await source.getByRole('button', { name: 'Копировать' }).click();
+  await expect(source.getByRole('button')).toHaveText('Скопировано');
+  expect((await page.evaluate(() => navigator.clipboard.readText())).replace(/\r/g, '')).toBe(await source.locator('pre').innerText());
+  const output = source.locator('xpath=following-sibling::figure[1]');
+  await expect(output.locator('figcaption')).toHaveText('Вывод');
+  await expect(output.getByRole('button')).toHaveCount(0);
+});
+
+test('the next lesson follows the route even after a look ahead', async ({ page }) => {
+  await page.goto('/lessons/w5-01');
+  await expect(page.locator('.lesson-prose')).not.toBeEmpty();
+  await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
+  await expect(page.locator('.next-lesson h3')).toHaveText('Как браузер показывает страницу');
+  await page.goto('/lessons/w1-01');
+  await page.getByRole('button', { name: 'Отметить прочитанным' }).click();
+  await page.getByRole('link', { name: 'Сегодня', exact: true }).click();
+  await expect(page.locator('.next-lesson h3')).toHaveText('HTML: структура, таблицы и поля формы');
+  await expect(page.locator('.week-row .week-number')).toHaveText(['01', '02', '03']);
+});
+
+test('the reference opens from the menu, its links and contents work', async ({ page }) => {
+  const problems: string[] = [];
+  page.on('console', message => { if (['error', 'warning'].includes(message.type())) problems.push(message.text()); });
+  await page.goto('/today');
+  await page.getByRole('link', { name: 'Справочник', exact: true }).click();
+  await expect(page).toHaveURL(/\/reference$/);
+  await page.locator('.toc').getByRole('button', { name: 'Какой оператор RxJS взять' }).click();
+  await expect(page.locator('.lesson-prose h2').filter({ hasText: 'Какой оператор RxJS взять' })).toBeInViewport();
+  await page.locator('.lesson-prose').getByRole('link', { name: 'w16-03' }).first().click();
+  await expect(page).toHaveURL(/\/lessons\/w16-03$/);
+  await expect(page.locator('.topbar')).toContainText('Урок');
+  expect(problems).toEqual([]);
 });

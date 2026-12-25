@@ -4,28 +4,30 @@ import { runExercise } from '../tools/learn.mjs';
 
 const storageKey = 'angular-practicum.progress.v1';
 
-test('both stages, later weeks and keyboard filters are available on desktop and mobile', async ({ page }) => {
+test('three stages, later weeks and keyboard filters are available on desktop and mobile', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/roadmap');
-  await expect(page.locator('.lesson-row')).toHaveCount(60);
-  await expect(page.locator('.course-facts')).toContainText('180');
-  const advanced = page.getByRole('button', { name: 'Продвинутый · 7–12', exact: true });
+  await expect(page.locator('.lesson-row')).toHaveCount(102);
+  await expect(page.locator('.lesson-row.planned')).toHaveCount(0);
+  await expect(page.locator('.course-facts')).toContainText('285');
+  await expect(page.locator('.course-stages article')).toHaveCount(3);
+  const advanced = page.getByRole('button', { name: 'Задачи Middle · 14–19', exact: true });
   await advanced.focus(); await page.keyboard.press('Enter');
   await expect(advanced).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('.lesson-row')).toHaveCount(24);
-  await expect(page.locator('#week-12 .week-number')).toHaveText('12');
-  await expect(page.locator('#week-12 .lesson-row').first()).toContainText('3 часа');
-  await expect(page.locator('#week-12 .lesson-row').last()).toContainText('6 часов');
+  await expect(page.locator('#week-19 .week-number')).toHaveText('19');
+  await expect(page.locator('#week-19 .lesson-row').first()).toContainText('3 часа');
+  await expect(page.locator('#week-19 .lesson-row').last()).toContainText('6 часов');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByPlaceholder('Найти тему в курсе').fill('nothing987');
   await expect(page.getByRole('heading', { name: 'По этому запросу ничего не найдено' })).toBeVisible();
   await page.getByRole('button', { name: 'Показать весь курс' }).click();
-  await expect(page.locator('.lesson-row')).toHaveCount(60);
-  await page.getByRole('link', { name: 'Критерии итоговой защиты →' }).click();
-  await expect(page).toHaveURL(/\/lessons\/w19-workshop$/);
-  await expect(page.locator('.lesson-prose')).toContainText('критер');
+  await expect(page.locator('.lesson-row')).toHaveCount(102);
+  await page.locator('.course-stages article').last().getByRole('link', { name: 'Начать с первого урока →' }).click();
+  await expect(page).toHaveURL(/\/lessons\/w14-01$/);
+  await expect(page.locator('.lesson-prose')).not.toBeEmpty();
   expect(errors).toEqual([]);
 });
 
@@ -46,7 +48,7 @@ test('existing progress survives new lessons and a real advanced report without 
   await expect(page.getByTestId('passed-count')).toHaveText('1');
   await expect(page.getByTestId('mastered-count')).toHaveText('1');
   await expect(page.getByTestId('read-count')).toHaveText('2');
-  await expect(page.locator('.progress-week')).toHaveCount(12);
+  await expect(page.locator('.progress-week')).toHaveCount(19);
   const snapshot = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), storageKey);
   expect(snapshot.lessonRecords['w1-01'].masteredAt).toBe('2026-10-20T11:00:00Z');
   expect(snapshot.lessonRecords['w14-01'].masteredAt).toBeUndefined();

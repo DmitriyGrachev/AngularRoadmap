@@ -1596,8 +1596,8 @@
       "id": "w17-01",
       "week": 17,
       "order": 91,
-      "title": "Сложные типизированные формы",
-      "summary": "Постройте вложенную форму, валидаторы группы и массива.",
+      "title": "FormArray: строк сколько угодно",
+      "summary": "Добавляйте, удаляйте и переставляйте строки формы так, чтобы не терялись ни правки, ни ошибки, ни фокус.",
       "minutes": 180,
       "contentPath": "content/lessons/w17-01.md",
       "prerequisites": [
@@ -1605,6 +1605,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
+        "w17-01-ex1",
         "middle-07"
       ]
     },
@@ -4491,6 +4492,33 @@
         "catches-reconnect"
       ],
       "targetKey": "w16-workshop-ex1"
+    },
+    {
+      "id": "w17-01-ex1",
+      "lessonId": "w17-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w17-01-ex1",
+      "editablePaths": [
+        "purchase-form.ts",
+        "purchase-editor.ts"
+      ],
+      "requiredCheckIds": [
+        "fill",
+        "rows",
+        "rules",
+        "neighbours",
+        "changes",
+        "draft",
+        "screen",
+        "place",
+        "focus",
+        "moved",
+        "errors",
+        "submit",
+        "undo"
+      ],
+      "targetKey": "w17-01-ex1"
     },
     {
       "id": "middle-07",

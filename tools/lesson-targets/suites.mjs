@@ -25,7 +25,7 @@ export function suite({ exercise, test, minimum, promises }) {
       }
       const { stdout } = await runFile({ directory }, test, ['--test', '--test-reporter=tap']);
       return { passed: Number(/^# pass (\d+)/m.exec(stdout)?.[1] ?? 0), failed: [...stdout.matchAll(/^\s*not ok \d+ - (.+)$/gm)].map(match => match[1]) };
-    } finally { await rm(directory, { recursive: true, force: true }); }
+    } finally { await rm(directory, { recursive: true, force: true, maxRetries: 5 }); }
   }
   return {
     accepts: async project => {
@@ -85,7 +85,7 @@ export const ownSpecs = (specs, { minimum, zone, depth = 0 }) => async (solution
     const { own: { passed, failed } } = await runSpecs(directory, ['own'], specs, { zone });
     ok(!failed.length, `Ваши тесты падают на вашем же коде:\n${listed(failed)}`);
     ok(passed >= minimum, `Сейчас тестов: ${passed}, нужно не меньше ${minimum}.`);
-  } finally { await rm(directory, { recursive: true, force: true }); }
+  } finally { await rm(directory, { recursive: true, force: true, maxRetries: 5 }); }
 };
 
 /**
@@ -113,7 +113,7 @@ export function specSuite({ exercise, application, spec, minimum, broken, zone =
         }
       }
       return await runSpecs(directory, names, specs, { zone });
-    } finally { await rm(directory, { recursive: true, force: true }); }
+    } finally { await rm(directory, { recursive: true, force: true, maxRetries: 5 }); }
   }
   const outcome = async (context, name) => {
     const folder = resolve(dirname(context.solutionFile), ...Array(depth).fill('..'));

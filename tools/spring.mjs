@@ -12,7 +12,9 @@ const env = () => ({ ...process.env, JAVA_TOOL_OPTIONS: `${process.env.JAVA_TOOL
 const noise = /^Picked up |^OpenJDK 64-Bit Server VM warning|^WARNING: /;
 
 function run(command, args, { cwd, shell = false, show = () => true }) {
-  const child = spawn(command, args, { cwd, shell, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: env() });
+  const options = { cwd, shell, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], env: env() };
+  // A shell gets one line: with a separate list of arguments newer Node versions print a warning.
+  const child = shell ? spawn([command, ...args].join(' '), options) : spawn(command, args, options);
   let output = '';
   for (const stream of [child.stdout, child.stderr]) {
     let rest = '';
@@ -45,7 +47,7 @@ export function readReport(xml) {
 
 export async function testSpring(pattern, { cwd = springFolder, print = console.log } = {}) {
   const reports = join(cwd, 'target/surefire-reports');
-  await rm(reports, { recursive: true, force: true });
+  await rm(reports, { recursive: true, force: true, maxRetries: 5 });
   const { code, output } = await maven(['test', ...pattern ? [`-Dtest=${pattern}`] : [], '-Dsurefire.failIfNoSpecifiedTests=false'], { cwd, show: () => false });
   const files = await readdir(reports).catch(() => []), results = [];
   for (const file of files.filter(name => name.endsWith('.xml')).sort()) results.push(...readReport(await readFile(join(reports, file), 'utf8')));
@@ -63,7 +65,7 @@ export async function testSpring(pattern, { cwd = springFolder, print = console.
 /** The author's finished server in a folder of its own: the learner's files stay as they are. */
 export async function assembleDemo(folder = join(root, '.cache/spring-demo')) {
   const target = join(folder, 'practice/spring-api');
-  await rm(join(target, 'src'), { recursive: true, force: true });
+  await rm(join(target, 'src'), { recursive: true, force: true, maxRetries: 5 });
   await cp(springFolder, target, { recursive: true, filter: source => !['target', 'starter'].includes(basename(source)) });
   await cp(join(root, 'author/spring-api/src'), join(target, 'src'), { recursive: true });
   await cp(join(root, 'practice/issue-api'), join(folder, 'practice/issue-api'), { recursive: true });
@@ -72,7 +74,7 @@ export async function assembleDemo(folder = join(root, '.cache/spring-demo')) {
 
 /** One file with the server and the page. Files of an earlier page build would stay in target and get into the file too, so they go first. */
 export async function packSpring({ cwd = springFolder } = {}) {
-  await rm(join(cwd, 'target/classes/static'), { recursive: true, force: true });
+  await rm(join(cwd, 'target/classes/static'), { recursive: true, force: true, maxRetries: 5 });
   return (await maven(['package', '-DskipTests'], { cwd })).code === 0;
 }
 
@@ -101,9 +103,9 @@ async function start(cwd = springFolder) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const [action, pattern] = process.argv.slice(2);
+  const [action, ...patterns] = process.argv.slice(2);
   if (action === undefined) process.exitCode = await start();
   else if (action === 'demo') process.exitCode = await start(await assembleDemo());
-  else if (action === 'test') process.exitCode = (await testSpring(pattern)).ok ? 0 : 1;
+  else if (action === 'test') process.exitCode = (await testSpring(patterns.join(','))).ok ? 0 : 1; // PowerShell turns A,B into two arguments
   else { console.error('Команды: npm.cmd run practice:spring — запустить, npm.cmd run practice:spring -- test [ProblemsTest] — проверить, npm.cmd run practice:spring -- demo — запустить готовый сервер автора.'); process.exitCode = 1; }
 }

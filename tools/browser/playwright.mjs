@@ -41,7 +41,7 @@ export async function runSpec({ folder, spec, pages, change, delay, only, list =
     const missing = JSON.stringify(report).includes('Executable doesn\'t exist');
     const trouble = plain(report.errors?.[0]?.message ?? '').split('\n').slice(0, 3).join('\n');
     return { titles: tests.map(({ title, line }) => ({ title, line })), passed: tests.filter(({ results }) => results.some(({ status }) => status === 'passed')).length, failed, stopped: missing ? NO_BROWSER : tests.length ? '' : EMPTY.test(trouble) ? `В файле ${spec} нет ни одного теста.` : trouble };
-  } finally { await close(); await rm(directory, { recursive: true, force: true }); }
+  } finally { await close(); await rm(directory, { recursive: true, force: true, maxRetries: 5 }); }
 }
 
 const listed = failed => failed.map(({ title, reason }) => `    «${title}»: ${reason}`).join('\n');

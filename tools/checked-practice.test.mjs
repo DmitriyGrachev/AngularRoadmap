@@ -79,7 +79,7 @@ test('type checker rejects a runtime-correct implementation with an erased gener
   } finally {
     assert.equal(dirname(resolve(temporary)), root);
     assert.ok(basename(temporary).startsWith('.checked-types-'));
-    await rm(temporary, { recursive: true, force: true });
+    await rm(temporary, { recursive: true, force: true, maxRetries: 5 });
   }
 });
 

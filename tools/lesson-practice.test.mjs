@@ -51,7 +51,7 @@ test('ready files are the same in the exercise, its starter and the author solut
 
 test('starters run but fail; author solutions pass', { concurrency: Math.max(1, Math.min(4, availableParallelism() - 1)) }, async t => {
   const folder = join(root, '.cache/assembled', randomUUID());
-  t.after(() => rm(folder, { recursive: true, force: true }));
+  t.after(() => rm(folder, { recursive: true, force: true, maxRetries: 5 }));
   await Promise.all(chosen.map(([id, target]) => t.test(id, async () => {
     const exercise = curriculum.exercises.find(item => item.id === id);
     const run = async (name, overlay) => {

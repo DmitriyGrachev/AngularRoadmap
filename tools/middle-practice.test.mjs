@@ -32,7 +32,7 @@ async function withMutantSource(id, change, inspect) {
   } finally {
     const child = relative(root, resolve(temporary));
     assert.ok(!isAbsolute(child) && !child.startsWith('..') && child.startsWith('.middle-mutant-') && dirname(resolve(temporary)) === root);
-    await rm(temporary, { recursive: true, force: true });
+    await rm(temporary, { recursive: true, force: true, maxRetries: 5 });
   }
 }
 
@@ -81,7 +81,7 @@ test('middle runner writes a valid JSON report with the registered check IDs', a
   } finally {
     const child = relative(root, resolve(temporary));
     assert.ok(!isAbsolute(child) && !child.startsWith('..') && child.startsWith('.middle-report-') && dirname(resolve(temporary)) === root);
-    await rm(temporary, { recursive: true, force: true });
+    await rm(temporary, { recursive: true, force: true, maxRetries: 5 });
   }
 });
 

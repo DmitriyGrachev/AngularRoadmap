@@ -17,7 +17,7 @@ test('a wrong output, an unexpected type error and an altered excerpt are report
   try {
     assert.deepEqual(await checkTypeScript('const a: number = "x"; // ошибка\nconst b = 1;', folder, 0), []);
     assert.equal((await checkTypeScript('const a: number = "x";\nconst b = 1; // ошибка', folder, 1)).length, 2);
-  } finally { await rm(folder, { recursive: true, force: true }); }
+  } finally { await rm(folder, { recursive: true, force: true, maxRetries: 5 }); }
   assert.equal(findExcerpt('b\n…\nd', 'a\nb\nc\nd'), '');
   assert.match(findExcerpt('d\n…\nb', 'a\nb\nc\nd'), /порядок/);
   assert.match(findExcerpt('b\nx', 'a\nb\nc'), /отличающаяся строка: x/);

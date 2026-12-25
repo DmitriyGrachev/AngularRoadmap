@@ -29,7 +29,7 @@ test('every Java file that the learner edits can be taken back, and the contract
 
 test('the ready server is assembled apart from the files of the learner', async t => {
   const folder = await mkdtemp(join(tmpdir(), 'spring-demo-'));
-  t.after(() => rm(folder, { recursive: true, force: true }));
+  t.after(() => rm(folder, { recursive: true, force: true, maxRetries: 5 }));
   const target = await assembleDemo(folder), ready = await files(target), solved = await files(author);
   for (const file of solved) assert.equal(await readFile(join(target, file), 'utf8'), await readFile(join(author, file), 'utf8'), file);
   for (const file of ['pom.xml', 'mvnw', 'mvnw.cmd', '.mvn/wrapper/maven-wrapper.properties', 'src/main/resources/application.yaml']) assert.ok(ready.includes(file), file);

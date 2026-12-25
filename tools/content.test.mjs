@@ -102,7 +102,7 @@ test('content validates ready files and links while allowing future lesson bodie
     assert.equal((await validateContent(value, root)).ok, false);
     await writeFile(join(root, value.lessons[0].contentPath), '# Урок\n[будущее](w1-03.md)'); assert.equal((await validateContent(value, root)).ok, true);
     await writeFile(join(root, value.lessons[0].contentPath), '# Урок\n[потеряно](missing.md)'); assert.equal((await validateContent(value, root)).ok, false);
-  } finally { await rm(root, { recursive: true, force: true }); }
+  } finally { await rm(root, { recursive: true, force: true, maxRetries: 5 }); }
 });
 test('manual practice needs an explicit rubric and actual editable files', async () => {
   const root = await mkdtemp(join(tmpdir(), 'learning-rubric-'));
@@ -113,5 +113,5 @@ test('manual practice needs an explicit rubric and actual editable files', async
     assert.equal((await validateContent(value, root)).ok, false);
     await writeFile(join(root, value.exercises[0].workspacePath, 'solution.mjs'), ''); assert.equal((await validateContent(value, root)).ok, true);
     await writeFile(join(root, value.lessons[0].contentPath), '# Практика\nПросто отметьте успех.'); assert.equal((await validateContent(value, root)).ok, false);
-  } finally { await rm(root, { recursive: true, force: true }); }
+  } finally { await rm(root, { recursive: true, force: true, maxRetries: 5 }); }
 });

@@ -150,6 +150,6 @@ export async function checkLesson(id, markdown) {
         if (problem) report(block, problem);
       }
     }));
-  } finally { await rm(folder, { recursive: true, force: true }); }
+  } finally { await rm(folder, { recursive: true, force: true, maxRetries: 5 }); }
   return { problems, checked };
 }

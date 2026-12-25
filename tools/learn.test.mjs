@@ -15,7 +15,7 @@ async function fixture(source, action) {
   try {
     await mkdir(join(root, exercise.workspacePath), { recursive: true }); await writeFile(join(root, exercise.workspacePath, 'solution.mjs'), source);
     return await action(root);
-  } finally { await rm(root, { recursive: true, force: true }); }
+  } finally { await rm(root, { recursive: true, force: true, maxRetries: 5 }); }
 }
 
 test('zero, missing and skipped required checks never pass', () => {

@@ -71,7 +71,7 @@ test('the first requests accept a good release and name every kind of trouble', 
 
 test('a place from a stack is translated into a line of the source', async t => {
   const folder = join(root, '.cache/shop', randomUUID()), run = place => new Promise(done => execFile(process.execPath, [join(root, 'practice/release/where.mjs'), place], (error, stdout, stderr) => done({ code: error?.code ?? 0, text: stdout + stderr })));
-  t.after(() => rm(folder, { recursive: true, force: true }));
+  t.after(() => rm(folder, { recursive: true, force: true, maxRetries: 5 }));
   await mkdir(folder, { recursive: true });
   const source = 'export function first() { return 1; }\nexport function broken(order: { total?: { value: number } }) {\n  return order.total!.value;\n}\n', name = `main-${randomUUID().slice(0, 8).toUpperCase()}.js`;
   const { outputFiles } = await build({ stdin: { contents: source, loader: 'ts', sourcefile: 'shop.ts' }, minify: true, format: 'esm', sourcemap: 'external', outfile: name, write: false });

@@ -23,7 +23,7 @@ export async function selectLesson(argument, { author = false, target = join(roo
   if (author) {
     // The author's version is shown from a copy: the learner's files stay as they are.
     const copy = join(target, '.author', `${id}-ex1`);
-    await rm(join(target, '.author'), { recursive: true, force: true });
+    await rm(join(target, '.author'), { recursive: true, force: true, maxRetries: 5 });
     await cp(exercise, copy, { recursive: true, filter: source => !/[\\/]starter$/.test(source) });
     await cp(join(root, 'author/solutions', `${id}-ex1`), copy, { recursive: true });
     from = `./.author/${id}-ex1`;

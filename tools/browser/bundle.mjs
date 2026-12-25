@@ -29,6 +29,16 @@ export async function bundle({ source, main = 'src/main.ts', index = 'src/index.
 }
 
 const cache = resolve(import.meta.dirname, '../../.cache/pages');
+/** Gives a finished folder its name. On Windows a virus scanner may hold fresh files for a moment, so a refusal is not the last word. */
+async function publish(draft, folder, exists) {
+  for (let attempt = 1; ; attempt++) {
+    try { return await rename(draft, folder); } catch (error) {
+      if (await exists()) return;
+      if (attempt === 10) throw error;
+      await new Promise(next => setTimeout(next, 100 * attempt));
+    }
+  }
+}
 /** The same, but built once for each state of the sources. Two processes may ask at the same time: the slower one takes what is ready. */
 export async function readyPages({ source, ...options }) {
   const hash = createHash('sha256').update(await readFile(import.meta.filename)).update(JSON.stringify(options));
@@ -36,7 +46,7 @@ export async function readyPages({ source, ...options }) {
   const folder = join(cache, hash.digest('hex').slice(0, 16)), exists = () => access(join(folder, 'pages/index.html')).then(() => true, () => false);
   if (!await exists()) {
     const draft = join(cache, randomUUID());
-    try { await bundle({ source, ...options, out: draft }); await rename(draft, folder).catch(async error => { if (!await exists()) throw error; }); } finally { await rm(draft, { recursive: true, force: true }); }
+    try { await bundle({ source, ...options, out: draft }); await publish(draft, folder, exists); } finally { await rm(draft, { recursive: true, force: true, maxRetries: 5 }); }
   }
   return join(folder, 'pages');
 }

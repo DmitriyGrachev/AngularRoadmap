@@ -48,7 +48,7 @@ async function miniProject(project, run) {
     for (const file of ['build.mjs', 'src']) await cp(join(base, file), join(directory, file), { recursive: true });
     for (const file of miniFiles) await cp(join(project.directory, file), join(directory, file));
     return await run(directory);
-  } finally { await rm(directory, { recursive: true, force: true }); }
+  } finally { await rm(directory, { recursive: true, force: true, maxRetries: 5 }); }
 }
 const manifest = async project => {
   const source = await readFile(join(project.directory, 'package.json'), 'utf8');

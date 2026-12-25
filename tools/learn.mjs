@@ -61,7 +61,7 @@ async function execute(solutionFile, targetKey, executable, timeoutMs, only) {
     });
   }); } finally {
     // Removed here and not by the check itself, which may have been stopped halfway.
-    if (pid) await rm(compiledDirectory(pid), { recursive: true, force: true });
+    if (pid) await rm(compiledDirectory(pid), { recursive: true, force: true, maxRetries: 5 });
   }
 }
 
@@ -126,7 +126,7 @@ export async function verifyAuthor(options = {}) {
   } finally {
     const child = relative(projectRoot, resolve(temporary));
     if (isAbsolute(child) || child.startsWith('..') || !child.startsWith('.author-verify-') || dirname(resolve(temporary)) !== projectRoot) throw new Error('Отказ от очистки вне временного каталога проверки.');
-    await rm(temporary, { recursive: true, force: true });
+    await rm(temporary, { recursive: true, force: true, maxRetries: 5 });
   }
 }
 

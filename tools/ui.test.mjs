@@ -14,7 +14,7 @@ const chosen = exercises.filter(item => item.workspacePath.startsWith('practice/
 const folder = join(root, '.cache/previews', randomUUID());
 
 test('every preview compiles with the starter and with the author solution', { concurrency: Math.max(1, Math.min(4, availableParallelism() - 1)) }, async t => {
-  t.after(() => rm(folder, { recursive: true, force: true }));
+  t.after(() => rm(folder, { recursive: true, force: true, maxRetries: 5 }));
   await Promise.all(chosen.flatMap(exercise => [['starter', join(root, exercise.workspacePath, 'starter')], ['author', join(root, 'author/solutions', exercise.id)]].map(([name, overlay]) => t.test(`${exercise.id}, ${name}`, async () => {
     const work = join(folder, name, exercise.id);
     await assemble(root, exercise, overlay, work);
@@ -24,7 +24,7 @@ test('every preview compiles with the starter and with the author solution', { c
 
 test('the preview app is pointed at one lesson; an unknown lesson is explained', async t => {
   const target = join(folder, 'select');
-  await mkdir(target, { recursive: true }); t.after(() => rm(folder, { recursive: true, force: true }));
+  await mkdir(target, { recursive: true }); t.after(() => rm(folder, { recursive: true, force: true, maxRetries: 5 }));
   assert.equal(await selectLesson('w6-01', { target }), 'w6-01');
   assert.match(await readFile(join(target, 'current.ts'), 'utf8'), /export const config[^]*export \{ Preview \} from '\.\.\/w6-01-ex1\/preview'/);
   // The settings may live in a file of their own, as in a real application.

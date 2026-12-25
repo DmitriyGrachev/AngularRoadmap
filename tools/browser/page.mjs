@@ -31,7 +31,7 @@ export async function buildPage(directory, { hashed = false } = {}) {
     await writeFile(join(source, 'start.ts'), START);
     for (const name of ['index.html', 'styles.css']) await cp(join(root, 'practice/ui/src', name), join(source, name));
     return { folder, pages: await bundle({ source, main: 'start.ts', index: 'index.html', styles: 'styles.css', production: true, hashed, out: folder }) };
-  } catch (error) { await rm(folder, { recursive: true, force: true }); throw error; }
+  } catch (error) { await rm(folder, { recursive: true, force: true, maxRetries: 5 }); throw error; }
 }
 
 /** What the exercise's own code did during `action`: the busiest place of every function, busiest first. Loops count as well as calls. */
@@ -107,7 +107,7 @@ export async function until(message, probe, ms = 8000) {
 export function pageChecks(checks, { hashed, ...shared } = {}) {
   const built = new Map();
   const ready = directory => {
-    if (!built.has(directory)) built.set(directory, buildPage(directory, { hashed }).then(page => { process.on('exit', () => rmSync(page.folder, { recursive: true, force: true })); return page; }));
+    if (!built.has(directory)) built.set(directory, buildPage(directory, { hashed }).then(page => { process.on('exit', () => rmSync(page.folder, { recursive: true, force: true, maxRetries: 5 })); return page; }));
     return built.get(directory);
   };
   return Object.fromEntries(Object.entries(checks).map(([name, check]) => {

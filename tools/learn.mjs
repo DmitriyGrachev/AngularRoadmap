@@ -40,18 +40,24 @@ export function split(ids, count) {
   return [...Array.from({ length: size }, (_, part) => rest.filter((id, index) => index % size === part)), tests].filter(part => part.length);
 }
 
-/** `only` lists the checks to run; an empty list means all of them. */
-async function execute(solutionFile, targetKey, executable, timeoutMs, only) {
+/** `only` lists the checks to run; an empty list means all of them.
+ * An endless loop is silence: no check begins for `limitMs`. A slow computer merely takes longer, so the whole run may last three times as long. */
+async function execute(solutionFile, targetKey, executable, limitMs, only) {
   let pid;
   try { return await new Promise(resolveResult => {
     let payload, stderr = '', output = '', timedOut = false, finished = false; const started = [];
     const child = fork(thisFile, ['--worker', solutionFile, targetKey, ...only], { execPath: executable, execArgv: ['--experimental-strip-types', '--disable-warning=ExperimentalWarning'], stdio: ['ignore', 'pipe', 'pipe', 'ipc'], windowsHide: true });
     pid = child.pid;
-    const timer = setTimeout(() => { timedOut = true; child.kill(); }, timeoutMs);
-    const finish = value => { if (!finished) { finished = true; clearTimeout(timer); resolveResult(value); } };
+    const stop = () => { timedOut = true; child.kill(); }, whole = setTimeout(stop, limitMs * 3);
+    // Components are compiled before the first check, and that is the longest silence of all.
+    let silence = setTimeout(stop, targets[targetKey].kind === 'component' ? limitMs * 3 : limitMs);
+    const finish = value => { if (!finished) { finished = true; clearTimeout(whole); clearTimeout(silence); resolveResult(value); } };
     child.stderr.on('data', data => { stderr = (stderr + data.toString()).slice(-4000); });
     child.stdout.on('data', data => { output = (output + data.toString()).slice(0, 4000); });
-    child.on('message', message => { if (message.started) started.push(message.started); else payload = message; });
+    child.on('message', message => {
+      if (!message.started) { payload = message; return; }
+      started.push(message.started); clearTimeout(silence); silence = setTimeout(stop, limitMs);
+    });
     child.on('error', error => finish({ execution: 'error', checks: [], detail: `Не удалось запустить Node: ${error.message}` }));
     child.on('close', (code, signal) => {
       if (timedOut || signal || !payload) finish({ execution: 'interrupted', checks: [], detail: timedOut ? `Проверка остановлена по времени${started.length ? ` на «${started.at(-1)}»` : ''}: похоже на бесконечный цикл.${started.length > 1 ? ` До этого закончились: ${started.slice(0, -1).join(', ')}.` : ''}` : `Процесс завершился без полного результата (${signal ?? code}). ${stderr}` });

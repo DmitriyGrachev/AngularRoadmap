@@ -4,7 +4,16 @@ import { dirname, join } from 'node:path';
 import { target } from './define.mjs';
 
 /** Registers an exercise whose files are Angular components, directives, pipes or services. */
-export const component = (checks, file, editablePaths = [file], options = {}) => target(checks, { kind: 'component', file, editablePaths, ...options });
+export const component = (checks, file, editablePaths = [file], options = {}) => target(Object.fromEntries(Object.entries(checks).map(([name, check]) => [name, closing(check)])), { kind: 'component', file, editablePaths, ...options });
+/** What a check has opened is closed together with it: a timer left by the page would go off during the next check, and that one would be blamed. */
+const closing = check => async (...given) => {
+  let failed = true;
+  try { await check(...given); failed = false; }
+  finally {
+    const { TestBed } = await testing();
+    try { TestBed.resetTestingModule(); document.body.replaceChildren(); } catch (error) { if (!failed) throw error; }
+  }
+};
 /** Text of the learner's file without comments. */
 export const sourceOf = async (context, file) => (await readFile(join(dirname(context.solutionFile), file), 'utf8')).replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|^\s*\/\/.*$/gm, '');
 

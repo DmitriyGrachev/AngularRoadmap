@@ -49,12 +49,13 @@ async function inTime(action, ms) {
 export async function runTarget(key, solution, context = {}) {
   const target = Object.hasOwn(targets, key) ? targets[key] : undefined;
   if (!target) throw new Error(`Неизвестный targetKey ${key}.`);
-  const checks = [], { unhandled = [], progress = () => {}, only = [] } = context;
+  const checks = [], { unhandled = [], progress = () => {}, only = [] } = context, limit = target.timeoutMs ? target.timeoutMs - 5000 : 8000;
   for (const [id, check] of Object.entries(target.checks)) {
     if (only.length && !only.includes(id)) continue;
     await progress(id); // an endless loop stops the whole process, and only this message survives
     try {
-      await inTime(() => check(solution, context), target.timeoutMs ? target.timeoutMs - 5000 : 8000);
+      // A check that starts another program has to stop it by `until`, before the check itself is given up.
+      await inTime(() => check(solution, { ...context, until: Date.now() + limit - 2000 }), limit);
       // Errors that nobody awaits surface after the check itself, so give them one turn of the event loop.
       await new Promise(resolve => setImmediate(resolve));
       if (unhandled.length) throw new Error(`Ошибку никто не обработал: ${unhandled[0]?.message ?? unhandled[0]}. Возможно, не хватает await или catch.`);

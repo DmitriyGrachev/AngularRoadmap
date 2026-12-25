@@ -52,18 +52,22 @@ const TestModule = NgModule({ providers: [${zone ? 'provideZoneChangeDetection()
 TestBed.initTestEnvironment([BrowserTestingModule, TestModule], platformBrowserTesting(), { errorOnUnknownElements: true, errorOnUnknownProperties: true });
 `;
 
+const LATE = 'Тесты не закончились за отведённое время: похоже на бесконечный цикл или ожидание, которое не кончается.';
+
 /**
  * Runs spec files the way `ng test` does: the Angular compiler, Vitest, jsdom and TestBed. `folders` are copies of an application inside `source`.
  * Returns { folder: { passed, failed: [{ title, reason }], message } }.
+ * Threads end together with the run. A process stuck in an endless loop would stay behind and keep a core busy.
  */
-async function runSpecs(directory, folders, specs, { zone = false } = {}) {
+async function runSpecs(directory, folders, specs, { zone = false, until }) {
   const prepared = folders.filter(folder => existsSync(join(directory, 'source', folder, SETUP)));
   await compileSolution(join(directory, 'source'), [...folders.flatMap(folder => specs.map(spec => `${folder}/${spec}`)), ...prepared.map(folder => `${folder}/${SETUP}`)], join(directory, 'out'), { describe: file => file.replace(/^\w+\//, '') });
   for (const folder of prepared) for (const spec of specs) { const path = join(directory, 'out', folder, compiled(spec)); await writeFile(path, `import '${posix.relative(posix.dirname(spec), compiled(SETUP)).replace(/^(?!\.)/, './')}';\n${await readFile(path, 'utf8')}`); }
   await writeFile(join(directory, 'out/package.json'), '{"type":"module"}');
   await writeFile(join(directory, 'out/setup.js'), setup(zone));
-  await writeFile(join(directory, 'out/vitest.config.js'), `export default { test: { environment: 'jsdom', globals: true, include: ${JSON.stringify(specs.map(spec => `*/${compiled(spec)}`))}, setupFiles: ['./setup.js'], testTimeout: 4000 } };`);
-  await promisify(execFile)(process.execPath, [join(root, 'node_modules/vitest/vitest.mjs'), 'run', '--root', join(directory, 'out'), '--reporter=json', '--outputFile', join(directory, 'report.json')], { timeout: 45000, maxBuffer: 1 << 24, env: { ...process.env, NO_COLOR: '1' } }).catch(() => {});
+  await writeFile(join(directory, 'out/vitest.config.js'), `export default { test: { environment: 'jsdom', globals: true, include: ${JSON.stringify(specs.map(spec => `*/${compiled(spec)}`))}, setupFiles: ['./setup.js'], pool: 'threads' } };`);
+  const { killed } = await promisify(execFile)(process.execPath, [join(root, 'node_modules/vitest/vitest.mjs'), 'run', '--root', join(directory, 'out'), '--reporter=json', '--outputFile', join(directory, 'report.json')], { timeout: Math.max(1000, until - Date.now()), maxBuffer: 1 << 24, env: { ...process.env, NO_COLOR: '1' } }).catch(error => error);
+  if (killed) throw new Error(LATE);
   const report = JSON.parse(await readFile(join(directory, 'report.json'), 'utf8')), results = Object.fromEntries(folders.map(folder => [folder, { passed: 0, failed: [], message: '' }]));
   for (const { name, assertionResults, message } of report.testResults) {
     const result = results[relative(join(directory, 'out'), name).split(/[\\/]/)[0]];
@@ -79,12 +83,12 @@ const present = async (folder, specs) => { for (const spec of specs) await acces
 const listed = failed => failed.map(({ title, reason }) => `    «${title}»: ${reason}`).join('\n');
 
 /** The learner's own spec files on the learner's own code. `depth` as in specSuite(). */
-export const ownSpecs = (specs, { minimum, zone, depth = 0 }) => async (solution, { solutionFile }) => {
+export const ownSpecs = (specs, { minimum, zone, depth = 0 }) => async (solution, { solutionFile, until }) => {
   const directory = join(root, '.cache/solutions', randomUUID()), folder = resolve(dirname(solutionFile), ...Array(depth).fill('..'));
   try {
     await cp(folder, join(directory, 'source/own'), { recursive: true });
     await present(folder, specs);
-    const { own: { passed, failed } } = await runSpecs(directory, ['own'], specs, { zone });
+    const { own: { passed, failed } } = await runSpecs(directory, ['own'], specs, { zone, until });
     ok(!failed.length, `Ваши тесты падают на вашем же коде:\n${listed(failed)}`);
     ok(passed >= minimum, `Сейчас тестов: ${passed}, нужно не меньше ${minimum}.`);
   } finally { await rm(directory, { recursive: true, force: true, maxRetries: 5 }); }
@@ -97,7 +101,7 @@ export const ownSpecs = (specs, { minimum, zone, depth = 0 }) => async (solution
  */
 export function specSuite({ exercise, application, spec, minimum, broken, zone = false, depth = 0 }) {
   const outcomes = new Map(), specs = [spec].flat();
-  async function run(folder) {
+  async function run(folder, until) {
     const directory = join(root, '.cache/solutions', randomUUID()), source = join(directory, 'source'), names = ['right', ...Object.keys(broken)];
     try {
       await present(folder, specs);
@@ -114,14 +118,14 @@ export function specSuite({ exercise, application, spec, minimum, broken, zone =
           await writeFile(path, text.replace(from, to));
         }
       }
-      return await runSpecs(directory, names, specs, { zone });
+      return await runSpecs(directory, names, specs, { zone, until });
     } finally { await rm(directory, { recursive: true, force: true, maxRetries: 5 }); }
   }
   const outcome = async (context, name) => {
     const folder = resolve(dirname(context.solutionFile), ...Array(depth).fill('..'));
-    if (!outcomes.has(folder)) outcomes.set(folder, run(folder).catch(error => ({ stopped: error.message })));
+    if (!outcomes.has(folder)) outcomes.set(folder, run(folder, context.until).catch(({ message }) => ({ stopped: message === LATE ? LATE : `Тесты не запустились. ${message}` })));
     const result = await outcomes.get(folder);
-    ok(!result.stopped, name === 'right' ? `Тесты не запустились. ${result.stopped}` : 'Тесты не запустились: причина названа в проверке accepts.');
+    ok(!result.stopped, name === 'right' ? result.stopped : 'Тесты не дали ответа: причина названа в проверке accepts.');
     return result[name];
   };
   return {

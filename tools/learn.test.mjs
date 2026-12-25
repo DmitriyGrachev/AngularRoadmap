@@ -56,6 +56,14 @@ test('syntax errors and missing runner are errors, while unfinished process is i
   });
   await fixture('process.exit(0)', async root => { const { report } = await runExercise(exercise.id, { root, curriculum }); assert.equal(report.outcome, 'interrupted'); });
 });
+test('a slow computer is not an endless loop: only silence is limited', async () => {
+  // Nine calls of 0.25 s: together they last longer than the limit of 1.5 s, but no check does alone.
+  const slow = 'const work = () => { const end = Date.now() + 250; while (Date.now() < end); }; ' + correct.replaceAll('=> issues.', '=> (work(), issues).');
+  await fixture(slow, async root => {
+    const started = Date.now(), { report } = await runExercise(exercise.id, { root, curriculum, timeoutMs: 1500 });
+    assert.equal(report.outcome, 'passed'); assert.ok(Date.now() - started > 1500);
+  });
+});
 test('unknown exercise and tampered registry cannot launch commands', async () => fixture(correct, async root => {
   await assert.rejects(runExercise('unknown;echo unsafe', { root, curriculum }), /упражнение/);
   const invalid = structuredClone(curriculum); invalid.exercises[0].targetKey = 'echo unsafe';

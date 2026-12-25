@@ -1,0 +1,53 @@
+<a class="back" routerLink="/issues" queryParamsHandling="preserve">← К списку</a>
+
+@let current = state();
+@let shown = issue();
+@if (current.kind === 'loading') {
+  <p class="notice loading" role="status">Загружаем заявку…</p>
+} @else if (current.kind === 'failed') {
+  <section class="notice error failed" role="alert">
+    <h1>Не удалось загрузить заявку</h1>
+    <p>{{ current.message }}</p>
+    @if (current.canRetry) { <button type="button" class="secondary retry" (click)="attempt.set(attempt() + 1)">Повторить</button> }
+  </section>
+} @else if (shown) {
+  <h1 #title tabindex="-1">{{ shown.title }}</h1>
+  @if (current.kind === 'updating') { <p class="updating" role="status">Обновляем…</p> }
+  @if (current.kind === 'outdated') {
+    <p class="outdated" role="alert">
+      Заявка могла устареть. {{ current.message }}
+      @if (current.canRetry) { <button type="button" class="secondary retry" (click)="attempt.set(attempt() + 1); title.focus()">Повторить</button> }
+    </p>
+  }
+  <p class="meta">
+    <span>{{ shown.id }}</span>
+    <span class="status">{{ statusLabels[shown.status] }}</span>
+    <span>Приоритет: {{ priorityLabels[shown.priority] }}</span>
+    <span>Создана {{ shown.createdAt | date: 'd MMMM y' }}</span>
+  </p>
+
+  <p class="tools"><a class="button edit" [routerLink]="['/issues', shown.id, 'edit']" queryParamsHandling="preserve">Изменить</a> <app-star [id]="shown.id" />
+    @if (session.isAdmin()) { <button type="button" class="secondary remove" [attr.aria-disabled]="removing()" (click)="remove(shown.id)">{{ removing() ? 'Удаляем…' : 'Удалить' }}</button> }
+  </p>
+  @if (failure(); as failure) {
+    <p class="problem" role="alert">{{ failure.kind === 'refused' ? failure.text : 'Не удалось узнать, удалена ли заявка. Нажмите ещё раз: повтор безопасен.' }}</p>
+  }
+
+  <section class="panel">
+    <h2>Описание</h2>
+    <p class="description">{{ shown.description || 'Описания нет.' }}</p>
+    <div class="actions" role="group" aria-label="Изменить статус">
+      @for (status of statuses; track status) {
+        <button type="button" class="secondary" [disabled]="status === shown.status" (click)="autosave.change(shown.id, status)">{{ statusLabels[status] }}</button>
+      }
+    </div>
+    <app-save-mark [id]="shown.id" [queue]="autosave" trouble="Статус не сохранён." restore="Вернуть прежний статус" />
+  </section>
+
+  <app-issue-steps [id]="shown.id" />
+} @else {
+  <section class="notice">
+    <h1>Заявка {{ id() }} не найдена</h1>
+    <p>Проверьте номер в адресе или вернитесь к списку.</p>
+  </section>
+}

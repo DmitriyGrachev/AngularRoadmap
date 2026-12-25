@@ -107,7 +107,7 @@ main:focus { outline: none; }
 /* Этап 8: живой список. */
 .live { padding: 2px 12px; border-radius: 12px; background: #e6eee4; font-size: .85rem; }
 .live.lost { background: #fff4dc; color: #6b4a00; }
-.unsaved { margin: 0; color: #8c2f25; font-size: .9rem; }
+.unsaved, .leave-problem { margin: 0; color: #8c2f25; font-size: .9rem; }
 .updating { margin: 0; color: #6b4a00; font-size: .9rem; }
 .news, .outdated, .changed { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; margin: 0; padding: 4px 4px 4px 16px; border-radius: 8px; background: #e6eee4; }
 .outdated { background: #fff5f2; color: #8c2f25; }
@@ -167,3 +167,21 @@ button[aria-disabled='true'] { opacity: .5; cursor: default; }
   .step-row .wide { grid-column: auto; margin: 0; }
   .step-tools { margin: 0; }
 }
+
+/* Этап 10: вход и чужие правки. */
+.login { display: grid; gap: 14px; max-width: 380px; }
+.login .problem, dialog .problem { min-height: 1.5em; margin: 0; }
+.user { font-size: .9rem; font-weight: 600; }
+.leave, .enter-again { padding: 4px 12px; }
+.ended { display: flex; gap: 12px; align-items: center; margin: 0; padding: 2px 2px 2px 12px; border-radius: 8px; background: #fff4dc; color: #6b4a00; font-size: .9rem; }
+dialog { width: min(420px, 92vw); padding: 8px 24px 24px; border: 0; border-radius: 12px; color: inherit; box-shadow: 0 16px 48px rgb(20 40 30 / 30%); }
+dialog::backdrop { background: rgb(20 40 30 / 45%); }
+dialog h2 { margin-top: 12px; }
+dialog label { display: block; margin-bottom: 12px; }
+dialog input[readonly] { background: #f1f4f0; }
+dialog button { margin-right: 8px; }
+.editor .news { margin-bottom: 14px; padding: 8px 16px; }
+.dispute { margin: 16px 0 0; padding: 4px 16px 14px; border: 1px solid #e0c890; border-radius: 8px; background: #fff9ea; }
+.dispute legend { padding: 0 6px; font-size: .9rem; font-weight: 600; }
+.dispute p { margin: 4px 0 0; overflow-wrap: anywhere; }
+.dispute button { margin: 10px 8px 0 0; padding: 6px 12px; }

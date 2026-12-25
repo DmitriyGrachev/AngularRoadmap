@@ -17,6 +17,7 @@ export const startingIssues = () => JSON.parse(readFileSync(join(root, 'practice
 class Refusal extends Error { constructor(status, message, fieldErrors = {}, more = {}) { super(message); Object.assign(this, { status, fieldErrors, ...more }); } }
 /** The same refusal as a Problem Details body. Without a type it is a refusal nobody agreed upon: the text there is Spring's own. */
 const TITLES = { 400: 'Bad Request', 401: 'Unauthorized', 403: 'Forbidden', 404: 'Not Found', 405: 'Method Not Allowed', 409: 'Conflict', 413: 'Content Too Large', 500: 'Internal Server Error' };
+const TYPES = { 401: 'unauthorized', 403: 'forbidden', 404: 'not-found', 409: 'conflict' };
 const conflict = current => new Refusal(409, 'Пока вы правили, это изменил кто-то другой.', {}, { type: 'conflict', current });
 export function problemBody({ status, message, fieldErrors = {}, type, current }) {
   const errors = Object.entries(fieldErrors).flatMap(([field, texts]) => texts.map(text => ({ field, message: text }))), known = type ?? (errors.length ? 'invalid' : undefined);
@@ -254,8 +255,9 @@ export function createModel(issues = startingIssues(), lists = startingLists(), 
 /**
  * HttpClient with this server behind it. Interceptors of the application work as usual.
  * By default an answer arrives after `delay` ms; with `hold: true` the check answers itself: request.answer(), request.fail(500), request.offline().
+ * `typed` gives every refusal of a check one of our types, so its text is meant for people.
  */
-export async function server({ hold = false, delay = 0, issues, login, log, spring = false, secured = false } = {}) {
+export async function server({ hold = false, delay = 0, issues, login, log, spring = false, secured = false, typed = false } = {}) {
   const [http, { Observable }] = await Promise.all([import('@angular/common/http'), import('rxjs')]);
   const model = createModel(issues, undefined, { spring, secured }), requests = [];
   let session = null;
@@ -281,7 +283,9 @@ export async function server({ hold = false, delay = 0, issues, login, log, spri
       const failure = (status, error, headers = {}) => new http.HttpErrorResponse({ status, statusText: status ? 'Error' : 'Unknown Error', url: request.urlWithParams, error, headers: new http.HttpHeaders(headers) });
       /** Progress of an upload, if the application asked for it. */
       entry.progress = loaded => { if (request.reportProgress) observer.next({ type: http.HttpEventType.UploadProgress, loaded, total: entry.file?.size }); };
-      entry.answer = (given = model.respond({ ...entry, path: url.pathname, session, csrf: token() })) => {
+      /** The server does the work now. Its answer is still on the way: give it to entry.answer() later. */
+      entry.process = () => model.respond({ ...entry, path: url.pathname, session, csrf: token() });
+      entry.answer = (given = entry.process()) => {
         if (!finish('answered', given.status)) return;
         keep(given);
         let body = given.body ?? null;
@@ -293,9 +297,9 @@ export async function server({ hold = false, delay = 0, issues, login, log, spri
         if (given.status >= 400) { observer.error(failure(given.status, body, given.headers)); return; }
         observer.next(new http.HttpResponse({ status: given.status, body, url: request.urlWithParams, headers: new http.HttpHeaders(given.headers ?? {}) })); observer.complete();
       };
-      entry.fail = (status = 500, message = 'Ошибка сервера.', fieldErrors = {}, more = {}) => entry.answer({ status, body: spring ? problemBody({ status, message, fieldErrors, ...more }) : { message, fieldErrors } });
+      entry.fail = (status = 500, message = 'Ошибка сервера.', fieldErrors = {}, more = {}) => entry.answer({ status, body: spring ? problemBody({ status, message, fieldErrors, ...(typed && !Object.keys(fieldErrors).length ? { type: TYPES[status] ?? 'other' } : {}), ...more }) : { message, fieldErrors } });
       /** The server does the work, but the page never learns about it: the connection breaks or a proxy gives up. */
-      entry.lose = (status = 0) => { const done = model.respond({ ...entry, path: url.pathname, session, csrf: token() }); if (status) entry.answer({ status, body: `<html><body><h1>${status} Gateway Timeout</h1></body></html>` }); else entry.offline(); return done; };
+      entry.lose = (status = 0) => { const done = entry.process(); if (status) entry.answer({ status, body: `<html><body><h1>${status} Gateway Timeout</h1></body></html>` }); else entry.offline(); return done; };
       entry.offline = () => { if (finish('failed', 0)) observer.error(failure(0, new Event('error'))); };
       if (request.reportProgress) observer.next({ type: http.HttpEventType.Sent });
       const wait = entry.query.scenario === 'slow' ? 1500 : delay;
@@ -303,8 +307,18 @@ export async function server({ hold = false, delay = 0, issues, login, log, spri
       return () => { clearTimeout(timer); finish('cancelled'); };
     }),
   };
+  /** Another person at another computer: signed in, up to date, never seen by the page. Changes are made in the current version. */
+  const other = secured ? model.open('olga') : null;
+  const ask = (method, path, { query = {}, body } = {}) => model.respond({ method, path, query, body, ...(other && { ...other, headers: { 'x-xsrf-token': other.csrf } }) });
   return {
-    model, requests, expire: model.expire,
+    model, requests, expire() { model.expire(); if (other) model.sessions.set(other.session, { user: ACCOUNTS.olga.user, csrf: other.csrf }); },
+    /** What the server would answer now. */
+    peek(path, query) { const { status, body } = ask('GET', path, { query }); if (status >= 400) throw new Error(`Проверка устарела: ${path} — ${status}.`); return structuredClone(body); },
+    /** Somebody else changes the data. Returns what is saved now. */
+    colleague(method, path, body) {
+      const version = spring && body && method !== 'POST' ? { version: ask('GET', path).body.version } : {}, answer = ask(method, path, { body: body && { ...version, ...body } });
+      if (answer.status >= 400) throw new Error(`Проверка устарела: сервер отказал коллеге: ${JSON.stringify(answer.body)}.`); return structuredClone(answer.body);
+    },
     get signedIn() { return session !== null && model.sessions.has(session); },
     // Without the second line whenStable() would wait for an answer that the check itself is going to give.
     providers: [{ provide: http.HttpBackend, useValue: backend }, { provide: http.ɵREQUESTS_CONTRIBUTE_TO_STABILITY, useValue: !hold }],

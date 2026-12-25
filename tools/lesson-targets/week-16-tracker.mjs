@@ -29,7 +29,7 @@ export const live = action => solution => withEvents(async events => {
         /** The connection is open and everything on the page is read. */
         async online(...paths) { events.last().accept(); await settle(); for (const path of [...paths, '/api/summary']) if (view.asks(path).length) await view.answer(path); await settle(); },
         /** Somebody else has changed the data; the server tells about it. */
-        colleague(method, path, body) { const { status, body: saved } = view.http.model.respond({ method, path, query: {}, body }); if (status >= 400) throw new Error('Проверка устарела: сервер отказал коллеге.'); return saved; },
+        colleague: (method, path, body) => view.http.colleague(method, path, body),
         async tell(id = 'ISS-001', kind = 'changed') { events.last().send('issue', { kind, id }); await settle(5); },
         reply: async (entry, given) => { entry.answer(given); await settle(5); },
       });
@@ -136,7 +136,7 @@ export const stage8 = {
     'quick-background': live(async open => {
       const view = await open('/issues'); await view.answer(LIST); await view.answer('/api/summary'); await view.online(LIST); view.colleague('PATCH', issue(30), { title: 'Другая заявка' }); await view.choose('ISS-031', 'DONE'); await view.tell('ISS-030'); await view.answer(LIST);
       same([view.row('ISS-030').title, view.row('ISS-031').status], ['Другая заявка', 'Закрыта'], 'Пока запись в пути, пришёл ответ с прежним статусом. На экране остаётся выбор человека, остальное обновилось.');
-      await view.settle(); await view.tell('ISS-030'); const [late] = view.asks(LIST), old = view.http.model.respond({ method: 'GET', path: LIST, query: { page: 0, size: 10 } }); await view.reply(view.patches()[0]); await view.reply(late, old);
+      await view.settle(); await view.tell('ISS-030'); const [late] = view.asks(LIST), old = view.http.peek(LIST, { page: 0, size: 10 }); await view.reply(view.patches()[0]); await view.reply(late, old);
       same(view.row('ISS-031').status, 'Закрыта', 'Чтение начали до записи, а закончили после: этот ответ уже устарел, показывать его нельзя.'); await view.answer(LIST); same([view.row('ISS-031').status, await view.busy()], ['Закрыта', []], 'Список перечитали после записи: всё сходится.');
     }),
     'quick-retry': live(async open => {
@@ -170,9 +170,8 @@ export const stage8 = {
       const other = await open('/issues/ISS-003/edit'); await other.answer(issue(3)); await other.online(issue(3)); other.colleague('PATCH', issue(3), { title: 'И снова коллега' }); await other.settle(); await other.tell('ISS-003'); await other.answer(issue(3)); await other.click('.take'); await other.go('/issues'); same([other.questions, other.url()], [[], '/issues'], 'После .take своих правок нет: уходить можно без вопроса.');
     }),
     'edit-own': live(async open => {
-      const view = await open('/issues/ISS-003/edit'); await view.answer(issue(3)); await view.answer('/api/summary'); await view.online(issue(3)); await view.typed({ description: 'Сохраняю сам.' }); await view.submit(); const [patch] = view.patches();
-      view.colleague('PATCH', issue(3), { description: 'Сохраняю сам.' }); await view.settle(); await view.tell('ISS-003'); if (view.asks(issue(3)).length) await view.reply(view.asks(issue(3))[0]); same(view.has('.changed'), false, 'Событие о своей же записи пришло раньше ответа на неё. Это не чужая правка.');
-      await view.reply(patch); await view.settle(5); same([view.url(), view.has('.changed')], ['/issues/ISS-003', false], 'Сохранено: открылась страница заявки.');
+      const view = await open('/issues/ISS-003/edit'); await view.answer(issue(3)); await view.answer('/api/summary'); await view.online(issue(3)); await view.typed({ description: 'Сохраняю сам.' }); await view.submit(); const [patch] = view.patches(), answer = patch.process(); await view.settle(); await view.tell('ISS-003'); if (view.asks(issue(3)).length) await view.reply(view.asks(issue(3))[0]); same(view.has('.changed'), false, 'Событие о своей же записи пришло раньше ответа на неё. Это не чужая правка.');
+      await view.reply(patch, answer); await view.settle(5); same([view.url(), view.has('.changed')], ['/issues/ISS-003', false], 'Сохранено: открылась страница заявки.');
     }),
     'live-axe': live(async open => {
       const clean = async (view, place) => same(await violations(view.element), [], `axe находит нарушения: ${place}.`);

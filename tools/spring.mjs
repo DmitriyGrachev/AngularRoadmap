@@ -1,7 +1,7 @@
 import { spawn } from 'node:child_process';
-import { readdir, readFile, rm } from 'node:fs/promises';
+import { cp, readdir, readFile, rm } from 'node:fs/promises';
 import { createServer } from 'node:net';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = resolve(import.meta.dirname, '..'), windows = process.platform === 'win32';
@@ -57,12 +57,22 @@ export async function testSpring(pattern, { cwd = springFolder, print = console.
   return { ok: passed === results.length, results };
 }
 
-async function start() {
+/** The author's finished server in a folder of its own: the learner's files stay as they are. */
+export async function assembleDemo(folder = join(root, '.cache/spring-demo')) {
+  const target = join(folder, 'practice/spring-api');
+  await rm(join(target, 'src'), { recursive: true, force: true });
+  await cp(springFolder, target, { recursive: true, filter: source => !['target', 'starter'].includes(basename(source)) });
+  await cp(join(root, 'author/spring-api/src'), join(target, 'src'), { recursive: true });
+  await cp(join(root, 'practice/issue-api'), join(folder, 'practice/issue-api'), { recursive: true });
+  return target;
+}
+
+async function start(cwd = springFolder) {
   if (!await free(8080)) { console.error('Порт 8080 занят. Скорее всего, работает practice:api: остановите его (Ctrl+C), оба сервера отвечают на одном адресе.'); return 1; }
   console.log('Собираю сервер. В первый раз Maven скачивает библиотеки, это несколько минут.');
-  const built = await maven(['package', '-DskipTests']);
+  const built = await maven(['package', '-DskipTests'], { cwd });
   if (built.code !== 0) return 1;
-  const { child, done } = run('java', ['-jar', join(springFolder, 'target/tracker.jar')], { cwd: springFolder, show: line => line.trim() !== '' });
+  const { child, done } = run('java', ['-jar', join(cwd, 'target/tracker.jar')], { cwd, show: line => line.trim() !== '' });
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill());
   for (let waiting = true; waiting && child.exitCode === null;) {
     await new Promise(next => setTimeout(next, 200));
@@ -75,6 +85,7 @@ async function start() {
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [action, pattern] = process.argv.slice(2);
   if (action === undefined) process.exitCode = await start();
+  else if (action === 'demo') process.exitCode = await start(await assembleDemo());
   else if (action === 'test') process.exitCode = (await testSpring(pattern)).ok ? 0 : 1;
-  else { console.error('Команды: npm.cmd run practice:spring — запустить, npm.cmd run practice:spring -- test [ProblemsTest] — проверить.'); process.exitCode = 1; }
+  else { console.error('Команды: npm.cmd run practice:spring — запустить, npm.cmd run practice:spring -- test [ProblemsTest] — проверить, npm.cmd run practice:spring -- demo — запустить готовый сервер автора.'); process.exitCode = 1; }
 }

@@ -13,10 +13,13 @@ export async function testing() {
   return { TestBed, core };
 }
 
+/** Nobody sees what is inside a closed dialog, so a check does not see it either. */
+const seen = item => !item.parentElement?.closest('dialog:not([open])');
+
 function wrap(fixture) {
   const element = fixture.nativeElement;
   const find = selector => {
-    const found = element.querySelector(selector) ?? document.querySelector(selector);
+    const found = [...element.querySelectorAll(selector)].find(seen) ?? [...document.querySelectorAll(selector)].find(seen);
     // In a whole application the page itself says more than its header.
     const page = element.querySelector('main') ?? element;
     if (!found) throw new Error(`На странице нет элемента ${selector}. Сейчас отрисовано: ${page.innerHTML.replace(/<!--[\s\S]*?-->| _ng\w+-[\w-]+=""/g, '').replace(/\s+/g, ' ').trim().slice(0, 400) || '(пусто)'}`);
@@ -24,7 +27,7 @@ function wrap(fixture) {
   };
   const view = {
     fixture, element, component: fixture.componentInstance, find,
-    all: selector => [...element.querySelectorAll(selector)],
+    all: selector => [...element.querySelectorAll(selector)].filter(seen),
     text: selector => (selector ? find(selector) : element).textContent.replace(/\s+/g, ' ').trim(),
     texts: selector => view.all(selector).map(item => item.textContent.replace(/\s+/g, ' ').trim()),
     stable: () => fixture.whenStable(),

@@ -1,0 +1,29 @@
+<form [formGroup]="form" (ngSubmit)="submit()">
+  <div role="status">@if (news()) { <p class="news">{{ news() }}</p> }</div>
+  @let title = problem('title');
+  <label for="title">Название</label>
+  <input id="title" formControlName="title" [attr.aria-invalid]="title !== ''" aria-describedby="title-error" />
+  <p class="field-error" id="title-error">{{ title }}</p>
+  @if (form.controls.title.pending) { <p class="checking" role="status">Проверяем название…</p> }
+
+  <label for="priority">Приоритет</label>
+  <select id="priority" formControlName="priority">
+    @for (item of priorities; track item) { <option [value]="item">{{ priorityLabels[item] }}</option> }
+  </select>
+
+  @let description = problem('description');
+  <label for="description">Описание</label>
+  <textarea id="description" rows="6" formControlName="description" [attr.aria-invalid]="description !== ''" aria-describedby="description-error"></textarea>
+  <p class="field-error" id="description-error">{{ description }}</p>
+
+  @for (dispute of disputes(); track dispute.field) {
+    <fieldset class="dispute" [attr.data-field]="dispute.field">
+      <legend>Это изменили и вы, и коллега: {{ dispute.name }}</legend>
+      <p>У коллеги: <q class="theirs">{{ dispute.theirs }}</q></p>
+      <button type="button" class="secondary keep-mine" (click)="choose(dispute.field, 'mine')">Оставить моё</button>
+      <button type="button" class="secondary take-theirs" (click)="choose(dispute.field, 'theirs')">Взять у коллеги</button>
+    </fieldset>
+  }
+
+  <button type="submit" [attr.aria-disabled]="disputes().length > 0">{{ issue() ? 'Сохранить' : 'Создать' }}</button>
+</form>

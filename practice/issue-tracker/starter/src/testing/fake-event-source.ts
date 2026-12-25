@@ -35,4 +35,10 @@ export class FakeEventSource extends EventTarget {
     this.readyState = FakeEventSource.CONNECTING;
     this.dispatchEvent(new Event('error'));
   }
+
+  /** Сервер отказал: для браузера это конец, сам он больше не попробует. */
+  refuse(): void {
+    this.readyState = FakeEventSource.CLOSED;
+    this.dispatchEvent(new Event('error'));
+  }
 }

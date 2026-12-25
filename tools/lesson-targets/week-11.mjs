@@ -58,9 +58,9 @@ async function editing(solution, { load = true } = {}) {
   return view;
 }
 /** The tracker from stage 3 on. `typed` fills the form, `checked` answers the question about the title. */
-export async function stage3(solution, url, { clear = true } = {}) {
+export async function stage3(solution, url, { clear = true, ...options } = {}) {
   need(solution, 'App', 'appConfig'); if (clear) localStorage.clear();
-  const view = await tracker(solution, url);
+  const view = await tracker(solution, url, options);
   return Object.assign(view, {
     submit: () => view.click('main button[type=submit]'), focused: () => document.activeElement?.id ?? '', errors: () => [view.text('#title-error'), view.text('#description-error')],
     async typed({ title, description, priority }) { if (title !== undefined) await view.type('#title', title); if (priority) await view.type('#priority', priority); if (description !== undefined) await view.type('#description', description); },

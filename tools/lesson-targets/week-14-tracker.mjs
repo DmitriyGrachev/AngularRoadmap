@@ -82,7 +82,7 @@ export const stage6 = {
       const list = await stage3(solution, '/issues'); await list.answer('/api/issues', { status: 200, body: { items: [startingIssues()[1], renamed()], total: 2, page: 0, size: 10 } });
       same([list.text('.failed').includes(UNFAMILIAR), list.all('.retry, .issue-row').length], [true, 0], 'В списке то же самое, и без кнопки «Повторить».');
       const detail = await stage3(solution, '/issues/ISS-001'); await detail.answer(path(1), { status: 200, body: renamed() }); same([detail.text('.failed').includes(UNFAMILIAR), detail.all('.retry').length], [true, 0], 'На странице заявки тоже.');
-      const good = await stage3(solution, '/issues/ISS-001'); await good.answer(path(1), { status: 200, body: { ...startingIssues()[0], tags: ['почта'] } }); same(good.all('.description').length, 1, 'Сервер добавил поле, о котором страница не знает. Это не повод для отказа.');
+      const good = await stage3(solution, '/issues/ISS-001'); await good.answer(path(1), { status: 200, body: { ...good.http.model.issues.find(({ id }) => id === 'ISS-001'), tags: ['почта'] } }); same(good.all('.description').length, 1, 'Сервер добавил поле, о котором страница не знает. Это не повод для отказа.');
       const created = await stage3(solution, '/issues/new'); await created.typed({ title: 'Не открывается архив' }); await created.checked(); await created.submit(); await created.answer('/api/issues', { status: 201, body: renamed() });
       same([await created.shown('.unknown', '.problem'), created.writes().length], [['.unknown'], 1], 'Заявка могла создаться, а ответ непонятен: это неизвестный итог, .unknown.');
     }),

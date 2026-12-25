@@ -1,0 +1,18 @@
+.windows { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 32px; align-items: start; }
+@media (max-width: 760px) { .windows { grid-template-columns: 1fr; } }
+issue-editor {
+  display: block;
+  label { display: block; margin-top: 12px; font-weight: 600; }
+  input, textarea, select { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid #b9c6cc; border-radius: 6px; background: #fff; font: inherit; }
+  .dispute { margin: 14px 0 0; padding: 4px 14px 12px; border: 1px solid #d9a441; border-radius: 8px; background: #fdf6e7; }
+  .dispute legend { padding: 0 6px; font-weight: 600; }
+  .dispute p { margin: 4px 0 10px; }
+  .dispute button { margin: 0 8px 0 0; }
+  .save { margin: 14px 0 0; }
+  .save[aria-disabled=true] { opacity: .6; }
+  .state, .news { min-height: 1.5em; margin: 8px 0 0; color: #526975; }
+  .news { color: #1f6b4a; }
+}
+.failed { margin: 8px 0; padding: 10px 14px; border-radius: 8px; background: #fbeae7; color: #8c2f25; }
+busy-colleague { display: block; padding: 4px 16px 12px; border-left: 3px solid #dce3e6; button { margin: 0 8px 8px 0; } }
+.live { display: block; margin: 16px 0; }

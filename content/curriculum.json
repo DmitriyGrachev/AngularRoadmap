@@ -108,9 +108,9 @@
     },
     {
       "number": 18,
-      "title": "Полный стек и границы доверия",
-      "description": "Провести изменение через Angular и настоящий Java API.",
-      "focus": "Problem Details, версии, сессии, CSRF и интеграционные проверки"
+      "title": "Полный стек: Angular и Spring Boot",
+      "description": "Перевести трекер на сервер со Spring Boot: отказы, одновременные правки и вход.",
+      "focus": "Problem Details, ключи повтора, версии и конфликты, сессии, CSRF и права"
     },
     {
       "number": 19,
@@ -1663,7 +1663,7 @@
       "week": 18,
       "order": 95,
       "title": "Контракт API и безопасные ошибки",
-      "summary": "Разделите Problem Details, сообщения UI и политику повторов.",
+      "summary": "Договоритесь со Spring об отказах одного вида и научите страницу понимать каждый, не показывая лишнего и не создавая дважды.",
       "minutes": 180,
       "contentPath": "content/lessons/w18-01.md",
       "prerequisites": [
@@ -1671,6 +1671,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
+        "w18-01-ex1",
         "middle-09"
       ]
     },
@@ -1678,8 +1679,8 @@
       "id": "w18-02",
       "week": 18,
       "order": 96,
-      "title": "Оптимистичная запись и серверная версия",
-      "summary": "Согласуйте optimistic state, подтверждение и rollback.",
+      "title": "Оптимистические версии: чужую правку не теряют",
+      "summary": "Научите сервер замечать, что заявку успели изменить, а страницу — соединять правки и спрашивать только о настоящих спорах.",
       "minutes": 180,
       "contentPath": "content/lessons/w18-02.md",
       "prerequisites": [
@@ -1687,6 +1688,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
+        "w18-02-ex1",
         "middle-10"
       ]
     },
@@ -4721,6 +4723,36 @@
       "targetKey": "w17-workshop-ex1"
     },
     {
+      "id": "w18-01-ex1",
+      "lessonId": "w18-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w18-01-ex1",
+      "editablePaths": [
+        "problem.ts",
+        "creation-key.ts",
+        "new-issue.ts"
+      ],
+      "requiredCheckIds": [
+        "agreed",
+        "status",
+        "strangers",
+        "newcomer",
+        "odd",
+        "fields",
+        "absent",
+        "code",
+        "outcome",
+        "key",
+        "created",
+        "refused",
+        "lost",
+        "support",
+        "types"
+      ],
+      "targetKey": "w18-01-ex1"
+    },
+    {
       "id": "middle-09",
       "lessonId": "w18-01",
       "assessmentRevision": 1,
@@ -4735,6 +4767,35 @@
         "unknown-problem-boundary"
       ],
       "targetKey": "middle-09"
+    },
+    {
+      "id": "w18-02-ex1",
+      "lessonId": "w18-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/ui/w18-02-ex1",
+      "editablePaths": [
+        "merge.ts",
+        "issue-editor.ts"
+      ],
+      "requiredCheckIds": [
+        "merge",
+        "sends",
+        "joined",
+        "disputed",
+        "theirs",
+        "unsettled",
+        "agreed",
+        "crowded",
+        "arriving",
+        "late",
+        "typing",
+        "spaces",
+        "restored",
+        "refused",
+        "types"
+      ],
+      "targetKey": "w18-02-ex1"
     },
     {
       "id": "middle-10",

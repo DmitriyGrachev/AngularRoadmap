@@ -23,6 +23,7 @@
     "practice:legacy": "ng serve legacy-desk --host 127.0.0.1 --port 4307",
     "practice:legacy:test": "ng test legacy-desk",
     "practice:api": "node tools/java-api.mjs",
+    "practice:spring": "node tools/spring.mjs",
     "test:e2e": "playwright test",
     "test:demo": "ng test issue-demo --watch=false",
     "test:author": "node tools/learn.mjs verify-author",

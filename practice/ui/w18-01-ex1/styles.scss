@@ -1,0 +1,18 @@
+new-issue {
+  display: block; max-width: 520px;
+  label { display: block; margin-top: 8px; font-weight: 600; }
+  input, textarea, select { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid #b9c6cc; border-radius: 6px; background: #fff; font: inherit; }
+  [aria-invalid=true] { border-color: #b23b2e; }
+  .error { min-height: 1.4em; margin: 0; color: #8c2f25; font-size: .92rem; }
+  .create { margin: 14px 0 0; }
+  .create[aria-disabled=true] { opacity: .6; cursor: progress; }
+  .state { min-height: 1.5em; margin: 8px 0 0; color: #526975; }
+  .failed { padding: 10px 14px; border-radius: 8px; background: #fbeae7; color: #8c2f25; }
+  .failed p { margin: 0; }
+  .failed .code { margin-top: 4px; font-size: .9rem; user-select: all; }
+}
+.samples {
+  width: 100%; border-collapse: collapse;
+  th, td { padding: 8px 10px; border-bottom: 1px solid #dce3e6; text-align: left; vertical-align: top; }
+  td:nth-child(2) { white-space: nowrap; }
+}

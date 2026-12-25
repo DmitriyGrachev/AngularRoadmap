@@ -1,0 +1,22 @@
+server:
+  address: 127.0.0.1
+  port: 8080
+  servlet.session.cookie:
+    name: SESSION
+    same-site: lax
+
+spring:
+  application.name: tracker
+  # dev включает пульт на /panel. Собранному приложению его не нужно: --spring.profiles.active=prod
+  profiles.default: dev
+  datasource.url: jdbc:h2:mem:tracker;DB_CLOSE_DELAY=-1;INIT=SET COLLATION RUSSIAN
+  jpa:
+    hibernate.ddl-auto: create
+    open-in-view: false
+
+logging:
+  level:
+    root: warn
+    tracker: info
+  # Номер запроса стоит в каждой строке журнала.
+  pattern.level: "%5p [%X{request:-}]"

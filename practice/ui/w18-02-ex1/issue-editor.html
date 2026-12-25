@@ -1,0 +1,25 @@
+<!-- Готовый файл: поля, споры и сообщения. Имена членов класса — отсюда. -->
+<!-- Человек печатает дальше — и «Сохранено.» уже неправда. -->
+<form [formGroup]="form" (ngSubmit)="save()" (input)="saving() || state.set('')">
+  <label for="title">Название</label>
+  <input id="title" formControlName="title" autocomplete="off" />
+  <label for="description">Описание</label>
+  <textarea id="description" rows="4" formControlName="description"></textarea>
+  <label for="priority">Срочность</label>
+  <select id="priority" formControlName="priority">
+    @for (priority of priorities; track priority) { <option [value]="priority">{{ priorityLabels[priority] }}</option> }
+  </select>
+
+  @for (dispute of disputes(); track dispute.field) {
+    <fieldset class="dispute" [attr.data-field]="dispute.field">
+      <legend>Это изменили и вы, и коллега: {{ names[dispute.field] }}</legend>
+      <p>У коллеги: <q class="theirs">{{ dispute.theirs }}</q></p>
+      <button type="button" class="keep-mine" (click)="choose(dispute.field, 'mine')">Оставить моё</button>
+      <button type="button" class="take-theirs" (click)="choose(dispute.field, 'theirs')">Взять у коллеги</button>
+    </fieldset>
+  }
+  <button class="save" [attr.aria-disabled]="saving() || disputes().length > 0">Сохранить</button>
+</form>
+<p class="state" role="status">{{ state() }}</p>
+<p class="news" role="status">{{ news() }}</p>
+@if (failure()) { <p class="failed" role="alert">{{ failure() }}</p> }

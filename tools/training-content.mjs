@@ -15,6 +15,7 @@ export async function validateTrainingContent(root, curriculum) {
     if (item.workspacePath) {
       try { if (!(await stat(resolve(root, item.workspacePath))).isDirectory()) throw new Error(); }
       catch { errors.push(`${item.id}: рабочая папка отсутствует.`); }
+      if (item.exercise && !(await readFile(resolve(root, item.workspacePath, 'README.md'), 'utf8')).includes(`content/lessons/${item.lessonId}.md`)) errors.push(`${item.id}: README называет другой урок.`);
     }
     if (item.exercise) {
       const actual = curriculum.exercises.find(e => e.id === item.id);

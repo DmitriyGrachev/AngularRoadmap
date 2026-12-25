@@ -16,8 +16,6 @@
     "practice:web": "node tools/practice-server.mjs",
     "practice:angular": "ng serve issue-tracker --host 127.0.0.1 --port 4302",
     "practice:demo": "ng serve issue-demo --host 127.0.0.1 --port 4303",
-    "practice:labs": "ng serve angular-labs --host 127.0.0.1 --port 4304",
-    "practice:labs:test": "ng test angular-labs --watch=false",
     "practice:test": "ng test issue-tracker",
     "practice:lint": "ng lint issue-tracker",
     "practice:legacy": "ng serve legacy-desk --host 127.0.0.1 --port 4307",

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import * as state from '../shared/training.ts';
 
 const items = [
-  { id: 'review-01', kind: 'review', title: 'Ревью', lessonId: 'w1-01', minutes: 20, concept: 'references', summary: 'Пример', placement: 'optional', brief: 'Контекст', acceptance: ['Проверить'], hints: ['1', '2', '3'], explanation: 'Причина', relatedIds: ['review-02'], diff: '+x', verdict: 'changes', findings: ['Ошибка'] },
-  { id: 'review-02', kind: 'review', title: 'Другой пример', lessonId: 'w1-01', minutes: 20, concept: 'references', summary: 'Перенос', placement: 'optional', brief: 'Контекст', acceptance: ['Проверить'], hints: ['1', '2', '3'], explanation: 'Причина', relatedIds: ['review-01'], diff: '+x', verdict: 'accept', findings: ['Корректно'] },
+  { id: 'review-01', kind: 'review', title: 'Ревью', lessonId: 'w1-01', minutes: 20, concept: 'references', summary: 'Пример', brief: 'Контекст', acceptance: ['Проверить'], hints: ['1', '2', '3'], explanation: 'Причина', relatedIds: ['review-02'], diff: '+x', verdict: 'changes', findings: ['Ошибка'] },
+  { id: 'review-02', kind: 'review', title: 'Другой пример', lessonId: 'w1-01', minutes: 20, concept: 'references', summary: 'Перенос', brief: 'Контекст', acceptance: ['Проверить'], hints: ['1', '2', '3'], explanation: 'Причина', relatedIds: ['review-01'], diff: '+x', verdict: 'accept', findings: ['Корректно'] },
 ];
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const mistake = () => ({ id: id(1), itemId: 'review-01', createdAt: '2026-10-01T10:00:00Z', symptom: 'Список не обновился', hypothesis: 'Думал, что push уведомит computed', explanation: 'Нужна новая ссылка при стандартном сравнении', nextId: 'review-02' });

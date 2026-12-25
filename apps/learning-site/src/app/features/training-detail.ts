@@ -47,7 +47,7 @@ import { kindLabels } from './training';
           }
         </div>
         <aside class="training-rail">
-          <section class="panel training-block"><span class="small muted">Связь с курсом</span><h2>Сначала механизм</h2><a [routerLink]="['/lessons', task.lessonId]" class="text-link">{{ course.title(task.lessonId) }} →</a><p>{{ task.placement === 'replacement' ? 'Можно заменить этим заданием часть ручной практики урока.' : 'Дополнительная практика. Не увеличивает обязательную нагрузку курса.' }}</p></section>
+          <section class="panel training-block"><span class="small muted">Связь с курсом</span><h2>Сначала механизм</h2><a [routerLink]="['/lessons', task.lessonId]" class="text-link">{{ course.title(task.lessonId) }} →</a><p>Дополнительная практика: в часы курса не входит.</p></section>
           @if (task.workspacePath) { <section class="panel training-block"><h2>Открой в IDE</h2><code class="path-block">{{ task.workspacePath }}</code>@if (task.command) { <p class="small">Команда из корня проекта:</p><code class="path-block">{{ task.command }}</code><button class="button secondary" (click)="copy(task.command)">Копировать команду</button>@if (copyMessage()) { <p role="status">{{ copyMessage() }}</p> } }
             @if (task.exercise) { <p class="small">Проверка создаст JSON в practice/reports. Импортируй его, чтобы сохранить результат на сайте.</p><a routerLink="/progress" class="text-link">Импортировать результат →</a>@if (report(); as r) { <p><strong>{{ r.outcome === 'passed' ? 'Последняя проверка пройдена' : 'Последняя проверка не пройдена' }}</strong></p><ul>@for (check of r.checks; track check.id) { <li>{{ check.status === 'passed' ? '✓' : '○' }} {{ check.message }}</li> }</ul> } }
           </section> }

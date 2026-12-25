@@ -420,8 +420,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w4-01-ex1",
-        "checks-15"
+        "w4-01-ex1"
       ]
     },
     {
@@ -453,7 +452,8 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w4-03-ex1"
+        "w4-03-ex1",
+        "checks-15"
       ]
     },
     {
@@ -550,7 +550,8 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w5-03-ex1"
+        "w5-03-ex1",
+        "checks-04"
       ]
     },
     {
@@ -583,8 +584,7 @@
       "readiness": "ready",
       "exerciseIds": [
         "w5-05-ex1",
-        "checks-02",
-        "checks-04"
+        "checks-02"
       ]
     },
     {
@@ -810,10 +810,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w8-01-ex1",
-        "checks-08",
-        "checks-13",
-        "bug-05"
+        "w8-01-ex1"
       ]
     },
     {
@@ -829,7 +826,8 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w8-02-ex1"
+        "w8-02-ex1",
+        "checks-08"
       ]
     },
     {
@@ -845,9 +843,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w8-03-ex1",
-        "bug-02",
-        "bug-07"
+        "w8-03-ex1"
       ]
     },
     {
@@ -928,7 +924,7 @@
       "readiness": "ready",
       "exerciseIds": [
         "w9-02-ex1",
-        "bug-03"
+        "checks-13"
       ]
     },
     {
@@ -965,6 +961,7 @@
         "w9-04-ex1",
         "checks-11",
         "bug-01",
+        "bug-05",
         "bug-08"
       ]
     },
@@ -984,6 +981,8 @@
         "w9-05-ex1",
         "checks-06",
         "checks-16",
+        "bug-02",
+        "bug-07",
         "bug-11"
       ]
     },
@@ -1016,7 +1015,8 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w10-01-ex1"
+        "w10-01-ex1",
+        "bug-03"
       ]
     },
     {
@@ -1112,8 +1112,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w11-01-ex1",
-        "checks-09"
+        "w11-01-ex1"
       ]
     },
     {
@@ -1129,7 +1128,8 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w11-02-ex1"
+        "w11-02-ex1",
+        "checks-09"
       ]
     },
     {
@@ -1343,7 +1343,8 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w13-03-ex1"
+        "w13-03-ex1",
+        "middle-11"
       ]
     },
     {
@@ -1737,8 +1738,7 @@
       ],
       "readiness": "ready",
       "exerciseIds": [
-        "w19-01-ex1",
-        "middle-11"
+        "w19-01-ex1"
       ]
     },
     {
@@ -2147,21 +2147,6 @@
       "targetKey": "w4-01-ex1"
     },
     {
-      "id": "checks-15",
-      "lessonId": "w4-01",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-15",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "parallel-order",
-        "reject-and-empty"
-      ],
-      "targetKey": "checks-15"
-    },
-    {
       "id": "w4-02-ex1",
       "lessonId": "w4-02",
       "assessmentRevision": 1,
@@ -2200,6 +2185,21 @@
         "search-stop"
       ],
       "targetKey": "w4-03-ex1"
+    },
+    {
+      "id": "checks-15",
+      "lessonId": "w4-03",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-15",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "parallel-order",
+        "reject-and-empty"
+      ],
+      "targetKey": "checks-15"
     },
     {
       "id": "w4-04-ex1",
@@ -2341,6 +2341,22 @@
       "targetKey": "w5-03-ex1"
     },
     {
+      "id": "checks-04",
+      "lessonId": "w5-03",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-04",
+      "editablePaths": [
+        "solution.ts"
+      ],
+      "requiredCheckIds": [
+        "mapping",
+        "empty-page",
+        "generic-types"
+      ],
+      "targetKey": "checks-04"
+    },
+    {
       "id": "w5-04-ex1",
       "lessonId": "w5-04",
       "assessmentRevision": 1,
@@ -2395,22 +2411,6 @@
         "runtime-shape"
       ],
       "targetKey": "checks-02"
-    },
-    {
-      "id": "checks-04",
-      "lessonId": "w5-05",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-04",
-      "editablePaths": [
-        "solution.ts"
-      ],
-      "requiredCheckIds": [
-        "mapping",
-        "empty-page",
-        "generic-types"
-      ],
-      "targetKey": "checks-04"
     },
     {
       "id": "w5-workshop-ex1",
@@ -2737,51 +2737,6 @@
       "targetKey": "w8-01-ex1"
     },
     {
-      "id": "checks-08",
-      "lessonId": "w8-01",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-08",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "injection-scope",
-        "dependency-failure"
-      ],
-      "targetKey": "checks-08"
-    },
-    {
-      "id": "checks-13",
-      "lessonId": "w8-01",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-13",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "destroy-unsubscribes",
-        "destroyed-before-subscribe"
-      ],
-      "targetKey": "checks-13"
-    },
-    {
-      "id": "bug-05",
-      "lessonId": "w8-01",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/bug-lab/bug-05",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "destroy-stops-inner-timer",
-        "restart-keeps-one-timer"
-      ],
-      "targetKey": "bug-05"
-    },
-    {
       "id": "w8-02-ex1",
       "lessonId": "w8-02",
       "assessmentRevision": 1,
@@ -2800,6 +2755,21 @@
         "scope"
       ],
       "targetKey": "w8-02-ex1"
+    },
+    {
+      "id": "checks-08",
+      "lessonId": "w8-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-08",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "injection-scope",
+        "dependency-failure"
+      ],
+      "targetKey": "checks-08"
     },
     {
       "id": "w8-03-ex1",
@@ -2822,36 +2792,6 @@
         "unknown"
       ],
       "targetKey": "w8-03-ex1"
-    },
-    {
-      "id": "bug-02",
-      "lessonId": "w8-03",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/bug-lab/bug-02",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "back-restores-filter",
-        "selection-writes-url-and-cleans-up"
-      ],
-      "targetKey": "bug-02"
-    },
-    {
-      "id": "bug-07",
-      "lessonId": "w8-03",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/bug-lab/bug-07",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "reused-route-loads-new-id",
-        "route-change-cancels-old-detail"
-      ],
-      "targetKey": "bug-07"
     },
     {
       "id": "w8-04-ex1",
@@ -2963,20 +2903,19 @@
       "targetKey": "w9-02-ex1"
     },
     {
-      "id": "bug-03",
+      "id": "checks-13",
       "lessonId": "w9-02",
       "assessmentRevision": 1,
       "mode": "automated",
-      "workspacePath": "practice/bug-lab/bug-03",
+      "workspacePath": "practice/checked/checks-13",
       "editablePaths": [
         "solution.mjs"
       ],
       "requiredCheckIds": [
-        "one-cold-request",
-        "late-counter-uses-result",
-        "unused-request-is-cancelled"
+        "destroy-unsubscribes",
+        "destroyed-before-subscribe"
       ],
-      "targetKey": "bug-03"
+      "targetKey": "checks-13"
     },
     {
       "id": "w9-03-ex1",
@@ -3079,6 +3018,21 @@
       "targetKey": "bug-01"
     },
     {
+      "id": "bug-05",
+      "lessonId": "w9-04",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/bug-lab/bug-05",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "destroy-stops-inner-timer",
+        "restart-keeps-one-timer"
+      ],
+      "targetKey": "bug-05"
+    },
+    {
       "id": "bug-08",
       "lessonId": "w9-04",
       "assessmentRevision": 1,
@@ -3151,6 +3105,36 @@
       "targetKey": "checks-16"
     },
     {
+      "id": "bug-02",
+      "lessonId": "w9-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/bug-lab/bug-02",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "back-restores-filter",
+        "selection-writes-url-and-cleans-up"
+      ],
+      "targetKey": "bug-02"
+    },
+    {
+      "id": "bug-07",
+      "lessonId": "w9-05",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/bug-lab/bug-07",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "reused-route-loads-new-id",
+        "route-change-cancels-old-detail"
+      ],
+      "targetKey": "bug-07"
+    },
+    {
       "id": "bug-11",
       "lessonId": "w9-05",
       "assessmentRevision": 1,
@@ -3215,6 +3199,22 @@
         "leave"
       ],
       "targetKey": "w10-01-ex1"
+    },
+    {
+      "id": "bug-03",
+      "lessonId": "w10-01",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/bug-lab/bug-03",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "one-cold-request",
+        "late-counter-uses-result",
+        "unused-request-is-cancelled"
+      ],
+      "targetKey": "bug-03"
     },
     {
       "id": "w10-02-ex1",
@@ -3347,22 +3347,6 @@
       "targetKey": "w11-01-ex1"
     },
     {
-      "id": "checks-09",
-      "lessonId": "w11-01",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/checked/checks-09",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "real-form",
-        "validation",
-        "initial-value-reset"
-      ],
-      "targetKey": "checks-09"
-    },
-    {
       "id": "w11-02-ex1",
       "lessonId": "w11-02",
       "assessmentRevision": 1,
@@ -3382,6 +3366,22 @@
         "unsure"
       ],
       "targetKey": "w11-02-ex1"
+    },
+    {
+      "id": "checks-09",
+      "lessonId": "w11-02",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/checked/checks-09",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "real-form",
+        "validation",
+        "initial-value-reset"
+      ],
+      "targetKey": "checks-09"
     },
     {
       "id": "w11-03-ex1",
@@ -3817,6 +3817,22 @@
         "catches-row"
       ],
       "targetKey": "w13-03-ex1"
+    },
+    {
+      "id": "middle-11",
+      "lessonId": "w13-03",
+      "assessmentRevision": 1,
+      "mode": "automated",
+      "workspacePath": "practice/middle/middle-11",
+      "editablePaths": [
+        "solution.mjs"
+      ],
+      "requiredCheckIds": [
+        "accepts-correct-behavior",
+        "rejects-access-mutants",
+        "rejects-role-and-ownership-mutants"
+      ],
+      "targetKey": "middle-11"
     },
     {
       "id": "w13-04-ex1",
@@ -4999,22 +5015,6 @@
         "catches-nagging"
       ],
       "targetKey": "w19-01-ex1"
-    },
-    {
-      "id": "middle-11",
-      "lessonId": "w19-01",
-      "assessmentRevision": 1,
-      "mode": "automated",
-      "workspacePath": "practice/middle/middle-11",
-      "editablePaths": [
-        "solution.mjs"
-      ],
-      "requiredCheckIds": [
-        "accepts-correct-behavior",
-        "rejects-access-mutants",
-        "rejects-role-and-ownership-mutants"
-      ],
-      "targetKey": "middle-11"
     },
     {
       "id": "w19-02-ex1",

@@ -232,52 +232,6 @@
         }
       }
     },
-    "angular-labs": {
-      "projectType": "application",
-      "architect": {
-        "test": {
-          "builder": "@angular/build:unit-test",
-          "options": {
-            "tsConfig": "practice/angular-labs/tsconfig.spec.json",
-            "buildTarget": "angular-labs:build:development",
-            "runner": "vitest"
-          }
-        },
-        "build": {
-          "defaultConfiguration": "production",
-          "builder": "@angular/build:application",
-          "configurations": {
-            "development": {
-              "sourceMap": true,
-              "optimization": false
-            },
-            "production": {
-              "outputHashing": "all"
-            }
-          },
-          "options": {
-            "styles": [
-              "practice/angular-labs/src/styles.css"
-            ],
-            "tsConfig": "practice/angular-labs/tsconfig.app.json",
-            "browser": "practice/angular-labs/src/main.ts",
-            "index": "practice/angular-labs/src/index.html",
-            "outputPath": "dist/angular-labs"
-          }
-        },
-        "serve": {
-          "defaultConfiguration": "development",
-          "builder": "@angular/build:dev-server",
-          "configurations": {
-            "development": {
-              "buildTarget": "angular-labs:build:development"
-            }
-          }
-        }
-      },
-      "sourceRoot": "practice/angular-labs/src",
-      "root": "practice/angular-labs"
-    },
     "workplace": {
       "projectType": "application",
       "root": "practice/workplace",

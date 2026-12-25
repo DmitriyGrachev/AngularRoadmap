@@ -9,7 +9,6 @@ export interface TrainingItem {
   minutes: number;
   concept: string;
   summary: string;
-  placement: 'replacement' | 'optional';
   brief: string;
   acceptance: string[];
   hints: string[];
@@ -45,7 +44,7 @@ export function validateTraining(value: unknown, lessonIds: string[]): Validatio
     if (!/^(checks|bug|ticket|review|middle)-\d\d$/.test(id) || ids.has(id)) errors.push(`Неверный или повторный ID: ${id}.`);
     ids.add(id);
     for (const key of ['title', 'concept', 'summary', 'brief', 'explanation']) if (!text(item[key])) errors.push(`${id}: отсутствует ${key}.`);
-    if (!oneOf(item['kind'], ['check', 'bug', 'ticket', 'review']) || !oneOf(item['placement'], ['replacement', 'optional'])) errors.push(`${id}: неверный тип практики.`);
+    if (!oneOf(item['kind'], ['check', 'bug', 'ticket', 'review'])) errors.push(`${id}: неверный тип практики.`);
     if (!text(item['lessonId']) || !lessonIds.includes(item['lessonId']) || !Number.isInteger(item['minutes']) || Number(item['minutes']) < 1) errors.push(`${id}: неверный урок или длительность.`);
     for (const key of ['acceptance', 'hints', 'relatedIds']) if (!strings(item[key]) || !(item[key] as string[]).length) errors.push(`${id}: нужен непустой ${key}.`);
     if (Array.isArray(item['hints']) && item['hints'].length !== 3) errors.push(`${id}: нужны три последовательные подсказки.`);

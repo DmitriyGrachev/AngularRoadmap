@@ -120,10 +120,16 @@ test('strict URL grammar and fresh DI reads reject plausible shortcuts', async (
 });
 
 test('isolated author verification preserves TS, package imports, local imports and learner files', async () => {
-  const curriculum = checkCurriculum(await readJson('content/curriculum.json'));
+  // The whole course is verified by `learn verify-author`; here only the sixteen basic exercises.
+  const whole = checkCurriculum(await readJson('content/curriculum.json')), ids = items.map(item => item.id);
+  const curriculum = {
+    ...whole,
+    lessons: whole.lessons.map(lesson => ({ ...lesson, exerciseIds: lesson.exerciseIds.filter(id => ids.includes(id)) })),
+    exercises: whole.exercises.filter(exercise => ids.includes(exercise.id)),
+  };
   const snapshots = await Promise.all(items.map(async item => [item.id, await readFile(join(root, item.workspacePath, checkTargets[item.id].solutionFile), 'utf8')]));
   const reports = await verifyAuthor({ curriculum });
-  assert.ok(reports.length >= 17);
+  assert.equal(reports.length, 16);
   assert.ok(reports.every(report => report.outcome === 'passed'));
   for (const [id, source] of snapshots) {
     assert.equal(await readFile(join(root, items.find(item => item.id === id).workspacePath, checkTargets[id].solutionFile), 'utf8'), source);

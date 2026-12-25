@@ -138,3 +138,32 @@ h1:focus, .save-state:focus { outline: none; }
   .issue-line .save-state { right: 14px; left: auto; }
   .issue-line .save-state.problem { padding-left: 14px; }
 }
+
+/* Этап 9: шаги заявки. */
+.steps { margin-top: 16px; }
+.steps h2:focus { outline: none; }
+.steps-failed { color: #8c2f25; }
+.step-list, .step-rows { margin: 0 0 12px; padding: 0; list-style: none; }
+.step { display: flex; gap: 16px; align-items: center; justify-content: space-between; border-bottom: 1px solid #edf1ea; }
+.step.done .check { color: var(--muted); text-decoration: line-through; }
+.step-time { flex: none; color: var(--muted); font-size: .9rem; }
+.steps-total, .plan-total { margin: 0 0 12px; font-weight: 600; }
+.check { display: flex; gap: 10px; align-items: center; min-height: 44px; color: inherit; font-size: 1rem; font-weight: 400; overflow-wrap: anywhere; }
+.check input { flex: none; width: 20px; min-height: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+
+.step-rows { display: grid; gap: 12px; }
+.step-row fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; align-items: end; margin: 0; padding: 8px 16px 12px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+.step-row .wide, .step-row .field-error { grid-column: 1 / -1; }
+.step-row .wide { margin-bottom: 8px; }
+.step-row [aria-invalid='true'] { border-color: #b23b2e; }
+.step-tools { display: flex; gap: 8px; margin-top: 8px; }
+.step-tools button { min-width: 44px; min-height: 44px; padding: 0; }
+.moved { min-height: 24px; margin: 8px 0; color: var(--muted); font-size: .9rem; }
+button[aria-disabled='true'] { opacity: .5; cursor: default; }
+.plan-state { margin: 0; align-self: center; color: var(--muted); }
+
+@media (min-width: 701px) {
+  .step-row fieldset { grid-template-columns: 1fr 170px 120px auto; }
+  .step-row .wide { grid-column: auto; margin: 0; }
+  .step-tools { margin: 0; }
+}

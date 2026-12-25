@@ -7,13 +7,13 @@ import { ownSpecs, specSuite } from './suites.mjs';
 import { stage3 } from './week-11.mjs';
 import { stage7 } from './week-15-tracker.mjs';
 
-const app = file => `src/app/${file}`;
+export const app = file => `src/app/${file}`;
 const spec = { depth: 2 }, LIST = '/api/issues', EVENTS = '/api/events', PAUSE = 540;
-const issue = id => `/api/issues/ISS-${String(id).padStart(3, '0')}`;
-const lost = () => document.activeElement === document.body || document.activeElement === null;
+export const issue = id => `/api/issues/ISS-${String(id).padStart(3, '0')}`;
+export const lost = () => document.activeElement === document.body || document.activeElement === null;
 
 /** The tracker with its connection to the server events. `settle` waits until the pause between two background readings is over. */
-const live = action => solution => withEvents(async events => {
+export const live = action => solution => withEvents(async events => {
   showTab(true);
   try {
     return await action(async (url, options) => {

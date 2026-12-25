@@ -1,5 +1,5 @@
 {
   "extends": "../../tsconfig.json",
   "compilerOptions": { "outDir": "../../dist/out-tsc/issue-demo-test", "types": ["vitest/globals"] },
-  "include": ["../solutions/w16-workshop-ex1/src/**/*.spec.ts", "../solutions/w16-workshop-ex1/src/test-setup.ts"]
+  "include": ["../solutions/w17-workshop-ex1/src/**/*.spec.ts", "../solutions/w17-workshop-ex1/src/test-setup.ts"]
 }
